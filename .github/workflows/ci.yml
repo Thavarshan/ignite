@@ -439,7 +439,7 @@ jobs:
         run: >-
           uv --directory backend run python -c
           "import glob, zipfile;
-          names = zipfile.ZipFile(glob.glob('backend/dist/*.whl')[0]).namelist();
+          names = zipfile.ZipFile(glob.glob('dist/*.whl')[0]).namelist();
           assert any(n.endswith('py.typed') for n in names), names"
       - name: Upload built distributions
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
