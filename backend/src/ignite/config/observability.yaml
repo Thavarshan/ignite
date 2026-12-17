@@ -1,0 +1,15 @@
+# Prometheus metrics for HTTP requests and queue jobs, served at /metrics.
+# Restrict that path at the reverse proxy: it is not authenticated.
+metrics:
+  enabled: "${METRICS_ENABLED:-true}"
+
+# Error reporting to Sentry. Nothing is sent while dsn is empty.
+errors:
+  dsn: "${SENTRY_DSN:-}"
+  traces_sample_rate: "${SENTRY_TRACES_SAMPLE_RATE:-0.0}"
+
+# OpenTelemetry traces exported over OTLP/HTTP.
+tracing:
+  enabled: "${OTEL_ENABLED:-false}"
+  service_name: "${OTEL_SERVICE_NAME:-ignite}"
+  endpoint: "${OTEL_EXPORTER_OTLP_ENDPOINT:-}"

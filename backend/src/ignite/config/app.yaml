@@ -1,0 +1,4 @@
+name: "${APP_NAME:-Ignite}"
+env: "${APP_ENV:-production}"
+debug: "${APP_DEBUG:-false}"
+key: "${APP_KEY:-}"

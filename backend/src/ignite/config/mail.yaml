@@ -1,0 +1,5 @@
+default: "${MAIL_MAILER:-resend}"
+from: "${MAIL_FROM:-Ignite <noreply@example.com>}"
+resend:
+  api_key: "${RESEND_API_KEY:-}"
+  base_url: "${RESEND_BASE_URL:-https://api.resend.com}"

@@ -1,0 +1,81 @@
+"""SQLAlchemy workflow run repository.
+
+This module implements the sQLAlchemy workflow run repository.
+"""
+
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+
+from ignite.app.contracts.workflow_run_repository import (
+    WorkflowRunRepository,
+)
+from ignite.app.models.workflow_run import WorkflowRunRecord
+from ignite.app.repositories.repository import Repository
+
+
+class SqlWorkflowRunRepository(
+    Repository[WorkflowRunRecord],
+    WorkflowRunRepository,
+):
+    """SQLAlchemy persistence operations for workflow runs.
+
+    Implements the workflow run repository contract on the request-scoped
+    session.
+    """
+
+    model = WorkflowRunRecord
+
+    async def find_by_idempotency_key(
+        self,
+        user_id: int,
+        key: str,
+    ) -> WorkflowRunRecord | None:
+        """Return the run that ``user_id`` stored under ``key``, or ``None``.
+
+        Args:
+            user_id: Identifier of the user who owns the run.
+            key: Idempotency key supplied with the request.
+
+        Returns:
+            The run stored under ``key``, or ``None``.
+        """
+        result = await self.session.scalars(
+            select(WorkflowRunRecord)
+            .where(
+                WorkflowRunRecord.user_id == user_id,
+                WorkflowRunRecord.idempotency_key == key,
+            )
+            .limit(1),
+        )
+        return result.first()
+
+    async def add_or_find(
+        self,
+        instance: WorkflowRunRecord,
+    ) -> tuple[WorkflowRunRecord, bool]:
+        """Persist ``instance``, or return the run already stored under its key.
+
+        The unique constraint on ``(user_id, idempotency_key)`` decides which
+        of two concurrent requests wins. The other receives the winning run.
+
+        Args:
+            instance: Model instance to persist.
+
+        Returns:
+            The persisted run, and whether this call created it.
+
+        Raises:
+            IntegrityError: When the conflict is not an idempotency key match.
+        """
+        try:
+            return await self.add(instance), True
+        except IntegrityError:
+            if instance.idempotency_key is None:
+                raise
+            existing = await self.find_by_idempotency_key(
+                instance.user_id,
+                instance.idempotency_key,
+            )
+            if existing is None:
+                raise
+            return existing, False

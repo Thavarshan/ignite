@@ -1,0 +1,320 @@
+import { useState, type SubmitEvent } from "react";
+import { Pencil, Send, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
+import { LoadError } from "@/components/common/load-error";
+import { UserAvatar } from "@/components/common/user-avatar";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+import { repliesApi, type Reply } from "@/lib/api";
+import { errorMessage } from "@/lib/errors";
+import { formatRelative } from "@/lib/format";
+
+interface ThreadRepliesProps {
+  token: string;
+  threadSlug: string;
+  authorName: string;
+  replies: Reply[] | undefined;
+  error: unknown;
+  userId: number | undefined;
+  canCreate: boolean;
+  canUpdate: boolean;
+  canDelete: boolean;
+  onReload: () => void;
+}
+
+/**
+ * Replies section of a thread page. Lists the replies with edit and delete
+ * actions where allowed, then shows the reply form or a note that replying is
+ * not allowed.
+ */
+export function ThreadReplies({
+  token,
+  threadSlug,
+  authorName,
+  replies,
+  error,
+  userId,
+  canCreate,
+  canUpdate,
+  canDelete,
+  onReload,
+}: ThreadRepliesProps) {
+  const count = replies?.length ?? 0;
+
+  return (
+    <section className="mt-10 space-y-4">
+      <h2 className="text-lg font-semibold tracking-tight">
+        {count > 0
+          ? `${count} ${count === 1 ? "reply" : "replies"}`
+          : "Replies"}
+      </h2>
+
+      {error ? (
+        <LoadError error={error} onRetry={onReload} />
+      ) : (
+        <ReplyList
+          token={token}
+          replies={replies ?? []}
+          userId={userId}
+          canUpdate={canUpdate}
+          canDelete={canDelete}
+          onReload={onReload}
+        />
+      )}
+
+      {canCreate ? (
+        <ReplyComposer
+          token={token}
+          threadSlug={threadSlug}
+          authorName={authorName}
+          onPosted={onReload}
+        />
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          You cannot reply in this thread.
+        </p>
+      )}
+    </section>
+  );
+}
+
+interface ReplyListProps {
+  token: string;
+  replies: Reply[];
+  userId: number | undefined;
+  canUpdate: boolean;
+  canDelete: boolean;
+  onReload: () => void;
+}
+
+function ReplyList({
+  token,
+  replies,
+  userId,
+  canUpdate,
+  canDelete,
+  onReload,
+}: ReplyListProps) {
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editBody, setEditBody] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  async function handleSaveReply(replyId: number) {
+    setSavingEdit(true);
+    try {
+      await repliesApi.update(token, replyId, editBody.trim());
+      toast.success("Reply updated");
+      setEditingId(null);
+      onReload();
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
+  async function handleDeleteReply(replyId: number) {
+    try {
+      await repliesApi.remove(token, replyId);
+      toast.success("Reply deleted");
+      onReload();
+    } catch (error) {
+      toast.error(errorMessage(error));
+    }
+  }
+
+  return (
+    <ul className="space-y-3">
+      {replies.map((reply) => {
+        const owns = userId === reply.author.id;
+        return (
+          <ReplyItem
+            key={reply.id}
+            reply={reply}
+            canEdit={owns || canUpdate}
+            canDelete={owns || canDelete}
+            editing={editingId === reply.id}
+            editBody={editBody}
+            saving={savingEdit}
+            onStartEdit={() => {
+              setEditingId(reply.id);
+              setEditBody(reply.body);
+            }}
+            onEditBodyChange={setEditBody}
+            onCancelEdit={() => {
+              setEditingId(null);
+            }}
+            onSave={() => handleSaveReply(reply.id)}
+            onDelete={() => handleDeleteReply(reply.id)}
+          />
+        );
+      })}
+    </ul>
+  );
+}
+
+interface ReplyItemProps {
+  reply: Reply;
+  canEdit: boolean;
+  canDelete: boolean;
+  editing: boolean;
+  editBody: string;
+  saving: boolean;
+  onStartEdit: () => void;
+  onEditBodyChange: (body: string) => void;
+  onCancelEdit: () => void;
+  onSave: () => Promise<void>;
+  onDelete: () => Promise<void>;
+}
+
+function ReplyItem({
+  reply,
+  canEdit,
+  canDelete,
+  editing,
+  editBody,
+  saving,
+  onStartEdit,
+  onEditBodyChange,
+  onCancelEdit,
+  onSave,
+  onDelete,
+}: ReplyItemProps) {
+  return (
+    <li>
+      <Card>
+        <CardContent className="space-y-3 pt-6">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <UserAvatar name={reply.author.name} className="size-7" />
+              <span className="text-sm font-medium">
+                {reply.author.name}
+                <span className="ml-1 text-xs font-normal text-muted-foreground">
+                  @{reply.author.username}
+                </span>
+              </span>
+            </div>
+            <time
+              className="text-xs text-muted-foreground"
+              dateTime={reply.created_at}
+            >
+              {formatRelative(reply.created_at)}
+            </time>
+          </div>
+          {editing ? (
+            <div className="space-y-2">
+              <Textarea
+                rows={4}
+                maxLength={10000}
+                value={editBody}
+                onChange={(event) => {
+                  onEditBodyChange(event.target.value);
+                }}
+              />
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" size="sm" onClick={onCancelEdit}>
+                  Cancel
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={saving || !editBody.trim()}
+                  onClick={() => void onSave()}
+                >
+                  Save
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <p className="whitespace-pre-wrap text-sm leading-6">
+              {reply.body}
+            </p>
+          )}
+          {editing ? null : (
+            <div className="flex justify-end gap-1">
+              {canEdit ? (
+                <Button variant="ghost" size="sm" onClick={onStartEdit}>
+                  <Pencil />
+                  Edit
+                </Button>
+              ) : null}
+              {canDelete ? (
+                <ConfirmDialog
+                  title="Delete this reply?"
+                  description="This reply will be removed from the thread."
+                  onConfirm={onDelete}
+                  trigger={
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive"
+                    >
+                      <Trash2 />
+                      Delete
+                    </Button>
+                  }
+                />
+              ) : null}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </li>
+  );
+}
+
+interface ReplyComposerProps {
+  token: string;
+  threadSlug: string;
+  authorName: string;
+  onPosted: () => void;
+}
+
+function ReplyComposer({
+  token,
+  threadSlug,
+  authorName,
+  onPosted,
+}: ReplyComposerProps) {
+  const [draft, setDraft] = useState("");
+  const [posting, setPosting] = useState(false);
+
+  async function handlePost(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPosting(true);
+    try {
+      await repliesApi.create(token, threadSlug, draft.trim());
+      setDraft("");
+      onPosted();
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      setPosting(false);
+    }
+  }
+
+  return (
+    <form
+      onSubmit={(event) => void handlePost(event)}
+      className="space-y-3 pt-4"
+    >
+      <Textarea
+        aria-label="Write a reply"
+        placeholder={`Reply to ${authorName}`}
+        rows={4}
+        maxLength={10000}
+        value={draft}
+        onChange={(event) => {
+          setDraft(event.target.value);
+        }}
+      />
+      <div className="flex justify-end">
+        <Button type="submit" disabled={posting || !draft.trim()}>
+          <Send />
+          Post reply
+        </Button>
+      </div>
+    </form>
+  );
+}

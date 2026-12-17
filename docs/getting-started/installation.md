@@ -1,0 +1,181 @@
+# Installation
+
+## Requirements
+
+- Python **3.12**, **3.13**, or **3.14**
+- [uv](https://docs.astral.sh/uv/) for dependency management
+- Node.js **20.9+** and npm (for the frontend)
+- PostgreSQL (Compose and CI use PostgreSQL 17)
+- Redis (optional; the default cache driver, but the application fails
+  open when Redis is unavailable; Compose uses Redis 7)
+- Docker and Docker Compose (optional, for the container workflow)
+
+## Local installation
+
+Clone the repository and install the development environment:
+
+```bash
+git clone https://github.com/Thavarshan/ignite.git
+cd ignite
+make install
+```
+
+`make install` runs `uv sync --group dev` for the backend and `npm ci` for the
+frontend. The backend installs the runtime dependencies, the test and quality
+tooling, and Zensical (the documentation generator). The frontend installs its
+locked npm packages.
+
+## Create the environment file
+
+```bash
+cp backend/.env.example backend/.env
+make key-generate
+```
+
+`make key-generate` writes a random `base64:` application key to
+`APP_KEY` in `.env`. The key signs JWTs, so keep it stable per environment
+and never commit it.
+
+## Prepare the database
+
+The application reads its connection from
+`backend/src/ignite/config/database.yaml`, which is overridden by `DB_*`
+variables in `.env`. Make sure the configured database exists, then run
+the migrations:
+
+```bash
+make migrate
+```
+
+The bundled Compose database does not publish port 5432 to the host, so
+run migrations against a local PostgreSQL server or inside the Compose
+network:
+
+```bash
+# Against a local PostgreSQL server on the configured host and port:
+make migrate
+
+# Or inside the Compose network, where DB_HOST resolves to the db service:
+docker compose run --rm app ignite migrate
+```
+
+Optionally seed fake users and a sample forum channel, thread and replies:
+
+```bash
+make seed
+```
+
+Seed the default RBAC roles (`admin`, `agent`, `user`), the 24
+`<resource>:<action>` permissions, their grants, and the default
+administrator account (`auth.admin` configuration). This is
+idempotent and should be run once on initial setup:
+
+```bash
+make rbac-seed
+```
+
+## Run the application
+
+```bash
+make serve
+```
+
+The API is available at `http://127.0.0.1:8000`:
+
+| URL | Purpose |
+| --- | --- |
+| `GET /health`, `GET /up` | Database readiness probes |
+| `GET /docs` | Swagger UI |
+| `GET /redoc` | ReDoc |
+| `GET /openapi.json` | OpenAPI document |
+| `POST /v1/register` | Create a user and receive a JWT |
+| `POST /v1/login` | Authenticate and receive a JWT |
+
+Override the bind address or enable auto-reload:
+
+```bash
+make serve HOST=0.0.0.0 PORT=8080 RELOAD=1
+```
+
+## Run the frontend
+
+A Next.js frontend lives in `frontend/`. With the API running:
+
+```bash
+cd frontend
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+Open `http://localhost:3000`. The frontend reads the API URL from
+`NEXT_PUBLIC_API_URL` (default `http://127.0.0.1:8000`). See
+[Frontend](../guide/frontend.md) for routes, auth flow, and the API
+client.
+
+## Run a queue worker
+
+AI workflow runs and account emails are processed asynchronously. Start
+at least one worker in a second terminal:
+
+```bash
+make queue-work
+```
+
+Process a single batch and exit:
+
+```bash
+make queue-work ARGS="--once"
+```
+
+Drain only a specific queue:
+
+```bash
+make queue-work ARGS="--queue ai --concurrency 2"
+```
+
+## Docker
+
+Build and start Postgres, Redis, and the application:
+
+```bash
+cp backend/.env.example backend/.env
+docker compose up --build
+```
+
+The application container runs `ignite migrate` before starting the
+server, waits for Postgres and Redis to become healthy, and exposes the
+API on `http://127.0.0.1:8000`.
+
+!!! note "Queue worker in Docker"
+    `docker-compose.yml` starts the HTTP application only. Run a worker
+    as a separate service or process in production, for example:
+
+    ```bash
+    docker compose run --rm app ignite queue:work
+    ```
+
+## Documentation site
+
+The documentation in `docs/` is built with Zensical. Zensical is part of
+the development dependency group:
+
+```bash
+make docs-serve   # live preview at http://127.0.0.1:8000
+make docs-build   # build the static site into site/
+```
+
+You can also call the tool directly:
+
+```bash
+uv run zensical serve
+uv run zensical build --strict
+```
+
+## Next steps
+
+- Follow the [Quick start](quick-start.md) to register a user and run a
+  workflow.
+- Read [Configuration](configuration.md) to understand the YAML and
+  environment layering.
+- Browse the [API reference](../api/index.md) for endpoint contracts.

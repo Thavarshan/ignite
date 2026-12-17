@@ -1,0 +1,68 @@
+import { apiRequest, withQuery } from "./client";
+import type {
+  Collection,
+  Page,
+  Permission,
+  Role,
+  UpdateUserInput,
+  User,
+} from "./types";
+
+export const usersApi = {
+  list(token: string, page: Page = {}): Promise<Collection<User>> {
+    return apiRequest<Collection<User>>(withQuery("/v1/users", page), {
+      token,
+    });
+  },
+
+  get(token: string, userId: number): Promise<User> {
+    return apiRequest<User>(`/v1/users/${userId}`, { token });
+  },
+
+  update(
+    token: string,
+    username: string,
+    input: UpdateUserInput,
+  ): Promise<User> {
+    return apiRequest<User>(`/v1/users/${username}`, {
+      method: "PUT",
+      token,
+      body: input,
+    });
+  },
+
+  remove(token: string, username: string): Promise<void> {
+    return apiRequest<undefined>(`/v1/users/${username}`, {
+      method: "DELETE",
+      token,
+    });
+  },
+
+  roles(token: string, username: string): Promise<Collection<Role>> {
+    return apiRequest<Collection<Role>>(`/v1/users/${username}/roles`, {
+      token,
+    });
+  },
+
+  syncRoles(
+    token: string,
+    username: string,
+    roleIds: number[],
+  ): Promise<Collection<Role>> {
+    return apiRequest<Collection<Role>>(`/v1/users/${username}/roles`, {
+      method: "PUT",
+      token,
+      body: { role_ids: roleIds },
+    });
+  },
+
+  permissions(
+    token: string,
+    username: string,
+  ): Promise<Collection<Permission>> {
+    return apiRequest<Collection<Permission>>(
+      `/v1/users/${username}/permissions`,
+      { token },
+    );
+  },
+};

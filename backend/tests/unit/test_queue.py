@@ -1,0 +1,352 @@
+"""Tests for queue persistence, dispatching and dependency resolution."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING, Any, cast
+from uuid import uuid4
+
+import pytest
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
+from structlog.testing import capture_logs
+
+from ignite.app.contracts.mailer import Mailer
+from ignite.app.models.failed_job import FailedJobRecord
+from ignite.app.models.job import JobRecord
+from ignite.app.queue.database_queue import DatabaseQueue
+from ignite.app.queue.dispatcher import QueueDispatcher
+from ignite.app.queue.job_repository import JobRepository
+from ignite.app.queue.job_resolver import JobResolver
+from ignite.app.queue.job_snapshot import JobSnapshot
+from tests.unit.fakes import RecordingMailer
+from tests.unit.fakes.default_dependency_job import DefaultDependencyJob
+from tests.unit.fakes.queue_container import QueueContainer
+from tests.unit.fakes.queue_job import QueueJob
+from tests.unit.fakes.resolved_job import ResolvedJob
+from tests.unit.fakes.unannotated_job import UnannotatedJob
+
+if TYPE_CHECKING:
+    from dishka import AsyncContainer
+
+    from ignite.app.jobs import Job
+
+
+UnannotatedJob.handle.__annotations__.pop("mailer")
+
+
+async def enqueue(engine: AsyncEngine, job: Job) -> Any:
+    """Persist and commit ``job`` for worker tests."""
+    async with AsyncSession(engine) as session:
+        job_id = await JobRepository(session).push(job)
+        await session.commit()
+        return job_id
+
+
+async def test_job_repository_persists_job_metadata(
+    session: AsyncSession,
+) -> None:
+    """Store queue metadata alongside the serialised payload."""
+    repository = JobRepository(session)
+
+    job_id = await repository.push(QueueJob(value="hello"))
+
+    record = await session.get(JobRecord, job_id)
+    assert record is not None
+    assert record.queue == "reports"
+    assert record.name == QueueJob.path()
+    assert record.payload == {"value": "hello"}
+    assert record.max_attempts == 2
+    assert record.timeout == 10.0
+    assert record.backoff == [1.0, 5.0]
+    assert record.attempts == 0
+    assert record.available_at is not None
+
+
+async def test_job_repository_applies_a_delay(session: AsyncSession) -> None:
+    """Delay availability without changing the payload."""
+    before = datetime.now(UTC)
+
+    job_id = await JobRepository(session).push(
+        QueueJob(value="later"),
+        delay=30,
+    )
+
+    record = await session.get(JobRecord, job_id)
+    assert record is not None
+    assert record.available_at >= before + timedelta(seconds=30)
+
+
+async def test_dispatcher_persists_and_logs(session: AsyncSession) -> None:
+    """Persist a dispatched job and log its metadata."""
+    dispatcher = QueueDispatcher(JobRepository(session))
+
+    with capture_logs() as logs:
+        job_id = await dispatcher.dispatch(QueueJob(value="hello"), delay=5)
+
+    record = await session.get(JobRecord, job_id)
+    assert record is not None
+    assert logs[0]["event"] == "job_dispatched"
+    assert logs[0]["job"] == "QueueJob"
+    assert logs[0]["queue"] == "reports"
+    assert logs[0]["delay"] == 5
+
+
+async def test_database_queue_reserves_and_completes(
+    engine: AsyncEngine,
+) -> None:
+    """Reserve a waiting job and remove it when complete."""
+    queue = DatabaseQueue(engine)
+    job_id = await enqueue(engine, QueueJob(value="hello"))
+
+    snapshot = await queue.reserve(worker="worker-1")
+
+    assert snapshot is not None
+    assert snapshot.id == job_id
+    assert snapshot.name == QueueJob.path()
+    assert snapshot.payload == {"value": "hello"}
+    assert snapshot.attempts == 1
+    assert snapshot.max_attempts == 2
+    assert snapshot.timeout == 10.0
+    assert snapshot.backoff == (1.0, 5.0)
+    assert await queue.reserve(worker="worker-2") is None
+
+    await queue.complete(job_id)
+
+    assert await queue.size() == 0
+
+
+async def test_database_queue_filters_by_queue(engine: AsyncEngine) -> None:
+    """Only reserve jobs from the requested queue."""
+    queue = DatabaseQueue(engine)
+    await enqueue(engine, QueueJob(value="report"))
+
+    assert await queue.reserve(queues=("mail",), worker="worker") is None
+    snapshot = await queue.reserve(queues=("reports",), worker="worker")
+    assert snapshot is not None
+    assert snapshot.payload == {"value": "report"}
+
+
+async def test_database_queue_releases_a_job(engine: AsyncEngine) -> None:
+    """Release a failed job for another attempt."""
+    queue = DatabaseQueue(engine)
+    job_id = await enqueue(engine, QueueJob(value="hello"))
+    await queue.reserve(worker="worker-1")
+
+    await queue.release(job_id, delay=0)
+    snapshot = await queue.reserve(worker="worker-2")
+
+    assert snapshot is not None
+    assert snapshot.attempts == 2
+
+
+async def test_database_queue_release_ignores_missing_jobs(
+    engine: AsyncEngine,
+) -> None:
+    """Ignore release requests for jobs that no longer exist."""
+    queue = DatabaseQueue(engine)
+    job_id = await enqueue(engine, QueueJob(value="hello"))
+    await queue.complete(job_id)
+
+    await queue.release(job_id, delay=0)
+
+
+async def test_database_queue_reclaims_stale_reservations(
+    engine: AsyncEngine,
+) -> None:
+    """Reclaim jobs whose worker stopped without completing them."""
+    queue = DatabaseQueue(engine, retry_after=1)
+    job_id = await enqueue(engine, QueueJob(value="hello"))
+    assert await queue.reserve(worker="worker-1") is not None
+
+    async with AsyncSession(engine) as session:
+        record = await session.get(JobRecord, job_id)
+        assert record is not None
+        record.reserved_at = datetime.now(UTC) - timedelta(seconds=5)
+        await session.commit()
+
+    snapshot = await queue.reserve(worker="worker-2")
+
+    assert snapshot is not None
+    assert snapshot.attempts == 2
+
+
+async def test_database_queue_counts_and_clears(
+    engine: AsyncEngine,
+) -> None:
+    """Count and clear persisted jobs."""
+    queue = DatabaseQueue(engine)
+    first = await enqueue(engine, QueueJob(value="one"))
+    await enqueue(engine, QueueJob(value="two"))
+
+    assert await queue.size() == 2
+    assert await queue.size("reports") == 2
+    assert await queue.size("mail") == 0
+    assert await queue.clear("mail") == 0
+
+    await queue.complete(first)
+
+    assert await queue.size() == 1
+    assert await queue.clear() == 1
+    assert await queue.size() == 0
+
+
+async def test_database_queue_records_failed_jobs(
+    engine: AsyncEngine,
+) -> None:
+    """Move an exhausted job into the failed jobs record."""
+    queue = DatabaseQueue(engine)
+    await enqueue(engine, QueueJob(value="hello"))
+    snapshot = await queue.reserve(worker="worker-1")
+    assert snapshot is not None
+
+    await queue.fail(snapshot, RuntimeError("boom"))
+
+    assert await queue.size() == 0
+    assert await queue.failed_size() == 1
+    assert await queue.failed_size("reports") == 1
+    assert await queue.failed_size("mail") == 0
+    async with AsyncSession(engine) as session:
+        record = (await session.scalars(select(FailedJobRecord))).one()
+        assert record.queue == "reports"
+        assert record.name == QueueJob.path()
+        assert record.payload == {"value": "hello"}
+        assert record.exception == "RuntimeError"
+        assert record.message == "boom"
+        assert record.attempts == 1
+
+
+async def test_job_resolver_resolves_services() -> None:
+    """Resolve the service types declared by a handler."""
+    mailer = RecordingMailer()
+    resolver = JobResolver(
+        cast("AsyncContainer", QueueContainer({Mailer: mailer})),
+    )
+
+    dependencies = await resolver.dependencies(
+        ResolvedJob(value="hello"),
+    )
+
+    assert dependencies == {"mailer": mailer}
+
+
+async def test_job_resolver_skips_default_arguments() -> None:
+    """Leave defaulted handler arguments to the job."""
+    resolver = JobResolver(
+        cast("AsyncContainer", QueueContainer({})),
+    )
+
+    assert (
+        await resolver.dependencies(
+            DefaultDependencyJob(value="hello"),
+        )
+        == {}
+    )
+
+
+async def test_job_resolver_requires_annotations() -> None:
+    """Reject handlers with unannotated dependencies."""
+    resolver = JobResolver(
+        cast("AsyncContainer", QueueContainer({})),
+    )
+
+    with pytest.raises(Exception, match="could not be resolved"):
+        await resolver.dependencies(UnannotatedJob(value="hello"))
+
+
+def test_backoff_uses_the_last_configured_delay() -> None:
+    """Clamp the backoff index for later attempts."""
+    snapshot = JobSnapshot(
+        id=uuid4(),
+        name=QueueJob.path(),
+        queue="reports",
+        payload={},
+        attempts=9,
+        max_attempts=10,
+        timeout=None,
+        backoff=(1.0, 5.0),
+    )
+
+    assert snapshot.retry_delay() == 5.0
+
+
+def test_backoff_defaults_to_zero() -> None:
+    """Return no delay when a job has no backoff configured."""
+    snapshot = JobSnapshot(
+        id=uuid4(),
+        name=QueueJob.path(),
+        queue="reports",
+        payload={},
+        attempts=1,
+        max_attempts=1,
+        timeout=None,
+        backoff=(),
+    )
+
+    assert snapshot.retry_delay() == 0.0
+
+
+async def test_failed_jobs_keep_their_identity_and_retry_settings(
+    engine: AsyncEngine,
+) -> None:
+    """Record a failed job under its own identifier with its retry settings."""
+    queue = DatabaseQueue(engine)
+    await enqueue(engine, QueueJob(value="hello"))
+    snapshot = await queue.reserve(worker="worker-1")
+    assert snapshot is not None
+
+    await queue.fail(snapshot, RuntimeError("boom"))
+
+    async with AsyncSession(engine) as session:
+        record = (await session.scalars(select(FailedJobRecord))).one()
+        assert record.id == snapshot.id
+        assert record.max_attempts == snapshot.max_attempts
+        assert record.timeout == snapshot.timeout
+        assert list(record.backoff) == list(snapshot.backoff)
+
+
+async def test_retry_failed_requeues_the_job_with_its_identifier(
+    engine: AsyncEngine,
+) -> None:
+    """Move a failed job back to the queue as a fresh job."""
+    queue = DatabaseQueue(engine)
+    await enqueue(engine, QueueJob(value="hello"))
+    snapshot = await queue.reserve(worker="worker-1")
+    assert snapshot is not None
+    await queue.fail(snapshot, RuntimeError("boom"))
+
+    requeued = await queue.retry_failed(job_id=snapshot.id)
+
+    assert requeued == 1
+    assert await queue.failed_size() == 0
+    again = await queue.reserve(worker="worker-2")
+    assert again is not None
+    assert again.id == snapshot.id
+    assert again.attempts == 1
+
+
+async def test_retry_failed_filters_by_queue(engine: AsyncEngine) -> None:
+    """Requeue only the failed jobs of the requested queue."""
+    queue = DatabaseQueue(engine)
+    await enqueue(engine, QueueJob(value="hello"))
+    snapshot = await queue.reserve(worker="worker-1")
+    assert snapshot is not None
+    await queue.fail(snapshot, RuntimeError("boom"))
+
+    assert await queue.retry_failed(queue="mail") == 0
+    assert await queue.retry_failed(queue="reports") == 1
+
+
+async def test_forget_failed_deletes_only_the_named_job(
+    engine: AsyncEngine,
+) -> None:
+    """Delete a failed job permanently and report whether it existed."""
+    queue = DatabaseQueue(engine)
+    await enqueue(engine, QueueJob(value="hello"))
+    snapshot = await queue.reserve(worker="worker-1")
+    assert snapshot is not None
+    await queue.fail(snapshot, RuntimeError("boom"))
+
+    assert await queue.forget_failed(snapshot.id) is True
+    assert await queue.forget_failed(snapshot.id) is False
+    assert await queue.failed_size() == 0

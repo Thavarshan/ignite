@@ -1,0 +1,110 @@
+"""User authorization policy.
+
+This module implements the user authorization policy.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from ignite.app.enums.permission_action import PermissionAction
+from ignite.app.enums.resource import Resource
+from ignite.app.policies.access import (
+    allows_owned_action,
+    has_permission,
+    permission_name_for,
+)
+
+if TYPE_CHECKING:
+    from ignite.app.models.user import User
+
+
+class UserPolicy:
+    """Determine which user records an authenticated user may access.
+
+    Users may act on their own record with the matching permission;
+    administrators may act on every record.
+    """
+
+    def view_any(self, user: User) -> bool:
+        """Allow listing user records with the read permission.
+
+        Args:
+            user: User record.
+
+        Returns:
+            Whether the condition holds.
+        """
+        return has_permission(
+            user,
+            permission_name_for(Resource.USERS, PermissionAction.READ),
+        )
+
+    def view(self, user: User, record: User) -> bool:
+        """Allow viewing only one's own record with the read permission.
+
+        Args:
+            user: User record.
+            record: Record to inspect.
+
+        Returns:
+            Whether the condition holds.
+        """
+        return allows_owned_action(
+            user,
+            Resource.USERS,
+            PermissionAction.READ,
+            record.id,
+        )
+
+    def update(self, user: User, record: User) -> bool:
+        """Allow updating only one's own record with the update permission.
+
+        Args:
+            user: User record.
+            record: Record to persist.
+
+        Returns:
+            Whether the condition holds.
+        """
+        return allows_owned_action(
+            user,
+            Resource.USERS,
+            PermissionAction.UPDATE,
+            record.id,
+        )
+
+    def delete(self, user: User, record: User) -> bool:
+        """Allow deleting only one's own record with the delete permission.
+
+        Args:
+            user: User record.
+            record: Record to delete.
+
+        Returns:
+            Whether the condition holds.
+        """
+        return allows_owned_action(
+            user,
+            Resource.USERS,
+            PermissionAction.DELETE,
+            record.id,
+        )
+
+    def manage_roles(self, user: User, _record: User) -> bool:
+        """Allow assigning or revoking roles only with the roles permission.
+
+        Role assignments grant access, so they are never allowed
+        through ownership of one's own record alone.
+
+        Args:
+            user: User record.
+            _record: Record to inspect.
+
+        Returns:
+            Whether the condition holds.
+        """
+        return has_permission(
+            user,
+            permission_name_for(Resource.ROLES, PermissionAction.UPDATE),
+        )

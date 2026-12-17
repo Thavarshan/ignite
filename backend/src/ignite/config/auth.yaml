@@ -1,0 +1,11 @@
+default: "${AUTH_GUARD:-api}"
+guards:
+  api:
+    algorithm: "${JWT_ALGORITHM:-HS256}"
+    ttl: "${JWT_TTL:-3600}"
+    issuer: "${JWT_ISSUER:-ignite}"
+admin:
+  name: "${ADMIN_NAME:-Admin}"
+  email: "${ADMIN_EMAIL:-admin@example.com}"
+  password: "${ADMIN_PASSWORD:-}"
+  local_password: "password123"

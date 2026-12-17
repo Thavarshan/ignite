@@ -1,0 +1,213 @@
+"""Domain event service provider.
+
+This module implements the domain event service provider.
+"""
+
+from dishka import Provider, Scope
+
+from ignite.app.contracts.broadcaster import Broadcaster
+from ignite.app.contracts.event_dispatcher import EventDispatcher
+from ignite.app.contracts.job_dispatcher import JobDispatcher
+from ignite.app.contracts.notifier import Notifier
+from ignite.app.contracts.role_repository import RoleRepository
+from ignite.app.contracts.thread_repository import ThreadRepository
+from ignite.app.contracts.user_repository import UserRepository
+from ignite.app.events import (
+    ChannelCreated,
+    ChannelDeleted,
+    ChannelUpdated,
+    DeferredEventDispatcher,
+    PermissionAssigned,
+    PermissionCreated,
+    PermissionDeleted,
+    PermissionUnassigned,
+    PermissionUpdated,
+    ReplyCreated,
+    ReplyDeleted,
+    ReplyUpdated,
+    RoleAssigned,
+    RoleCreated,
+    RoleDeleted,
+    RoleUnassigned,
+    RoleUpdated,
+    SyncEventDispatcher,
+    ThreadCreated,
+    ThreadDeleted,
+    ThreadUpdated,
+    UserAuthenticated,
+    UserDeleted,
+    UserLoggedOut,
+    UserRegistered,
+    UserUpdated,
+)
+from ignite.app.listeners import (
+    BroadcastChannelEvent,
+    BroadcastPermissionEvent,
+    BroadcastReplyEvent,
+    BroadcastRoleEvent,
+    BroadcastThreadEvent,
+    BroadcastUserEvent,
+    LogChannelEvent,
+    LogPermissionEvent,
+    LogReplyEvent,
+    LogRoleEvent,
+    LogThreadEvent,
+    LogUserEvent,
+    NotifyAccountChange,
+    NotifyAssignedAgent,
+    NotifyReplyAuthor,
+    NotifyRoleChange,
+    SendAccountDeletedEmail,
+    SendAccountUpdatedEmail,
+    SendWelcomeEmail,
+)
+from ignite.app.listeners.notification_listeners import NotificationListeners
+
+
+class EventServiceProvider(Provider):
+    """Wire domain events to their listeners.
+
+    Listeners that need request-scoped dependencies are bound here, and the
+    dispatcher map lists the listeners each event triggers.
+    """
+
+    def __init__(self) -> None:
+        """Bind the services this provider supplies.
+
+        Each binding is registered with the container at its scope.
+        """
+        super().__init__()
+        self.provide(SendWelcomeEmail, scope=Scope.REQUEST)
+        self.provide(SendAccountUpdatedEmail, scope=Scope.REQUEST)
+        self.provide(SendAccountDeletedEmail, scope=Scope.REQUEST)
+        self.provide(NotifyAccountChange, scope=Scope.APP)
+        self.provide(self.notification_listeners, scope=Scope.REQUEST)
+        self.provide(self.sync_dispatcher, scope=Scope.REQUEST)
+        self.provide(self.deferred_dispatcher, scope=Scope.REQUEST)
+        self.provide(self.dispatcher, scope=Scope.REQUEST)
+
+    def notification_listeners(
+        self,
+        jobs: JobDispatcher,
+        notifier: Notifier,
+        threads: ThreadRepository,
+        users: UserRepository,
+        roles: RoleRepository,
+    ) -> NotificationListeners:
+        """Build the listeners that notify users about activity.
+
+        Args:
+            jobs: Jobs to dispatch.
+            notifier: Notifier delivering in-app notifications.
+            threads: Thread repository.
+            users: User repository.
+            roles: Role repository.
+
+        Returns:
+            The bundle of notification listeners.
+        """
+        return NotificationListeners(
+            reply_author=NotifyReplyAuthor(jobs, notifier, threads, users),
+            role_change=NotifyRoleChange(jobs, notifier, roles, users),
+            assigned_agent=NotifyAssignedAgent(jobs, notifier, users),
+        )
+
+    def sync_dispatcher(
+        self,
+        welcome: SendWelcomeEmail,
+        updated: SendAccountUpdatedEmail,
+        deleted: SendAccountDeletedEmail,
+        notify: NotifyAccountChange,
+        notifications: NotificationListeners,
+        broadcaster: Broadcaster,
+    ) -> SyncEventDispatcher:
+        """Provide the dispatcher with the default listener map.
+
+        The stateless log and broadcast listeners are built here
+        from the shared broadcaster; stateful listeners that need
+        request-scoped dependencies are injected.
+
+        Args:
+            welcome: Send welcome email supplied by the caller.
+            updated: Send account updated email supplied by the caller.
+            deleted: Send account deleted email supplied by the caller.
+            notify: Notify account change supplied by the caller.
+            notifications: Notification listeners supplied by the caller.
+            broadcaster: Broadcaster supplied by the caller.
+
+        Returns:
+            The synchronous dispatcher with the default listener map.
+        """
+        broadcast_user = BroadcastUserEvent(broadcaster)
+        log_user = LogUserEvent()
+        broadcast_channel = BroadcastChannelEvent(broadcaster)
+        log_channel = LogChannelEvent()
+        broadcast_thread = BroadcastThreadEvent(broadcaster)
+        log_thread = LogThreadEvent()
+        broadcast_reply = BroadcastReplyEvent(broadcaster)
+        log_reply = LogReplyEvent()
+        broadcast_role = BroadcastRoleEvent(broadcaster)
+        log_role = LogRoleEvent()
+        broadcast_permission = BroadcastPermissionEvent(broadcaster)
+        log_permission = LogPermissionEvent()
+        return SyncEventDispatcher(
+            {
+                UserRegistered: [welcome, notify, broadcast_user, log_user],
+                UserUpdated: [updated, notify, broadcast_user, log_user],
+                UserDeleted: [deleted, notify, broadcast_user, log_user],
+                UserAuthenticated: [log_user],
+                UserLoggedOut: [log_user],
+                ChannelCreated: [broadcast_channel, log_channel],
+                ChannelUpdated: [broadcast_channel, log_channel],
+                ChannelDeleted: [broadcast_channel, log_channel],
+                ThreadCreated: [
+                    broadcast_thread,
+                    log_thread,
+                    notifications.assigned_agent,
+                ],
+                ThreadUpdated: [broadcast_thread, log_thread],
+                ThreadDeleted: [broadcast_thread, log_thread],
+                ReplyCreated: [
+                    broadcast_reply,
+                    log_reply,
+                    notifications.reply_author,
+                ],
+                ReplyUpdated: [broadcast_reply, log_reply],
+                ReplyDeleted: [broadcast_reply, log_reply],
+                RoleCreated: [broadcast_role, log_role],
+                RoleUpdated: [broadcast_role, log_role],
+                RoleDeleted: [broadcast_role, log_role],
+                RoleAssigned: [log_role, notifications.role_change],
+                RoleUnassigned: [log_role, notifications.role_change],
+                PermissionCreated: [broadcast_permission, log_permission],
+                PermissionUpdated: [broadcast_permission, log_permission],
+                PermissionDeleted: [broadcast_permission, log_permission],
+                PermissionAssigned: [log_permission],
+                PermissionUnassigned: [log_permission],
+            },
+        )
+
+    def deferred_dispatcher(
+        self,
+        sync: SyncEventDispatcher,
+    ) -> DeferredEventDispatcher:
+        """Hold events until the request's transaction commits.
+
+        Args:
+            sync: Synchronous dispatcher supplied by the caller.
+
+        Returns:
+            A deferred dispatcher delivering through ``sync``.
+        """
+        return DeferredEventDispatcher(sync)
+
+    def dispatcher(self, deferred: DeferredEventDispatcher) -> EventDispatcher:
+        """Expose the deferred dispatcher through its contract.
+
+        Args:
+            deferred: Deferred dispatcher supplied by the caller.
+
+        Returns:
+            The deferred dispatcher through its contract.
+        """
+        return deferred

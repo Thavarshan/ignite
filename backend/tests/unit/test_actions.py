@@ -1,0 +1,95 @@
+"""Tests for single-purpose actions."""
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from ignite.app.actions.delete_user import DeleteUserAction
+from ignite.app.actions.login import LoginUserAction
+from ignite.app.actions.register_user import RegisterUserAction
+from ignite.app.actions.update_user import UpdateUserAction
+from ignite.app.support.repository import Config
+from tests.unit.fakes import (
+    RecordingDispatcher,
+    build_auth_service,
+    build_user_service,
+)
+
+
+async def test_update_user_action(
+    session: AsyncSession,
+    dispatcher: RecordingDispatcher,
+) -> None:
+    """Update a user from a validated request."""
+    users = build_user_service(session, dispatcher)
+    user = await users.create(
+        name="Ada",
+        email="ada@example.com",
+        password="password123",
+    )
+    action = UpdateUserAction(users)
+
+    updated = await action.execute(
+        user.id,
+        name="Ada Lovelace",
+    )
+
+    assert updated.name == "Ada Lovelace"
+
+
+async def test_delete_user_action(
+    session: AsyncSession,
+    dispatcher: RecordingDispatcher,
+) -> None:
+    """Delete a user by identifier."""
+    users = build_user_service(session, dispatcher)
+    user = await users.create(
+        name="Ada",
+        email="ada@example.com",
+        password="password123",
+    )
+    action = DeleteUserAction(users)
+
+    await action.execute(user.id)
+
+    assert list(await users.list()) == []
+
+
+async def test_register_user_action(
+    session: AsyncSession,
+    jwt_config: Config,
+    dispatcher: RecordingDispatcher,
+) -> None:
+    """Register a user and return a token."""
+    action = RegisterUserAction(
+        build_auth_service(session, jwt_config, dispatcher),
+    )
+
+    result = await action.execute(
+        name="Ada",
+        email="ada@example.com",
+        password="password123",
+    )
+
+    assert result.user.email == "ada@example.com"
+    assert result.token
+
+
+async def test_login_user_action(
+    session: AsyncSession,
+    jwt_config: Config,
+    dispatcher: RecordingDispatcher,
+) -> None:
+    """Log a registered user in."""
+    auth = build_auth_service(session, jwt_config, dispatcher)
+    await auth.register(
+        name="Ada",
+        email="ada@example.com",
+        password="password123",
+    )
+    action = LoginUserAction(auth)
+
+    result = await action.execute(
+        email="ada@example.com",
+        password="password123",
+    )
+
+    assert result.token

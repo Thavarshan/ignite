@@ -1,0 +1,82 @@
+"""Application exceptions.
+
+This module implements the application exceptions.
+"""
+
+from ignite.app.exceptions.application_error import ApplicationError
+from ignite.app.exceptions.authentication_error import AuthenticationError
+from ignite.app.exceptions.built_in_role_error import BuiltInRoleError
+from ignite.app.exceptions.channel_not_found_error import (
+    ChannelNotFoundError,
+)
+from ignite.app.exceptions.channel_slug_already_taken_error import (
+    ChannelSlugAlreadyTakenError,
+)
+from ignite.app.exceptions.email_already_registered_error import (
+    EmailAlreadyRegisteredError,
+)
+from ignite.app.exceptions.forbidden_error import ForbiddenError
+from ignite.app.exceptions.invalid_config_error import InvalidConfigError
+from ignite.app.exceptions.invalid_credentials_error import (
+    InvalidCredentialsError,
+)
+from ignite.app.exceptions.invalid_job_error import InvalidJobError
+from ignite.app.exceptions.invalid_model_error import InvalidModelError
+from ignite.app.exceptions.invalid_permission_name_error import (
+    InvalidPermissionNameError,
+)
+from ignite.app.exceptions.invalid_token_error import InvalidTokenError
+from ignite.app.exceptions.last_administrator_error import (
+    LastAdministratorError,
+)
+from ignite.app.exceptions.missing_config_error import MissingConfigError
+from ignite.app.exceptions.permission_name_already_taken_error import (
+    PermissionNameAlreadyTakenError,
+)
+from ignite.app.exceptions.permission_not_found_error import (
+    PermissionNotFoundError,
+)
+from ignite.app.exceptions.reply_not_found_error import ReplyNotFoundError
+from ignite.app.exceptions.role_not_found_error import RoleNotFoundError
+from ignite.app.exceptions.role_slug_already_taken_error import (
+    RoleSlugAlreadyTakenError,
+)
+from ignite.app.exceptions.thread_not_found_error import ThreadNotFoundError
+from ignite.app.exceptions.thread_slug_already_taken_error import (
+    ThreadSlugAlreadyTakenError,
+)
+from ignite.app.exceptions.too_many_requests_error import (
+    TooManyRequestsError,
+)
+from ignite.app.exceptions.user_not_found_error import UserNotFoundError
+from ignite.app.exceptions.workflow_run_not_found_error import (
+    WorkflowRunNotFoundError,
+)
+
+__all__ = [
+    "ApplicationError",
+    "AuthenticationError",
+    "BuiltInRoleError",
+    "ChannelNotFoundError",
+    "ChannelSlugAlreadyTakenError",
+    "EmailAlreadyRegisteredError",
+    "ForbiddenError",
+    "InvalidConfigError",
+    "InvalidCredentialsError",
+    "InvalidJobError",
+    "InvalidModelError",
+    "InvalidPermissionNameError",
+    "InvalidTokenError",
+    "LastAdministratorError",
+    "MissingConfigError",
+    "PermissionNameAlreadyTakenError",
+    "PermissionNotFoundError",
+    "ReplyNotFoundError",
+    "RoleNotFoundError",
+    "RoleSlugAlreadyTakenError",
+    "ThreadNotFoundError",
+    "ThreadSlugAlreadyTakenError",
+    "TooManyRequestsError",
+    "UserNotFoundError",
+    "WorkflowRunNotFoundError",
+]

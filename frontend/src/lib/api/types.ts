@@ -1,0 +1,123 @@
+export interface User {
+  id: number;
+  name: string;
+  username: string;
+  email: string;
+  created_at: string;
+}
+
+export interface AuthResponse {
+  token: string;
+  token_type: string;
+  expires_in: number;
+  user: User;
+}
+
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
+export interface RegisterInput {
+  name: string;
+  email: string;
+  password: string;
+}
+
+export interface UpdateUserInput {
+  name?: string | null;
+  email?: string | null;
+  password?: string | null;
+}
+
+export type FieldErrors = Record<string, string[]>;
+
+// Type alias: query parameter maps need an implicit index signature.
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions
+export type Page = {
+  limit?: number;
+  offset?: number;
+};
+
+export interface Channel {
+  id: number;
+  name: string;
+  slug: string;
+  description: string | null;
+  user_id: number;
+  created_at: string;
+  updated_at: string;
+}
+
+interface UserReference {
+  id: number;
+  name: string;
+  username: string;
+}
+
+export interface Thread {
+  id: number;
+  channel_id: number;
+  channel_slug: string;
+  title: string;
+  slug: string;
+  body: string;
+  author: UserReference;
+  assigned_to: UserReference | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Reply {
+  id: number;
+  thread_id: number;
+  author: UserReference;
+  body: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Role {
+  id: number;
+  name: string;
+  slug: string;
+  description: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Permission {
+  id: number;
+  name: string;
+  resource: string;
+  action: string;
+  description: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+interface Model {
+  id: string;
+  name: string;
+  provider: string;
+}
+
+export interface ModelCatalog {
+  default: string | null;
+  data: Model[];
+}
+
+export type WorkflowStatus = "queued" | "running" | "completed" | "failed";
+
+export interface WorkflowRun {
+  run_id: string;
+  status: WorkflowStatus | null;
+  prompt: string | null;
+  model: string | null;
+  response: string | null;
+  error: string | null;
+}
+
+export interface Collection<T> {
+  data: T[];
+}

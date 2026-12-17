@@ -1,0 +1,99 @@
+# Changelog
+
+All notable changes to this project will be documented here.
+
+## [Unreleased]
+
+### Changed
+
+- Framework HTTP errors use specific codes for common statuses: `not_found`,
+  `forbidden`, `not_acceptable`, `unsupported_media_type`,
+  `method_not_allowed`, `too_many_requests`, and `service_unavailable`. Other
+  statuses still use `http_error`. Migration: clients that match on
+  `http_error` must match the new codes.
+- CORS origins default to the local frontend (`http://localhost:3000`,
+  `http://127.0.0.1:3000`) instead of `*`. Set `CORS_ALLOW_ORIGINS` to a
+  comma-separated list for other origins.
+- Configuration keys read by code are required. A missing key raises
+  `MissingConfigError` instead of falling back to a literal. Keys such as
+  `http.throttle.*`, `cache.user_ttl`, and `queue.*` come from the shipped YAML.
+  Migration: custom configuration must define them, or keep the shipped values.
+- The user snapshot TTL is `cache.user_ttl` (`CACHE_USER_TTL`, default 60).
+- Permission grant changes and permission deletes evict the cached access
+  data of every affected user immediately.
+- Authorization is injected: controllers receive their policies from the
+  container and call `authorize(policy.action(...))`. Ownership policies take
+  the owner's identifier.
+- The test schema comes from the Alembic migrations, and an integration test
+  fails when the migrations and the models differ. `make ci` runs every job in
+  `.github/workflows/ci.yml`, including `migration-check`.
+- A custom `Config` passed to `Application.configure` reaches the container,
+  logging, and the app.
+- The logout endpoint goes through `LogoutUserAction`. The workflow run
+  response is built from the record by `WorkflowRunResource.from_record`.
+- Pagination query parameters reject unknown fields.
+- The `email_already_registered` and `invalid_model` errors populate `errors`.
+
+- JWTs are signed with `APP_KEY` only. The `JWT_SECRET` override is removed.
+  Migration: remove `JWT_SECRET` from `.env`; existing tokens stop validating
+  if `APP_KEY` changed.
+- `ignite rbac:seed` requires `ADMIN_PASSWORD` outside `APP_ENV=local`.
+- `QUEUE_RETRY_AFTER` defaults to `300` seconds, above every job timeout.
+- Workflow runs are validated against the model catalog at request time and
+  return `422` for unknown models. The resolved model is stored on the run.
+- Completions are cached per owner, model, and temperature.
+- List endpoints (channels, threads, replies, roles, permissions) accept
+  `limit` and `offset`, with a default and maximum of 100. Migration: clients
+  that read more than 100 records must page through the collection.
+- Events are delivered after the request's transaction commits, and a failing
+  listener is logged without failing the request.
+- Profiling is off by default (`PROFILING_ENABLED=false`).
+- Throttled responses include `Retry-After`. `HTTP_TRUST_PROXY=true` makes the
+  client address come from `X-Forwarded-For`.
+- The Docker image runs as a non-root user.
+- Update and delete routes load their record with a row lock
+  (`for_update=True`) before the policy check, so the check and the write see
+  the same row until the request's transaction ends.
+- Providers bind their services in `__init__` with `self.provide(...)`
+  instead of `@provide` decorators. Behaviour is unchanged.
+- Jobs: subclasses still declare their services as typed `handle` parameters.
+  The base `handle` signature accepts them, so job authors need no change.
+- Pyright and Mypy check `src`, `tests`, and `scripts` in strict mode with no
+  suppression comments. Third-party typing gaps are contained in typed
+  boundaries (`_pyjwt`, the LangGraph builder, the Redis client).
+
+### Removed
+
+- `OwnedRecord` protocol; ownership policies take the owner's identifier.
+- `AuthorizesRequests.authorize(action, ...)`; use `authorize(decision)`.
+- Private console helpers are public (`seed_database`, `seed_rbac`,
+  `alembic_config`, `work_queue`, `report_queue_status`, `clear_queue`), and
+  `config.resolve_values` replaces the private `_resolve`.
+
+- `AI_CHECKPOINT` and the `langgraph-checkpoint-postgres` dependency. The
+  graph never resumed a checkpoint. Checkpointing will return with multi-turn
+  chat.
+- The `DatabaseQueue.discard` method and the unused `ignite.app.support`
+  helpers (`helpers`, `concurrency`, `parallel`).
+
+### Security
+
+- The password hash is no longer cached. The cache holds only role and
+  permission data, and token revocation is checked against the database.
+- The last administrator cannot lose the admin role or be deleted.
+- Built-in roles (`admin`, `agent`, `user`) cannot be deleted or renamed.
+- Unknown-email logins perform the same hash check as known emails.
+- Recipient addresses are no longer written to the mail log.
+
+### Fixed
+
+- `workflow_runs.user_id` has a foreign key with cascading deletes.
+- A run cancelled by a job timeout is recorded as `failed`, and a completed
+  run is never billed again.
+- A database error while reserving a job no longer stops every worker slot.
+- Permanent job errors are not retried.
+- `Config.get_bool` parses strings such as `"false"` correctly.
+
+## [0.1.0] - Initial release
+
+- Initial project scaffold.

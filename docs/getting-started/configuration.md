@@ -1,0 +1,137 @@
+# Configuration
+
+Ignite keeps configuration in YAML files under
+`backend/src/ignite/config/`. Each file is loaded as one top-level section, named
+after the file stem, and values are overridden from the process
+environment. The YAML files remain the source of truth; secrets and
+machine-specific values come from `.env`.
+
+## How loading works
+
+At startup, `ignite.app.foundation.loader.load_config()`:
+
+1. Loads the `.env` file in `backend/` with `python-dotenv`, without overriding
+   variables that are already set in the process.
+2. Reads every `*.yaml` file in `backend/src/ignite/config/` in sorted order.
+3. Resolves `${VAR}` and `${VAR:-default}` placeholders from the
+   environment.
+4. Returns a read-only `Config` object (`ignite.app.support.repository`)
+   with dot-notation access.
+
+The result is memoized with `functools.lru_cache(maxsize=1)`, so a
+process reads the files once. Restart the server or worker after changing
+configuration.
+
+```python
+from ignite.app.foundation.loader import config, load_config
+
+name = config("app.name", "Ignite")
+settings = load_config()
+debug = settings.get_bool("app.debug")
+cors = settings.section("http.cors")
+```
+
+Most production code receives `Config` through dependency injection
+instead of calling the module-level `config()` helper. Both read the same
+cached object.
+
+## Placeholders
+
+A placeholder can occupy an entire YAML value or appear inside a string.
+
+```yaml
+# Entire value: the environment value is coerced to a YAML scalar.
+debug: "${APP_DEBUG:-false}"
+
+# Inline value: the environment string is substituted into the text.
+name: "Ignite ${APP_ENV:-production}"
+```
+
+When the whole value is a placeholder, the loader converts the result:
+
+| Raw value | Loaded value |
+| --- | --- |
+| `true` / `false` | Boolean |
+| `null` / `none` | `None` |
+| Integer text | `int` |
+| Float text | `float` |
+| Anything else | `str` |
+
+`${VAR:-default}` uses the default only when the variable is **unset**.
+If the variable is set to an empty string, the empty string wins.
+`${VAR}` also uses an empty string when unset. A missing required
+secret therefore fails later, at the point of use, rather than at load
+time.
+
+## Environment file
+
+```bash
+cp backend/.env.example backend/.env
+make key-generate
+```
+
+`.env` is ignored by git. The loader derives the path from the config
+package location (`PROJECT_ROOT / ".env"`), not from the working
+directory. In a source checkout this is the `backend/` folder; in an
+installed package it is relative to `site-packages`.
+
+## Groups
+
+| File | Section | Controls |
+| --- | --- | --- |
+| `app.yaml` | `app` | Name, environment, debug, application key |
+| `auth.yaml` | `auth` | Active guard and JWT settings |
+| `cache.yaml` | `cache` | Cache driver, prefix, TTLs, Redis URL |
+| `database.yaml` | `database` | Connection driver and pool |
+| `gc.yaml` | `gc` | Garbage-collector tuning |
+| `http.yaml` | `http` | CORS, profiling, JSON enforcement, throttling |
+| `logging.yaml` | `logging` | Log level and JSON output |
+| `mail.yaml` | `mail` | Mail transport, sender, Resend credentials |
+| `models.yaml` | `models` | Model catalog and default model |
+| `queue.yaml` | `queue` | Worker concurrency and retry timing |
+| `ai.yaml` | `ai` | OpenAI credentials and sampling settings |
+
+The full key list, environment variable names, and defaults live in the
+[Configuration reference](../reference/configuration.md).
+
+## Reading values
+
+```python
+config.get("app.name")  # Any
+config.get_str("app.name", "Ignite")  # str
+config.get_int("queue.concurrency", 4)  # int
+config.get_float("queue.poll_interval")  # float
+config.get_bool("app.debug")  # bool
+config.section("http.cors")  # dict
+```
+
+`Config.get_bool` treats non-boolean values with Python truthiness. YAML
+booleans and the loader's `true`/`false` coercion therefore behave as
+expected; a hand-built string such as `"false"` is truthy.
+
+## Selecting drivers
+
+`cache.default` and `mail.default` are compared
+case-insensitively. `auth.default` is used verbatim to look up a guard in
+`auth.guards`.
+
+| Setting | Values | Fallback behaviour |
+| --- | --- | --- |
+| `cache.default` | `redis`, `memory` | Anything other than `memory` uses Redis |
+| `mail.default` | `resend`, `log` | Anything other than `log` uses Resend |
+| `auth.default` | Guard name in `auth.guards` | Missing guard values fall back to defaults |
+| `auth.admin.name` | Administrator display name for `ignite rbac:seed` | `Admin` (`ADMIN_NAME`) |
+| `auth.admin.email` | Administrator email for `ignite rbac:seed` | `admin@example.com` (`ADMIN_EMAIL`) |
+| `auth.admin.password` | Administrator password for `ignite rbac:seed` | None; required outside `local` (`ADMIN_PASSWORD`). In `local`, `password123` is used |
+
+Invalid selector values do not fail startup; they select the fallback.
+Use the documented values exactly.
+
+## Application key
+
+`APP_KEY` is generated by `make key-generate` and stored as
+`base64:<32 random bytes>`. The JWT service signs tokens with `APP_KEY`; there
+is no separate JWT secret. If it is not configured, constructing the JWT
+service raises a `RuntimeError` when the first request needs it.
+
+Keep `APP_KEY` stable: changing it invalidates every outstanding token.

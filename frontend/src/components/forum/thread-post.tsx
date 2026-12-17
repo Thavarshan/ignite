@@ -1,0 +1,74 @@
+import { Trash2 } from "lucide-react";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
+import { UserAvatar } from "@/components/common/user-avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import type { Thread } from "@/lib/api";
+import { formatRelative } from "@/lib/format";
+
+interface ThreadPostProps {
+  thread: Thread;
+  canDelete: boolean;
+  deleting: boolean;
+  onDelete: () => Promise<void>;
+}
+
+/**
+ * Card with the original post of a thread: its author, time, assignee, body,
+ * and a confirmed delete action when canDelete is true.
+ */
+export function ThreadPost({
+  thread,
+  canDelete,
+  deleting,
+  onDelete,
+}: ThreadPostProps) {
+  return (
+    <Card>
+      <CardContent className="space-y-6 pt-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <UserAvatar name={thread.author.name} />
+            <div className="leading-tight">
+              <p className="text-sm font-medium">{thread.author.name}</p>
+              <p className="text-xs text-muted-foreground">
+                @{thread.author.username}
+              </p>
+              <time
+                className="text-xs text-muted-foreground"
+                dateTime={thread.created_at}
+              >
+                {formatRelative(thread.created_at)}
+              </time>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            {thread.assigned_to ? (
+              <Badge variant="secondary">With {thread.assigned_to.name}</Badge>
+            ) : null}
+            {canDelete ? (
+              <ConfirmDialog
+                title="Delete this thread?"
+                description="The thread and all of its replies will be removed."
+                pending={deleting}
+                onConfirm={onDelete}
+                trigger={
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-destructive"
+                  >
+                    <Trash2 />
+                    Delete
+                  </Button>
+                }
+              />
+            ) : null}
+          </div>
+        </div>
+        <p className="whitespace-pre-wrap text-sm leading-7">{thread.body}</p>
+      </CardContent>
+    </Card>
+  );
+}

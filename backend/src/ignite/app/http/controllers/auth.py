@@ -1,0 +1,130 @@
+"""Authentication controller.
+
+This module implements the authentication controller.
+"""
+
+from dishka import FromDishka
+from fastapi import Request
+
+from ignite.app.actions.login import LoginUserAction
+from ignite.app.actions.logout_user import LogoutUserAction
+from ignite.app.actions.register_user import RegisterUserAction
+from ignite.app.auth.guards import resolve_user
+from ignite.app.contracts.authenticator import (
+    Authenticator,
+)
+from ignite.app.enums.role import Role
+from ignite.app.exceptions import AuthenticationError, ForbiddenError
+from ignite.app.http.controllers.controller import Controller
+from ignite.app.http.requests.login_user import LoginUserRequest
+from ignite.app.http.requests.store_user import StoreUserRequest
+from ignite.app.http.resources.auth import AuthResource
+from ignite.app.http.resources.user import UserResource
+from ignite.app.models.user import User
+from ignite.app.policies.access import is_admin
+
+
+class AuthController(Controller):
+    """Handle registration and authentication requests.
+
+    The registration and authentication requests is handled.
+    """
+
+    async def register(
+        self,
+        request: StoreUserRequest,
+        http_request: Request,
+        action: FromDishka[RegisterUserAction],
+        auth: FromDishka[Authenticator],
+    ) -> AuthResource:
+        """Register a user and return an access token.
+
+        Elevated roles (agent, admin) may only be assigned by an
+        authenticated administrator; public registration always
+        assigns the default user role.
+
+        Args:
+            request: Incoming HTTP request.
+            http_request: Raw HTTP request for optional credentials.
+            action: Action to perform.
+            auth: Authentication configuration.
+
+        Returns:
+            A user and return an access token.
+        """
+        if request.role is not Role.USER:
+            actor = await self._optional_user(http_request, auth)
+            if actor is None or not is_admin(actor):
+                raise ForbiddenError
+        return AuthResource.from_result(
+            await action.execute(
+                name=request.name,
+                email=request.email,
+                password=request.password,
+                role=request.role,
+            ),
+        )
+
+    @staticmethod
+    async def _optional_user(
+        request: Request,
+        auth: Authenticator,
+    ) -> User | None:
+        """Return the authenticated user for ``request``, if any.
+
+        Args:
+            request: Raw HTTP request.
+            auth: Authentication configuration.
+
+        Returns:
+            The authenticated user, or ``None`` when anonymous.
+        """
+        try:
+            return await resolve_user(request, auth)
+        except AuthenticationError:
+            return None
+
+    async def login(
+        self,
+        request: LoginUserRequest,
+        action: FromDishka[LoginUserAction],
+    ) -> AuthResource:
+        """Authenticate a user and return an access token.
+
+        Args:
+            request: Incoming HTTP request.
+            action: Action to perform.
+
+        Returns:
+            A user and return an access token.
+        """
+        return AuthResource.from_result(
+            await action.execute(
+                email=request.email,
+                password=request.password,
+            ),
+        )
+
+    async def me(self, user: FromDishka[User]) -> UserResource:
+        """Return the authenticated user.
+
+        Args:
+            user: User record.
+
+        Returns:
+            The authenticated user.
+        """
+        return UserResource.model_validate(user)
+
+    async def logout(
+        self,
+        user: FromDishka[User],
+        action: FromDishka[LogoutUserAction],
+    ) -> None:
+        """End the authenticated session.
+
+        Args:
+            user: User record.
+            action: Action to perform.
+        """
+        await action.execute(user=user)
