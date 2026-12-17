@@ -24,7 +24,7 @@ dependencies = [
   # Core
   "fastapi>=0.115,<1.0",
   "httpx>=0.28,<1.0",
-  "structlog>=25.1,<26.0",
+  "structlog>=26.1.0,<27.0",
   "pydantic>=2.14.4",
   "pyyaml>=6.0,<7.0",
   "dotty-dictionary>=1.2.1",
