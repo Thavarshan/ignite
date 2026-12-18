@@ -140,6 +140,10 @@ routes.post(
     status_code=status.HTTP_201_CREATED,
 ).middleware(throttle, authenticate)
 routes.get(
+    "/permissions/options",
+    (PermissionController, "options"),
+).middleware(authenticate)
+routes.get(
     "/permissions/{permission_id}",
     (PermissionController, "show"),
 ).middleware(authenticate)

@@ -12,11 +12,16 @@ from ignite.app.actions.create_permission import CreatePermissionAction
 from ignite.app.actions.delete_permission import DeletePermissionAction
 from ignite.app.actions.update_permission import UpdatePermissionAction
 from ignite.app.contracts.permission_manager import PermissionManager
+from ignite.app.enums.permission_action import PermissionAction
+from ignite.app.enums.resource import Resource
 from ignite.app.http.controllers.controller import Controller
 from ignite.app.http.requests.paginate import PaginateRequest
 from ignite.app.http.requests.store_permission import StorePermissionRequest
 from ignite.app.http.requests.update_permission import UpdatePermissionRequest
 from ignite.app.http.resources.permission import PermissionResource
+from ignite.app.http.resources.permission_options import (
+    PermissionOptionsResource,
+)
 from ignite.app.http.resources.permissions import PermissionsResource
 from ignite.app.models.user import User
 from ignite.app.policies.permission import PermissionPolicy
@@ -52,6 +57,26 @@ class PermissionController(Controller):
                 PermissionResource.model_validate(permission)
                 for permission in await permissions.list(page.page())
             ],
+        )
+
+    async def options(
+        self,
+        current: FromDishka[User],
+        policy: FromDishka[PermissionPolicy],
+    ) -> PermissionOptionsResource:
+        """List the resources and actions a permission name can use.
+
+        Args:
+            current: Authenticated user.
+            policy: PermissionPolicy used for authorization.
+
+        Returns:
+            The resources and actions a permission name can be built from.
+        """
+        self.authorize(policy.view_any(current))
+        return PermissionOptionsResource(
+            resources=[resource.value for resource in Resource],
+            actions=[action.value for action in PermissionAction],
         )
 
     async def show(

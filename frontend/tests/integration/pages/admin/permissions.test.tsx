@@ -8,6 +8,7 @@ import {
   collection,
   makePermission,
   makeUser,
+  permissionOptions,
 } from "../../../support/fixtures";
 import { server } from "../../../support/server";
 import { signIn, signInAsAdmin } from "../../../support/session";
@@ -161,11 +162,14 @@ describe("admin permissions page", () => {
     expect(offsets).toEqual(["0", "20", "0"]);
   });
 
-  it("creates a permission and reloads the list", async () => {
+  it("creates a permission from a resource and an action, and reloads the list", async () => {
     const bodies: unknown[] = [];
     let current = [threadsRead];
     server.use(
       ...signInAsAdmin(),
+      http.get(apiUrl("/v1/permissions/options"), () =>
+        HttpResponse.json(permissionOptions),
+      ),
       http.get(apiUrl("/v1/permissions"), () =>
         HttpResponse.json(collection(current)),
       ),
@@ -191,9 +195,17 @@ describe("admin permissions page", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "New permission",
     });
-    await userEvent.type(
-      within(dialog).getByLabelText("Name"),
-      "threads:create",
+    await userEvent.click(
+      within(dialog).getByRole("combobox", { name: "Resource" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("option", { name: "threads" }),
+    );
+    await userEvent.click(
+      within(dialog).getByRole("combobox", { name: "Action" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("option", { name: "Create" }),
     );
     await userEvent.type(
       within(dialog).getByLabelText("Description"),
@@ -210,10 +222,13 @@ describe("admin permissions page", () => {
     expect(await screen.findByText("threads:create")).toBeInTheDocument();
   });
 
-  it("refuses a permission name that is not resource:action", async () => {
+  it("offers only resources and actions from the API, with no free-text name", async () => {
     const attempts = vi.fn();
     server.use(
       ...signInAsAdmin(),
+      http.get(apiUrl("/v1/permissions/options"), () =>
+        HttpResponse.json(permissionOptions),
+      ),
       http.get(apiUrl("/v1/permissions"), () =>
         HttpResponse.json(collection([threadsRead])),
       ),
@@ -231,15 +246,12 @@ describe("admin permissions page", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "New permission",
     });
-    await userEvent.type(
-      within(dialog).getByLabelText("Name"),
-      "Threads Create",
-    );
-
+    expect(within(dialog).queryByLabelText("Name")).not.toBeInTheDocument();
     expect(
-      within(dialog).getByText(
-        "Use lowercase letters and underscores on both sides of the colon.",
-      ),
+      within(dialog).getByRole("combobox", { name: "Resource" }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("combobox", { name: "Action" }),
     ).toBeInTheDocument();
     expect(
       within(dialog).getByRole("button", { name: "Create permission" }),
@@ -247,10 +259,13 @@ describe("admin permissions page", () => {
     expect(attempts).not.toHaveBeenCalled();
   });
 
-  it("edits a permission's name and description", async () => {
+  it("edits a permission's description", async () => {
     const bodies: unknown[] = [];
     server.use(
       ...signInAsAdmin(),
+      http.get(apiUrl("/v1/permissions/options"), () =>
+        HttpResponse.json(permissionOptions),
+      ),
       http.get(apiUrl("/v1/permissions"), () =>
         HttpResponse.json(collection([threadsRead])),
       ),
@@ -268,7 +283,12 @@ describe("admin permissions page", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "Edit permission",
     });
-    expect(within(dialog).getByLabelText("Name")).toHaveValue("threads:read");
+    expect(
+      within(dialog).getByRole("combobox", { name: "Resource" }),
+    ).toHaveTextContent("threads");
+    expect(
+      within(dialog).getByRole("combobox", { name: "Action" }),
+    ).toHaveTextContent("Read");
     await userEvent.clear(within(dialog).getByLabelText("Description"));
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Save permission" }),

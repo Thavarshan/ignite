@@ -13,6 +13,7 @@ export type {
   LoginInput,
   ModelCatalog,
   Permission,
+  PermissionOptions,
   RegisterInput,
   Reply,
   Role,

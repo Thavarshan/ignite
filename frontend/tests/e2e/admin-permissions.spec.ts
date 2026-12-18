@@ -54,13 +54,11 @@ function uniqueSuffix(): string {
   ).join("");
 }
 
-test("an administrator creates, edits, and deletes a permission", async ({
+test("an administrator chooses a resource and action, and edits a permission", async ({
   page,
 }) => {
   const suffix = uniqueSuffix();
-  const permissionName = `threads:manage_${suffix}`;
   const description = `Reads ${suffix}`;
-  const updatedDescription = `Reads and lists ${suffix}`;
 
   await page.goto("/login");
   await page.getByLabel("Email").fill(ADMIN_EMAIL);
@@ -73,58 +71,39 @@ test("an administrator creates, edits, and deletes a permission", async ({
     page.getByRole("heading", { level: 1, name: "Permissions" }),
   ).toBeVisible();
 
-  await test.step("the name must look like resource:action", async () => {
+  await test.step("names come from a resource and an action, not free text", async () => {
     await page.getByRole("button", { name: "New permission" }).click();
-    const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Name", { exact: true }).fill("E2E:Read");
-
-    await expect(
-      dialog.getByText("Use lowercase letters and underscores"),
-    ).toBeVisible();
+    const dialog = page.getByRole("dialog", { name: "New permission" });
+    await expect(dialog.getByLabel("Name", { exact: true })).toHaveCount(0);
     await expect(
       dialog.getByRole("button", { name: "Create permission" }),
     ).toBeDisabled();
 
-    await dialog.getByLabel("Name", { exact: true }).fill(permissionName);
-    await expect(
-      dialog.getByText("Use lowercase letters and underscores"),
-    ).toHaveCount(0);
-    await dialog.getByLabel("Description", { exact: true }).fill(description);
+    await dialog.getByRole("combobox", { name: "Resource" }).click();
+    await page.getByRole("option", { name: "replies", exact: true }).click();
+    await dialog.getByRole("combobox", { name: "Action" }).click();
+    await page.getByRole("option", { name: "Read", exact: true }).click();
     await dialog.getByRole("button", { name: "Create permission" }).click();
+
+    await expect(
+      page.getByText("The permission name replies:read is already taken."),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
   });
 
-  await test.step("the new permission is listed", async () => {
-    const row = await showPermissionRow(page, permissionName);
-    await expect(row).toBeVisible();
-    await expect(row).toContainText(description);
-  });
-
-  await test.step("edit the description", async () => {
-    const row = await showPermissionRow(page, permissionName);
+  await test.step("edit the description of an existing permission", async () => {
+    const row = await showPermissionRow(page, "replies:read");
     await row.getByRole("button", { name: "Edit", exact: true }).click();
-    await page
-      .getByRole("dialog")
-      .getByLabel("Description", { exact: true })
-      .fill(updatedDescription);
-    await page.getByRole("button", { name: "Save permission" }).click();
+    const dialog = page.getByRole("dialog", { name: "Edit permission" });
+    await expect(dialog.getByRole("combobox", { name: "Resource" })).toHaveText(
+      "replies",
+    );
+    await dialog.getByLabel("Description", { exact: true }).fill(description);
+    await dialog.getByRole("button", { name: "Save permission" }).click();
 
     await expect(page.getByText("Permission updated")).toBeVisible();
-    await expect(await showPermissionRow(page, permissionName)).toContainText(
-      updatedDescription,
+    await expect(await showPermissionRow(page, "replies:read")).toContainText(
+      description,
     );
-  });
-
-  await test.step("delete the permission", async () => {
-    const row = await showPermissionRow(page, permissionName);
-    await row.getByRole("button", { name: "Delete", exact: true }).click();
-    await page
-      .getByRole("alertdialog")
-      .getByRole("button", { name: "Delete", exact: true })
-      .click();
-
-    await expect(page.getByText("Permission deleted")).toBeVisible();
-    await expect(
-      page.getByRole("row").filter({ hasText: permissionName }),
-    ).toHaveCount(0);
   });
 });

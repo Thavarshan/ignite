@@ -5,6 +5,10 @@ import { server } from "./server";
 
 beforeAll(() => {
   server.listen({ onUnhandledFrame: "error" });
+  // jsdom lacks these browser APIs, which Radix Select calls when it opens.
+  Element.prototype.hasPointerCapture = () => false;
+  Element.prototype.releasePointerCapture = () => undefined;
+  Element.prototype.scrollIntoView = () => undefined;
 });
 
 afterEach(() => {

@@ -24,13 +24,24 @@ A permission always targets one **resource** from this set:
 
 ```http
 GET /v1/permissions
+GET /v1/permissions/options
 POST /v1/permissions
 GET /v1/permissions/{permission_id}
 PUT /v1/permissions/{permission_id}
 DELETE /v1/permissions/{permission_id}
 ```
 
-Create a permission with a name in `<resource>:<action>` format:
+`GET /v1/permissions/options` lists the values a name can be built from:
+
+```json
+{
+  "resources": ["users", "roles", "permissions", "channels", "threads", "replies"],
+  "actions": ["read", "create", "update", "delete"]
+}
+```
+
+Create a permission with a name in `<resource>:<action>` format, built from
+those values:
 
 ```json
 {
@@ -41,10 +52,10 @@ Create a permission with a name in `<resource>:<action>` format:
 
 The resource and action are derived from the name and returned as
 fields; payloads carrying `resource` or `action` are rejected with
-`422`. Names that do not match `<resource>:<action>` (exactly one
-colon, a known resource, and a lowercase action such as `read`,
-`create`, `update`, or `delete`) return `422
-invalid_permission_name`. Duplicate names return `422
+`422`. A name must be exactly one of the listed resources joined to one
+of the listed actions by a colon. The actions are `read`, `create`,
+`update` (shown as "Edit" in the admin console), and `delete`. Any other
+name returns `422 invalid_permission_name`. Duplicate names return `422
 permission_name_already_taken`. Renaming a permission re-derives its
 resource and action. Deleting a permission removes it from every role.
 

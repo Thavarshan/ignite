@@ -79,12 +79,12 @@ async def test_permission_crud(client: httpx.AsyncClient) -> None:
     other_headers = auth_header(other["token"])
     admin = await admin_headers(client)
 
-    created = await create_permission(client, admin, "users:publish")
+    created = await create_permission(client, admin, "users:create")
     permission_id = created["id"]
 
-    assert created["name"] == "users:publish"
+    assert created["name"] == "users:create"
     assert created["resource"] == "users"
-    assert created["action"] == "publish"
+    assert created["action"] == "create"
 
     listed = await client.get("/v1/permissions", headers=other_headers)
     shown = await client.get(
@@ -94,12 +94,12 @@ async def test_permission_crud(client: httpx.AsyncClient) -> None:
     forbidden = await client.put(
         f"/v1/permissions/{permission_id}",
         headers=other_headers,
-        json={"name": "channels:publish"},
+        json={"name": "channels:update"},
     )
     updated = await client.put(
         f"/v1/permissions/{permission_id}",
         headers=admin,
-        json={"name": "channels:publish"},
+        json={"description": "Edited by an administrator."},
     )
     deleted = await client.delete(
         f"/v1/permissions/{permission_id}",
@@ -115,8 +115,9 @@ async def test_permission_crud(client: httpx.AsyncClient) -> None:
     assert shown.status_code == 200
     assert forbidden.status_code == 403
     assert updated.status_code == 200
-    assert updated.json()["resource"] == "channels"
-    assert updated.json()["action"] == "publish"
+    assert updated.json()["description"] == "Edited by an administrator."
+    assert updated.json()["resource"] == "users"
+    assert updated.json()["action"] == "create"
     assert deleted.status_code == 204
     assert missing.status_code == 404
     assert missing.json()["code"] == "permission_not_found"

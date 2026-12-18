@@ -1,7 +1,14 @@
 import { useState, type SubmitEvent, type ReactNode } from "react";
 import { DialogField, FormDialog } from "@/components/common/form-dialog";
-import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { useApiResource } from "@/hooks/use-api-resource";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { permissionsApi, type Permission } from "@/lib/api";
 import { namedInput } from "@/lib/named-input";
@@ -13,12 +20,18 @@ interface PermissionDialogProps {
   onSaved: (permission: Permission) => void;
 }
 
-const PERMISSION_NAME = /^[a-z_]+:[a-z_]+$/;
+const ACTION_LABELS = new Map([
+  ["read", "Read"],
+  ["create", "Create"],
+  ["update", "Edit"],
+  ["delete", "Delete"],
+]);
 
 /**
  * Dialog for creating a permission, or editing one when permission is given.
- * The name must look like 'resource:action', and the saved permission is passed
- * to onSaved.
+ * A permission is a resource and an action chosen from the lists the API
+ * offers, so its name can never be typed by hand. The saved permission is
+ * passed to onSaved.
  */
 export function PermissionDialog({
   token,
@@ -27,14 +40,21 @@ export function PermissionDialog({
   onSaved,
 }: PermissionDialogProps) {
   const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
+  const [resource, setResource] = useState("");
+  const [action, setAction] = useState("");
   const [description, setDescription] = useState("");
   const { pending, run: save } = useSaveAction();
-  const valid = PERMISSION_NAME.test(name.trim());
+  const options = useApiResource(open ? "permission-options" : null, () =>
+    permissionsApi.options(token),
+  );
+  const name = resource && action ? `${resource}:${action}` : "";
 
   function handleOpenChange(next: boolean) {
     if (next) {
-      setName(permission?.name ?? "");
+      const [currentResource = "", currentAction = ""] =
+        permission?.name.split(":") ?? [];
+      setResource(currentResource);
+      setAction(currentAction);
       setDescription(permission?.description ?? "");
     }
     setOpen(next);
@@ -62,27 +82,38 @@ export function PermissionDialog({
       onOpenChange={handleOpenChange}
       trigger={trigger}
       title={permission ? "Edit permission" : "New permission"}
-      description="Use the form resource:action, such as threads:create."
+      description="Choose a resource and what can be done with it."
       submitLabel={permission ? "Save permission" : "Create permission"}
-      submitDisabled={pending || !valid}
+      submitDisabled={pending || !name}
       onSubmit={(event) => void handleSubmit(event)}
     >
-      <DialogField id="permission-name" label="Name">
-        <Input
-          id="permission-name"
-          required
-          placeholder="threads:create"
-          value={name}
-          onChange={(event) => {
-            setName(event.target.value);
-          }}
-          aria-invalid={name.length > 0 && !valid}
-        />
-        {name.length > 0 && !valid ? (
-          <p className="text-xs text-destructive">
-            Use lowercase letters and underscores on both sides of the colon.
-          </p>
-        ) : null}
+      <DialogField id="permission-resource" label="Resource">
+        <Select value={resource} onValueChange={setResource}>
+          <SelectTrigger id="permission-resource" className="w-full">
+            <SelectValue placeholder="Choose a resource" />
+          </SelectTrigger>
+          <SelectContent>
+            {options.data?.resources.map((item) => (
+              <SelectItem key={item} value={item}>
+                {item}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </DialogField>
+      <DialogField id="permission-action" label="Action">
+        <Select value={action} onValueChange={setAction}>
+          <SelectTrigger id="permission-action" className="w-full">
+            <SelectValue placeholder="Choose an action" />
+          </SelectTrigger>
+          <SelectContent>
+            {options.data?.actions.map((item) => (
+              <SelectItem key={item} value={item}>
+                {ACTION_LABELS.get(item) ?? item}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </DialogField>
       <DialogField id="permission-description" label="Description">
         <Textarea

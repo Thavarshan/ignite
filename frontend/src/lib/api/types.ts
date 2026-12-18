@@ -99,6 +99,11 @@ export interface Role {
   updated_at: string;
 }
 
+export interface PermissionOptions {
+  resources: string[];
+  actions: string[];
+}
+
 export interface Permission {
   id: number;
   name: string;

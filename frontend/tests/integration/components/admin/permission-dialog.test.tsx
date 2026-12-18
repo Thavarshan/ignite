@@ -1,11 +1,11 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 import { PermissionDialog } from "@/components/admin/permission-dialog";
 import { Toaster } from "@/components/ui/sonner";
 import { apiUrl, errorBody, jsonHandler } from "../../../support/api";
-import { makePermission } from "../../../support/fixtures";
+import { makePermission, permissionOptions } from "../../../support/fixtures";
 import { server } from "../../../support/server";
 import { TOKEN } from "../../../support/session";
 
@@ -14,6 +14,12 @@ const permission = makePermission({
   name: "threads:read",
   description: "Read threads.",
 });
+
+function optionsHandler() {
+  return http.get(apiUrl("/v1/permissions/options"), () =>
+    HttpResponse.json(permissionOptions),
+  );
+}
 
 function renderDialog(
   props: Partial<Parameters<typeof PermissionDialog>[0]> = {},
@@ -38,12 +44,18 @@ async function openDialog() {
   return screen.findByRole("dialog");
 }
 
+async function chooseOption(field: string, option: string) {
+  await userEvent.click(screen.getByRole("combobox", { name: field }));
+  await userEvent.click(await screen.findByRole("option", { name: option }));
+}
+
 describe("PermissionDialog", () => {
-  it("creates a permission, sends null for a blank description, and reports it", async () => {
+  it("creates a permission from a chosen resource and action, and reports it", async () => {
     const created = makePermission({ id: 9, name: "threads:create" });
     let body: unknown;
     let authorization: string | null = null;
     server.use(
+      optionsHandler(),
       http.post(apiUrl("/v1/permissions"), async ({ request }) => {
         body = await request.json();
         authorization = request.headers.get("Authorization");
@@ -54,7 +66,8 @@ describe("PermissionDialog", () => {
 
     const dialog = await openDialog();
     expect(dialog).toHaveAccessibleName("New permission");
-    await userEvent.type(screen.getByLabelText("Name"), " threads:create ");
+    await chooseOption("Resource", "threads");
+    await chooseOption("Action", "Create");
     await userEvent.click(
       screen.getByRole("button", { name: "Create permission" }),
     );
@@ -68,35 +81,47 @@ describe("PermissionDialog", () => {
     });
   });
 
-  it("keeps the create button disabled until the name looks like resource:action", async () => {
+  it("offers only the resources and actions the API lists", async () => {
+    server.use(optionsHandler());
+    renderDialog();
+    await openDialog();
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Resource" }));
+    const resources = await screen.findByRole("listbox");
+    expect(
+      within(resources)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(permissionOptions.resources);
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Action" }));
+    const actions = await screen.findByRole("listbox");
+    expect(
+      within(actions)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["Read", "Create", "Edit", "Delete"]);
+    await userEvent.keyboard("{Escape}");
+
+    expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
+  });
+
+  it("keeps the create button disabled until both a resource and an action are chosen", async () => {
+    server.use(optionsHandler());
     renderDialog();
     await openDialog();
     const submit = screen.getByRole("button", { name: "Create permission" });
     expect(submit).toBeDisabled();
 
-    const name = screen.getByLabelText("Name");
-    await userEvent.type(name, "Threads Create");
-
-    expect(
-      screen.getByText(
-        "Use lowercase letters and underscores on both sides of the colon.",
-      ),
-    ).toBeInTheDocument();
-    expect(name).toHaveAttribute("aria-invalid", "true");
+    await chooseOption("Resource", "threads");
     expect(submit).toBeDisabled();
 
-    await userEvent.clear(name);
-    await userEvent.type(name, "threads:create");
+    await chooseOption("Action", "Read");
     expect(submit).toBeEnabled();
-    expect(name).toHaveAttribute("aria-invalid", "false");
-    expect(
-      screen.queryByText(
-        "Use lowercase letters and underscores on both sides of the colon.",
-      ),
-    ).not.toBeInTheDocument();
   });
 
-  it("edits an existing permission with the values it was opened with", async () => {
+  it("edits an existing permission with the resource and action it was opened with", async () => {
     const saved = makePermission({
       ...permission,
       description: "Read every thread.",
@@ -104,6 +129,7 @@ describe("PermissionDialog", () => {
     let body: unknown;
     let url = "";
     server.use(
+      optionsHandler(),
       http.put(
         apiUrl(`/v1/permissions/${permission.id}`),
         async ({ request }) => {
@@ -117,7 +143,12 @@ describe("PermissionDialog", () => {
 
     const dialog = await openDialog();
     expect(dialog).toHaveAccessibleName("Edit permission");
-    expect(screen.getByLabelText("Name")).toHaveValue("threads:read");
+    expect(
+      screen.getByRole("combobox", { name: "Resource" }),
+    ).toHaveTextContent("threads");
+    expect(screen.getByRole("combobox", { name: "Action" })).toHaveTextContent(
+      "Read",
+    );
     expect(screen.getByLabelText("Description")).toHaveValue("Read threads.");
 
     const description = screen.getByLabelText("Description");
@@ -137,21 +168,28 @@ describe("PermissionDialog", () => {
   });
 
   it("resets unsaved edits when the dialog is reopened", async () => {
+    server.use(optionsHandler());
     renderDialog({ permission });
     await openDialog();
 
-    await userEvent.type(screen.getByLabelText("Name"), ":changed");
+    await chooseOption("Action", "Delete");
+    await userEvent.type(screen.getByLabelText("Description"), " Changed.");
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
     await userEvent.click(screen.getByRole("button", { name: "Open" }));
-    expect(await screen.findByLabelText("Name")).toHaveValue("threads:read");
+    await screen.findByRole("dialog");
+    expect(screen.getByRole("combobox", { name: "Action" })).toHaveTextContent(
+      "Read",
+    );
+    expect(screen.getByLabelText("Description")).toHaveValue("Read threads.");
   });
 
   it("shows the API error as a toast and keeps the dialog open", async () => {
     server.use(
+      optionsHandler(),
       jsonHandler(
         "post",
         "/v1/permissions",
@@ -162,7 +200,8 @@ describe("PermissionDialog", () => {
     const { onSaved } = renderDialog();
     await openDialog();
 
-    await userEvent.type(screen.getByLabelText("Name"), "threads:read");
+    await chooseOption("Resource", "threads");
+    await chooseOption("Action", "Read");
     await userEvent.click(
       screen.getByRole("button", { name: "Create permission" }),
     );
@@ -180,6 +219,7 @@ describe("PermissionDialog", () => {
       release = resolve;
     });
     server.use(
+      optionsHandler(),
       http.post(apiUrl("/v1/permissions"), async () => {
         await finished;
         return HttpResponse.json(makePermission({ id: 10 }), { status: 201 });
@@ -187,7 +227,8 @@ describe("PermissionDialog", () => {
     );
     const { onSaved } = renderDialog();
     await openDialog();
-    await userEvent.type(screen.getByLabelText("Name"), "threads:read");
+    await chooseOption("Resource", "threads");
+    await chooseOption("Action", "Read");
     await userEvent.click(
       screen.getByRole("button", { name: "Create permission" }),
     );

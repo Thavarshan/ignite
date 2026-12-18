@@ -13,6 +13,7 @@ from ignite.app.actions.sync_role_permissions import SyncRolePermissionsAction
 from ignite.app.actions.update_permission import UpdatePermissionAction
 from ignite.app.cache.keys import user_cache_key
 from ignite.app.cache.memory_cache import MemoryCache
+from ignite.app.enums.permission_action import PermissionAction
 from ignite.app.enums.resource import Resource
 from ignite.app.events import (
     PermissionAssigned,
@@ -28,6 +29,7 @@ from ignite.app.exceptions import (
     RoleNotFoundError,
     UserNotFoundError,
 )
+from ignite.app.http.controllers.permission import PermissionController
 from ignite.app.http.requests.store_permission import StorePermissionRequest
 from ignite.app.http.requests.sync_role_permissions import (
     SyncRolePermissionsRequest,
@@ -49,6 +51,7 @@ from ignite.app.policies.access import (
 from ignite.app.policies.permission import PermissionPolicy
 from ignite.app.repositories.permission import SqlPermissionRepository
 from ignite.app.repositories.user import SqlUserRepository
+from ignite.app.services.permission import parse_permission_name
 from ignite.app.support.repository import Config
 from ignite.database.factories.permission import PermissionFactory
 from ignite.database.seeders.rbac import (
@@ -250,13 +253,17 @@ async def test_permission_service_crud(
         "users:Read",
         "users:read now",
         "users",
+        "users:manage",
+        "threads:write",
+        "widgets:read",
+        "users:read ",
     ],
 )
 async def test_permission_service_rejects_malformed_names(
     session: AsyncSession,
     name: str,
 ) -> None:
-    """Require the ``<resource>:<action>`` permission name format."""
+    """Accept only the resources and actions in the enums."""
     service = build_permission_service(session)
 
     with pytest.raises(InvalidPermissionNameError):
@@ -709,3 +716,37 @@ async def test_grant_changes_evict_cached_access_of_role_holders(
     await permissions.sync_permissions(editor.id, [permission.id])
     await permissions.delete(permission.id)
     assert await cache.get(user_cache_key(user.id)) is None
+
+
+def test_every_resource_and_action_combination_is_a_valid_name() -> None:
+    """Build every name from the enums, and nothing else."""
+    names = [
+        f"{resource.value}:{action.value}"
+        for resource in Resource
+        for action in PermissionAction
+    ]
+
+    assert len(names) == len(Resource) * 4
+    assert {action.value for action in PermissionAction} == {
+        "read",
+        "create",
+        "update",
+        "delete",
+    }
+    for name in names:
+        resource, action = parse_permission_name(name)
+        assert f"{resource.value}:{action}" == name
+
+
+async def test_permission_options_list_the_enum_values() -> None:
+    """Offer every resource and the four standard actions for a name."""
+    admin = User(id=1, name="Ada", email="ada@example.com", password="hash")
+    user = attach_permissions(admin, roles=("admin",), permissions=())
+
+    options = await PermissionController().options(
+        current=user,
+        policy=PermissionPolicy(),
+    )
+
+    assert options.resources == [resource.value for resource in Resource]
+    assert options.actions == ["read", "create", "update", "delete"]

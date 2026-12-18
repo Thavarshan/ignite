@@ -3,7 +3,6 @@
 This module implements the permission service.
 """
 
-import re
 from collections.abc import Sequence
 
 from ignite.app.cache.invalidation import forget_user_snapshot
@@ -14,6 +13,7 @@ from ignite.app.contracts.permission_manager import PermissionManager
 from ignite.app.contracts.permission_repository import PermissionRepository
 from ignite.app.contracts.role_repository import RoleRepository
 from ignite.app.contracts.user_repository import UserRepository
+from ignite.app.enums.permission_action import PermissionAction
 from ignite.app.enums.resource import Resource
 from ignite.app.events import (
     PermissionAssigned,
@@ -36,23 +36,20 @@ from ignite.app.support.lookup import require_found
 from ignite.app.support.sync import changed_ids
 from ignite.app.support.transactions import translating_integrity_errors
 
-_ACTION_PATTERN = re.compile(r"^[a-z][a-z0-9_-]*$")
 
+def parse_permission_name(name: str) -> tuple[Resource, str]:
+    """Split ``name`` into its resource and action, or raise.
 
-def _parse_name(name: str) -> tuple[Resource, str]:
-    """Split ``name`` into its resource and action, or raise."""
-    resource_name, separator, action = name.partition(":")
+    Only the resources and actions in their enums are allowed, so a name is
+    always ``<resource>:<action>`` from a fixed list.
+    """
+    resource_name, _, action_name = name.partition(":")
     try:
         resource = Resource(resource_name)
+        action = PermissionAction(action_name)
     except ValueError as exc:
         raise InvalidPermissionNameError(name) from exc
-    if (
-        not separator
-        or ":" in action
-        or _ACTION_PATTERN.fullmatch(action) is None
-    ):
-        raise InvalidPermissionNameError(name)
-    return resource, action
+    return resource, action.value
 
 
 class PermissionService(DispatchesEvents, PermissionManager):
@@ -146,7 +143,7 @@ class PermissionService(DispatchesEvents, PermissionManager):
         Returns:
             A new permission with its resource and action derived.
         """
-        resource, action = _parse_name(name)
+        resource, action = parse_permission_name(name)
         if await self.permissions.name_exists(name):
             raise PermissionNameAlreadyTakenError(name)
         permission = Permission(
@@ -187,7 +184,7 @@ class PermissionService(DispatchesEvents, PermissionManager):
         """
         permission = await self.get(permission_id)
         if name is not None and name != permission.name:
-            resource, action = _parse_name(name)
+            resource, action = parse_permission_name(name)
             if await self.permissions.name_exists(name):
                 raise PermissionNameAlreadyTakenError(name)
             permission.name = name

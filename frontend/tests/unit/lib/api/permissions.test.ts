@@ -2,12 +2,31 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api/client";
 import { permissionsApi } from "@/lib/api/permissions";
-import { collection, makePermission } from "../../../support/fixtures";
+import {
+  collection,
+  makePermission,
+  permissionOptions,
+} from "../../../support/fixtures";
 import { apiUrl, errorBody } from "../../../support/api";
 import { server } from "../../../support/server";
 import { capture, type CapturedRequest } from "./request-capture";
 
 describe("permissionsApi", () => {
+  it("loads the resources and actions a permission name can use", async () => {
+    const seen: CapturedRequest[] = [];
+    server.use(
+      http.get(apiUrl("/v1/permissions/options"), async ({ request }) => {
+        seen.push(await capture(request));
+        return HttpResponse.json(permissionOptions);
+      }),
+    );
+
+    const result = await permissionsApi.options("tok");
+
+    expect(result).toEqual(permissionOptions);
+    expect(seen[0].headers.authorization).toBe("Bearer tok");
+  });
+
   it("lists permissions with paging params", async () => {
     const seen: CapturedRequest[] = [];
     server.use(

@@ -2,6 +2,7 @@ import type { Collection } from "@/lib/api/types";
 import type {
   Channel,
   Permission,
+  PermissionOptions,
   Reply,
   Role,
   Thread,
@@ -39,6 +40,19 @@ export function makeRole(overrides: Partial<Role> = {}): Role {
     ...overrides,
   };
 }
+
+/** The resources and actions the permissions API offers. */
+export const permissionOptions: PermissionOptions = {
+  resources: [
+    "users",
+    "roles",
+    "permissions",
+    "channels",
+    "threads",
+    "replies",
+  ],
+  actions: ["read", "create", "update", "delete"],
+};
 
 /**
  * Creates a permission record. Any field can be overridden.

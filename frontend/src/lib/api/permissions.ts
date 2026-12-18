@@ -1,5 +1,5 @@
 import { apiRequest, withQuery } from "./client";
-import type { Collection, Page, Permission } from "./types";
+import type { Collection, Page, Permission, PermissionOptions } from "./types";
 
 interface PermissionInput {
   name: string;
@@ -7,6 +7,12 @@ interface PermissionInput {
 }
 
 export const permissionsApi = {
+  options(token: string): Promise<PermissionOptions> {
+    return apiRequest<PermissionOptions>("/v1/permissions/options", {
+      token,
+    });
+  },
+
   list(token: string, page: Page = {}): Promise<Collection<Permission>> {
     return apiRequest<Collection<Permission>>(
       withQuery("/v1/permissions", page),
