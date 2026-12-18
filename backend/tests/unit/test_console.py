@@ -4,15 +4,20 @@
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING, Any
 
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
+
 from ignite.app.foundation.loader import load_config
+from ignite.app.repositories.rate_limit import SqlRateLimitRepository
 from ignite.app.support.repository import Config
 from ignite.routes.console import COMMANDS, queue_work
 from ignite.routes.console.commands import (
     about,
     alembic_config,
     clear_queue,
+    clear_throttle,
     key_generate,
     migrate,
     migrate_rollback,
@@ -51,6 +56,7 @@ def test_commands_are_registered() -> None:
         "rbac:seed",
         "queue:status",
         "queue:clear",
+        "throttle:clear",
     }
 
 
@@ -306,6 +312,40 @@ async def test_queue_status_prints_the_pending_count(
     assert capsys.readouterr().out.strip() == (
         "Pending jobs: 3\nFailed jobs: 1"
     )
+
+
+async def test_throttle_clear_removes_counters_and_prints(
+    engine: AsyncEngine,
+    session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Remove the rate limit counters and print how many were removed."""
+    repository = SqlRateLimitRepository(session)
+    assert await repository.hit("throttle-clear", 1, 60.0)
+    assert not await repository.hit("throttle-clear", 1, 60.0)
+    await session.commit()
+
+    class FakeContainer:
+        async def get(self, dependency: type[Any]) -> AsyncEngine:
+            assert dependency is AsyncEngine
+            return engine
+
+        async def close(self) -> None:
+            return None
+
+    monkeypatch.setattr(
+        "ignite.bootstrap.create_container",
+        lambda: FakeContainer(),
+    )
+
+    await clear_throttle()
+
+    assert re.fullmatch(
+        r"Cleared \d+ rate limit counter\(s\)\.",
+        capsys.readouterr().out.strip(),
+    )
+    assert await repository.hit("throttle-clear", 1, 60.0)
 
 
 def test_queue_clear_delegates_to_asyncio(

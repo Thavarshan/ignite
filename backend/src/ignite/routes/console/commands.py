@@ -236,6 +236,32 @@ async def clear_queue() -> None:
         print(f"Removed {removed} job(s).")
 
 
+def throttle_clear() -> None:
+    """Reset every request rate limit counter.
+
+    Counters are kept in the database, so clearing the cache does not reset
+    them. Locked-out clients can try again straight away.
+    """
+    asyncio.run(clear_throttle())
+
+
+async def clear_throttle() -> None:
+    """Clear the rate limit counters from the container.
+
+    The number of removed counters is printed.
+    """
+    from sqlalchemy import delete
+    from sqlalchemy.ext.asyncio import AsyncEngine
+
+    from ignite.app.models.rate_limit import RateLimitRecord
+
+    async with console_container() as container:
+        engine = await container.get(AsyncEngine)
+        async with engine.begin() as connection:
+            result = await connection.execute(delete(RateLimitRecord))
+        print(f"Cleared {result.rowcount} rate limit counter(s).")
+
+
 def retry_failed_jobs(*, job_id: UUID | None, queue: str | None) -> None:
     """Requeue failed jobs, optionally one job or one queue.
 

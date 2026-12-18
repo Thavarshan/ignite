@@ -12,6 +12,7 @@ from ignite.routes.console.commands import (
     queue_status,
     rbac_seed,
     seed,
+    throttle_clear,
 )
 
 COMMANDS = {
@@ -23,4 +24,5 @@ COMMANDS = {
     "rbac:seed": rbac_seed,
     "queue:status": queue_status,
     "queue:clear": queue_clear,
+    "throttle:clear": throttle_clear,
 }

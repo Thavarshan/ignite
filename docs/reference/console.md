@@ -143,6 +143,21 @@ make queue-status
 make queue-clear
 ```
 
+## Rate limit reset
+
+```bash
+ignite throttle:clear
+```
+
+Clears every request rate limit counter, including the login limit, and
+prints how many were removed. The counters are stored in the database, not in
+the cache, so clearing the cache does not reset them. Use this after locking
+yourself out while testing locally.
+
+```bash
+make throttle-clear
+```
+
 ## Command registry
 
 Named commands live in `ignite.routes.console.COMMANDS`:
@@ -156,6 +171,7 @@ Named commands live in `ignite.routes.console.COMMANDS`:
 | `db:seed` | `seed` |
 | `queue:status` | `queue_status` |
 | `queue:clear` | `queue_clear` |
+| `throttle:clear` | `clear_throttle` |
 
 `serve` and `queue:work` are special-cased in `__main__.py` because they
 take options. To add a command, write a callable in
@@ -180,6 +196,7 @@ seeding and queue inspection.
 | `make queue-work` | `uv run ignite queue:work $(ARGS)` |
 | `make queue-status` | `uv run ignite queue:status` |
 | `make queue-clear` | `uv run ignite queue:clear` |
+| `make throttle-clear` | `uv run ignite throttle:clear` |
 | `make docs-serve` | `uv run zensical serve` |
 | `make docs-build` | `uv run zensical build --strict` |
 

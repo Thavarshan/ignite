@@ -7,7 +7,7 @@
 	deps-check lock-check workflows-check build docker-check check ci \
 	fix clean hooks hooks-check key-generate migrate migration-check migrate-rollback \
 	migrate-current migrate-history migration rbac-seed seed queue-work \
-	queue-status queue-clear docs-serve docs-build serve-api serve-web
+	queue-status queue-clear throttle-clear docs-serve docs-build serve-api serve-web
 
 HOST ?= 127.0.0.1
 PORT ?= 8000
@@ -251,6 +251,9 @@ queue-status: ## Show the number of waiting jobs.
 
 queue-clear: ## Remove every waiting job.
 	uv --directory backend run ignite queue:clear
+
+throttle-clear: ## Reset every login and request rate limit counter (local).
+	uv --directory backend run ignite throttle:clear
 
 docs-serve: ## Serve the documentation site locally.
 	uv --project backend run zensical serve
