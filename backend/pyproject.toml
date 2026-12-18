@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 [project]
 name = "ignite"
 version = "0.1.0"
-description = "An experimental high-throughput AI workflow engine."
+description = "🎫 Building an AI-powered customer support platform for conversations, ticket workflows, and human-in-the-loop assistance."
 requires-python = ">=3.12,<3.15"
 authors = [{ name = "Thavarshan", email = "tjthavarshan@gmail.com" }]
 license = "MIT"

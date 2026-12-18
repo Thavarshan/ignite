@@ -166,7 +166,7 @@ The API reads the same record:
   "status": "completed",
   "prompt": "Summarize Ignite in one sentence.",
   "model": null,
-  "response": "Ignite is an experimental high-throughput AI workflow engine.",
+  "response": "Ignite is building an AI-powered customer support platform.",
   "error": null
 }
 ```

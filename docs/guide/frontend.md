@@ -47,21 +47,32 @@ browser can call the API directly during local development.
 | `npm run lint`      | Run ESLint                                  |
 | `npm run format`    | Format with Prettier                        |
 | `npm run typecheck` | Run TypeScript with `--noEmit`              |
-| `npm run test`      | Report that no frontend tests exist yet     |
+| `npm run test`      | Run Vitest (unit and integration projects)  |
 
 Run the checks for both apps from the repository root with `make lint`,
 `make types`, `make security`, and the other targets in the testing guide.
 
 ## Routes
 
-| Route        | Access        | API calls                                  |
-| ------------ | ------------- | ------------------------------------------ |
-| `/`          | Public        | Detects the local session state            |
-| `/login`     | Guest only    | `POST /v1/login`                           |
-| `/register`  | Guest only    | `POST /v1/register`                        |
-| `/dashboard` | Authenticated | `GET /v1/me` via session restore           |
-| `/account`   | Authenticated | `PUT /v1/users/{id}`, `DELETE /v1/users/{id}` |
-| `/404`       | Public        | None                                       |
+| Route                   | Access        | Purpose                                        |
+| ----------------------- | ------------- | ---------------------------------------------- |
+| `/`                     | Public        | Landing page; signed-in users go to dashboard  |
+| `/login`                | Guest only    | Sign in (`POST /v1/login`)                     |
+| `/register`             | Guest only    | Create an account (`POST /v1/register`)        |
+| `/set-password`         | Guest only    | Finish invited account setup                   |
+| `/dashboard`            | Authenticated | Channel directory with search                  |
+| `/channels/[channelId]` | Authenticated | Threads in a channel; start a thread           |
+| `/threads/[threadId]`   | Authenticated | Thread and replies, with inline editing        |
+| `/workflows`            | Authenticated | Start an AI workflow run and follow it         |
+| `/admin/users`          | `users:read`  | Users, with role assignment                    |
+| `/admin/roles`          | `roles:read`  | Roles; create and delete                       |
+| `/admin/permissions`    | `permissions:read` | Permissions; create and delete            |
+| `/account`              | Authenticated | Profile, password change, account deletion     |
+| `/404`                  | Public        | Not-found fallback                             |
+
+The channel and thread pages are today's conversation experience. A
+ticket-oriented interface is planned; see the
+[roadmap](../product/roadmap.md).
 
 Protected pages redirect unauthenticated visitors to `/login` with a
 `next` query parameter. Login and registration redirect authenticated

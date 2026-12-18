@@ -1,13 +1,20 @@
 name: Bug report
-description: Report a problem.
+description: Report a problem in existing, implemented behaviour.
 title: "[Bug]: "
-labels: ["bug"]
+labels: ["type: bug", "status: needs-triage"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please describe behaviour that exists today —
+        for planned features, use the feature request template instead.
+        Never include secrets, tokens, or private data.
+
   - type: textarea
     id: description
     attributes:
       label: Description
-      description: Explain the problem.
+      description: Summarise the problem in one or two sentences.
     validations:
       required: true
 
@@ -15,6 +22,12 @@ body:
     id: reproduction
     attributes:
       label: Steps to reproduce
+      description: |
+        Provide the smallest reliable reproduction, including the exact
+        request, command, or clicks (use placeholder data).
+      placeholder: |
+        1. ...
+        2. ...
     validations:
       required: true
 
@@ -22,5 +35,29 @@ body:
     id: expected
     attributes:
       label: Expected behaviour
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: Include status codes, error codes, and relevant log excerpts (redacted).
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: |
+        - Ignite version or commit:
+        - Python / Node.js versions:
+        - Deployment (local, Docker Compose, other):
+        - Browser (frontend issues only):
+      placeholder: |
+        - Ignite: main @ abc1234
+        - Python 3.12, Node.js 22
+        - Local via `make serve`
     validations:
       required: true

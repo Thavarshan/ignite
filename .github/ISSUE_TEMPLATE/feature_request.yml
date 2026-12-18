@@ -1,13 +1,21 @@
 name: Feature request
-description: Suggest an improvement.
+description: Propose a new capability or an improvement to existing behaviour.
 title: "[Feature]: "
-labels: ["enhancement"]
+labels: ["type: feature", "status: needs-triage"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check whether this is already implemented or on the
+        [roadmap](https://github.com/Thavarshan/ignite/blob/main/docs/product/roadmap.md). Planned features are
+        welcome here — say so plainly rather than describing them as
+        existing behaviour.
+
   - type: textarea
     id: problem
     attributes:
       label: Problem
-      description: What problem does this solve?
+      description: What problem does this solve, and for whom (customer, agent, administrator)?
     validations:
       required: true
 
@@ -15,5 +23,22 @@ body:
     id: solution
     attributes:
       label: Proposed solution
+      description: Describe the behaviour you are proposing, including human approval/escalation points if AI is involved.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other approaches you considered, and why this one fits Ignite better.
+
+  - type: textarea
+    id: impact
+    attributes:
+      label: Expected impact
+      description: |
+        Who benefits, how often, and what changes for existing users?
+        Note any API, data, or configuration migration this would need.
     validations:
       required: true

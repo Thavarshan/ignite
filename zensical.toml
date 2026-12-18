@@ -1,6 +1,6 @@
 [project]
 site_name = "Ignite"
-site_description = "Documentation for Ignite, an experimental high-throughput AI workflow engine."
+site_description = "🎫 Building an AI-powered customer support platform for conversations, ticket workflows, and human-in-the-loop assistance."
 site_author = "Thavarshan"
 copyright = "Copyright &copy; 2026 Thavarshan"
 repo_url = "https://github.com/Thavarshan/ignite"
@@ -9,6 +9,10 @@ edit_uri = "edit/main/docs/"
 
 nav = [
   { "Home" = "index.md" },
+  { "Product" = [
+    { "Overview" = "product/overview.md" },
+    { "Roadmap" = "product/roadmap.md" },
+  ] },
   { "Getting started" = [
     { "Installation" = "getting-started/installation.md" },
     { "Quick start" = "getting-started/quick-start.md" },
@@ -39,7 +43,7 @@ nav = [
     { "Overview" = "api/index.md" },
     { "Authentication endpoints" = "api/auth.md" },
     { "User endpoints" = "api/users.md" },
-    { "Forum endpoints" = "api/forum.md" },
+    { "Conversation endpoints" = "api/forum.md" },
     { "Role endpoints" = "api/roles.md" },
     { "Permission endpoints" = "api/permissions.md" },
     { "Model endpoints" = "api/models.md" },
