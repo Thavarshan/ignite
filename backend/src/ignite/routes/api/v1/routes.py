@@ -23,7 +23,11 @@ from ignite.app.http.controllers.user import UserController
 from ignite.app.http.controllers.user_permission import UserPermissionController
 from ignite.app.http.controllers.user_role import UserRoleController
 from ignite.app.http.controllers.workflow import WorkflowController
-from ignite.app.http.middleware.throttle import throttle
+from ignite.app.http.middleware.throttle import (
+    throttle,
+    throttle_invitations,
+    throttle_writes,
+)
 from ignite.routes.route import Route
 
 router = APIRouter(route_class=DishkaRoute)
@@ -59,7 +63,7 @@ routes.post(
     "/users",
     (UserController, "store"),
     status_code=status.HTTP_201_CREATED,
-).middleware(authenticate)
+).middleware(authenticate, throttle_invitations)
 routes.post(
     "/password/setup",
     (PasswordSetupController, "store"),
@@ -69,30 +73,30 @@ routes.post(
     "/users/{username}/invitation",
     (UserController, "resend_invitation"),
     status_code=status.HTTP_204_NO_CONTENT,
-).middleware(authenticate)
+).middleware(authenticate, throttle_invitations)
 routes.get("/users/{username}", (UserController, "show")).middleware(
     authenticate,
 )
 routes.put("/users/{username}", (UserController, "update")).middleware(
-    authenticate,
+    authenticate, throttle_writes
 )
 routes.delete(
     "/users/{username}",
     (UserController, "destroy"),
     status_code=status.HTTP_204_NO_CONTENT,
-).middleware(authenticate)
+).middleware(authenticate, throttle_writes)
 
 routes.get("/users/{username}/roles", (UserRoleController, "index")).middleware(
     authenticate,
 )
 routes.put("/users/{username}/roles", (UserRoleController, "sync")).middleware(
-    authenticate,
+    authenticate, throttle_writes
 )
 routes.delete(
     "/users/{username}/roles/{role_id}",
     (UserRoleController, "detach"),
     status_code=status.HTTP_204_NO_CONTENT,
-).middleware(authenticate)
+).middleware(authenticate, throttle_writes)
 
 routes.get("/roles", (RoleController, "index")).middleware(authenticate)
 routes.post(
@@ -104,13 +108,13 @@ routes.get("/roles/{role_id}", (RoleController, "show")).middleware(
     authenticate,
 )
 routes.put("/roles/{role_id}", (RoleController, "update")).middleware(
-    authenticate,
+    authenticate, throttle_writes
 )
 routes.delete(
     "/roles/{role_id}",
     (RoleController, "destroy"),
     status_code=status.HTTP_204_NO_CONTENT,
-).middleware(authenticate)
+).middleware(authenticate, throttle_writes)
 
 routes.get(
     "/roles/{role_id}/permissions",
@@ -119,12 +123,12 @@ routes.get(
 routes.put(
     "/roles/{role_id}/permissions",
     (RolePermissionController, "sync"),
-).middleware(authenticate)
+).middleware(authenticate, throttle_writes)
 routes.delete(
     "/roles/{role_id}/permissions/{permission_id}",
     (RolePermissionController, "detach"),
     status_code=status.HTTP_204_NO_CONTENT,
-).middleware(authenticate)
+).middleware(authenticate, throttle_writes)
 
 routes.get(
     "/users/{username}/permissions",
@@ -150,12 +154,12 @@ routes.get(
 routes.put(
     "/permissions/{permission_id}",
     (PermissionController, "update"),
-).middleware(authenticate)
+).middleware(authenticate, throttle_writes)
 routes.delete(
     "/permissions/{permission_id}",
     (PermissionController, "destroy"),
     status_code=status.HTTP_204_NO_CONTENT,
-).middleware(authenticate)
+).middleware(authenticate, throttle_writes)
 
 routes.get("/channels", (ChannelController, "index")).middleware(authenticate)
 routes.post(
@@ -169,12 +173,12 @@ routes.get("/channels/{channel_slug}", (ChannelController, "show")).middleware(
 routes.put(
     "/channels/{channel_slug}",
     (ChannelController, "update"),
-).middleware(authenticate)
+).middleware(authenticate, throttle_writes)
 routes.delete(
     "/channels/{channel_slug}",
     (ChannelController, "destroy"),
     status_code=status.HTTP_204_NO_CONTENT,
-).middleware(authenticate)
+).middleware(authenticate, throttle_writes)
 
 routes.get(
     "/channels/{channel_slug}/threads",
@@ -189,13 +193,13 @@ routes.get("/threads/{thread_slug}", (ThreadController, "show")).middleware(
     authenticate,
 )
 routes.put("/threads/{thread_slug}", (ThreadController, "update")).middleware(
-    authenticate,
+    authenticate, throttle_writes
 )
 routes.delete(
     "/threads/{thread_slug}",
     (ThreadController, "destroy"),
     status_code=status.HTTP_204_NO_CONTENT,
-).middleware(authenticate)
+).middleware(authenticate, throttle_writes)
 
 routes.get(
     "/threads/{thread_slug}/replies",
@@ -210,10 +214,10 @@ routes.get("/replies/{reply_id}", (ReplyController, "show")).middleware(
     authenticate,
 )
 routes.put("/replies/{reply_id}", (ReplyController, "update")).middleware(
-    authenticate,
+    authenticate, throttle_writes
 )
 routes.delete(
     "/replies/{reply_id}",
     (ReplyController, "destroy"),
     status_code=status.HTTP_204_NO_CONTENT,
-).middleware(authenticate)
+).middleware(authenticate, throttle_writes)

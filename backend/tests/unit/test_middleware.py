@@ -18,7 +18,12 @@ from ignite.app.http.middleware.force_json import (
     is_json_content_type,
 )
 from ignite.app.http.middleware.profiling import ProfilingMiddleware
-from ignite.app.http.middleware.throttle import throttle
+from ignite.app.http.middleware.throttle import (
+    client_address,
+    throttle,
+    throttle_invitations,
+    throttle_writes,
+)
 from ignite.app.support.path import matches_path
 from ignite.app.support.repository import Config
 from tests.unit.fakes.asgi_stub import AsgiStub
@@ -352,3 +357,190 @@ async def test_throttle_dependency_limits_requests(
 
     with pytest.raises(TooManyRequestsError):
         await throttle(request)
+
+
+def _http_request(
+    *,
+    app: FastAPI | None = None,
+    path: str = "/v1/login",
+    method: str = "POST",
+    headers: list[tuple[bytes, bytes]] | None = None,
+    client: tuple[str, int] | None = ("1.2.3.4", 1234),
+    route_path: str | None = None,
+) -> Request:
+    """Build a request, optionally matched to a route template."""
+    scope: dict[str, Any] = {
+        "type": "http",
+        "method": method,
+        "path": path,
+        "headers": headers or [],
+        "client": client,
+        "app": app or FastAPI(),
+    }
+    if route_path is not None:
+        scope["route"] = type("Route", (), {"path": route_path})()
+    return Request(scope)
+
+
+def _config(**http: Any) -> Config:
+    """Build configuration with the given ``http`` settings."""
+    return Config({"http": http})
+
+
+def _forwarded(value: str) -> list[tuple[bytes, bytes]]:
+    """Return headers carrying an ``X-Forwarded-For`` value."""
+    return [(b"x-forwarded-for", value.encode())]
+
+
+def test_client_address_ignores_forwarded_headers_by_default() -> None:
+    """Use the socket address unless proxies are trusted."""
+    request = _http_request(headers=_forwarded("9.9.9.9"))
+
+    assert client_address(request, _config()) == "1.2.3.4"
+
+
+@pytest.mark.parametrize(
+    ("trusted_proxies", "header", "expected"),
+    [
+        (1, "6.6.6.6, 9.9.9.9", "9.9.9.9"),
+        (1, "9.9.9.9", "9.9.9.9"),
+        (2, "6.6.6.6, 9.9.9.9, 10.0.0.1", "9.9.9.9"),
+        (2, "9.9.9.9", "1.2.3.4"),
+        (1, "", "1.2.3.4"),
+        (0, "9.9.9.9", "1.2.3.4"),
+    ],
+)
+def test_client_address_takes_the_entry_trusted_proxies_added(
+    trusted_proxies: int,
+    header: str,
+    expected: str,
+) -> None:
+    """Believe only the entries that trusted proxies added."""
+    request = _http_request(headers=_forwarded(header))
+    config = _config(trust_proxy=True, trusted_proxies=trusted_proxies)
+
+    assert client_address(request, config) == expected
+
+
+def test_client_address_cannot_be_spoofed_by_a_leading_entry() -> None:
+    """Give a client no way to pick its own address with a forged header."""
+    config = _config(trust_proxy=True, trusted_proxies=1)
+
+    first = client_address(
+        _http_request(headers=_forwarded("1.1.1.1, 8.8.8.8")), config
+    )
+    second = client_address(
+        _http_request(headers=_forwarded("2.2.2.2, 8.8.8.8")), config
+    )
+
+    assert first == second == "8.8.8.8"
+
+
+def test_client_address_joins_repeated_forwarded_headers() -> None:
+    """Treat several header lines as one list, as proxies do."""
+    request = _http_request(
+        headers=[
+            (b"x-forwarded-for", b"6.6.6.6"),
+            (b"x-forwarded-for", b"9.9.9.9"),
+        ],
+    )
+
+    assert (
+        client_address(request, _config(trust_proxy=True, trusted_proxies=1))
+        == "9.9.9.9"
+    )
+
+
+def test_client_address_without_a_socket_peer() -> None:
+    """Fall back to a placeholder when there is no client address."""
+    assert client_address(_http_request(client=None), _config()) == "unknown"
+
+
+def _limited_app(section: str, attempts: int = 2) -> FastAPI:
+    """Return an app limiting ``section`` to ``attempts`` per window."""
+    app = FastAPI()
+    app.state.config = Config(
+        {
+            "http": {
+                "throttle": {
+                    "max_attempts": attempts,
+                    "window_seconds": 60,
+                    section: {"max_attempts": attempts, "window_seconds": 60},
+                },
+            },
+        },
+    )
+    return app
+
+
+async def test_throttle_counts_one_route_template_across_identifiers(
+    session: AsyncSession,
+) -> None:
+    """Share one counter between URLs that match the same route."""
+    app = _limited_app("writes")
+    container = MiddlewareContainer(session)
+
+    for username in ("ada", "grace"):
+        request = _http_request(
+            app=app,
+            method="PUT",
+            path=f"/v1/users/{username}",
+            route_path="/v1/users/{username}",
+        )
+        request.state.dishka_container = container
+        await throttle(request)
+
+    request = _http_request(
+        app=app,
+        method="PUT",
+        path="/v1/users/linus",
+        route_path="/v1/users/{username}",
+    )
+    request.state.dishka_container = container
+    with pytest.raises(TooManyRequestsError):
+        await throttle(request)
+
+
+@pytest.mark.parametrize(
+    ("dependency", "section"),
+    [(throttle_writes, "writes"), (throttle_invitations, "invitations")],
+)
+async def test_per_user_throttles_limit_each_user_separately(
+    session: AsyncSession,
+    dependency: Any,
+    section: str,
+) -> None:
+    """Count one user's changes apart from another user's."""
+    app = _limited_app(section)
+    container = MiddlewareContainer(session)
+
+    def request_as(user_id: int) -> Request:
+        request = _http_request(app=app, path="/v1/roles/1", method="PUT")
+        request.state.dishka_container = container
+        request.state.user = type("Actor", (), {"id": user_id})()
+        return request
+
+    await dependency(request_as(1))
+    await dependency(request_as(1))
+    await dependency(request_as(2))
+
+    with pytest.raises(TooManyRequestsError):
+        await dependency(request_as(1))
+
+
+async def test_per_user_throttle_falls_back_to_the_client_address(
+    session: AsyncSession,
+) -> None:
+    """Limit by address when no user has been authenticated."""
+    app = _limited_app("writes")
+    container = MiddlewareContainer(session)
+
+    async def attempt() -> None:
+        request = _http_request(app=app, method="PUT", path="/v1/roles/1")
+        request.state.dishka_container = container
+        await throttle_writes(request)
+
+    await attempt()
+    await attempt()
+    with pytest.raises(TooManyRequestsError):
+        await attempt()

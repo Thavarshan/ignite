@@ -149,7 +149,7 @@ the other fields are `null` until the run is read.
 ## Throttling
 
 Registration, login, workflow creation, and forum record creation are
-throttled per client address, method, and path:
+throttled per client address, method, and route:
 
 ```yaml
 throttle:
@@ -159,8 +159,10 @@ throttle:
 
 Exceeding the limit returns `429` with a `Retry-After` header holding the
 window length in seconds. The client address is the socket address unless
-`HTTP_TRUST_PROXY=true`, in which case it is the first `X-Forwarded-For`
-address:
+`HTTP_TRUST_PROXY=true`, in which case it is the `X-Forwarded-For` entry that
+many trusted proxies from the right. Login is also limited per account (10
+failed attempts in 15 minutes), and changes to users, roles, permissions,
+channels, threads, and replies are limited per user:
 
 ```json
 {

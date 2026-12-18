@@ -25,3 +25,11 @@ class RateLimiter(Protocol):
             A hit, returning whether it is within ``limit``.
         """
         ...
+
+    async def clear(self, key: str) -> None:
+        """Forget the counter for ``key``.
+
+        Args:
+            key: Lookup key.
+        """
+        ...

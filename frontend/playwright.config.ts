@@ -30,6 +30,9 @@ export default defineConfig({
       timeout: 120_000,
       env: {
         HTTP_THROTTLE_MAX_ATTEMPTS: "1000",
+        HTTP_THROTTLE_LOGIN_ACCOUNT_MAX_ATTEMPTS: "1000",
+        HTTP_THROTTLE_WRITES_MAX_ATTEMPTS: "1000",
+        HTTP_THROTTLE_INVITATIONS_MAX_ATTEMPTS: "1000",
         APP_WEB_URL: WEB_URL,
         MAIL_MAILER: "log",
         LOG_JSON: "true",

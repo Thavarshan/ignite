@@ -146,13 +146,36 @@ allowed = await limiter.hit(
 
 The limiter is a fixed-window counter stored in the `rate_limits` table,
 so limits are shared across web processes. Exceeding the limit raises
-`TooManyRequestsError` (`429`, code `too_many_requests`). The key uses the
-client address, method, and path. The address is the socket address unless
-`HTTP_TRUST_PROXY=true`, which uses the first `X-Forwarded-For` entry. Limited
-responses include a `Retry-After` header.
+`TooManyRequestsError` (`429`, code `too_many_requests`). Counters are updated
+with one atomic upsert, so parallel requests are counted one by one. The key
+uses the client address, method, and route template (for example
+`/v1/users/{username}`), so changing an identifier in the URL does not give a
+client a fresh counter. The address is the socket address unless
+`HTTP_TRUST_PROXY=true`; then it is the `X-Forwarded-For` entry that many
+places from the right as `HTTP_TRUSTED_PROXIES` (default `1`), because entries
+further left are client-controlled. If the header has fewer entries than
+expected, the socket address is used. Limited responses include a
+`Retry-After` header.
 
 The counter is declared per route. `POST /v1/register`, `POST /v1/login`,
 and `POST /v1/workflows/runs` each have independent windows.
+
+Other limits:
+
+| Limit | Applies to | Keyed by | Default |
+| --- | --- | --- | --- |
+| `throttle` | Register, login, password setup, and creating forum, role, and permission records | Client address | 5 per 60 s |
+| `throttle_writes` | Updating and deleting users, roles, permissions, channels, threads, and replies, and syncing roles | Authenticated user | 60 per 60 s |
+| `throttle_invitations` | Creating a user by invitation and resending an invitation | Authenticated user | 10 per 3600 s |
+| Failed logins | `POST /v1/login` | Account (hashed, normalised email) | 10 per 900 s |
+
+Declare `throttle_writes` and `throttle_invitations` after `authenticate` so
+they can see the user. The failed-login limit lives in `LoginUserAction`,
+counts every attempt before the password is checked, and clears on success, so
+only failures in a row add up. It applies the same way to emails that have no
+account, so it does not reveal which accounts exist. A determined attacker can
+lock a known account out for the window by failing on purpose; the per-client
+limit still applies on top.
 
 ## Writing global middleware
 

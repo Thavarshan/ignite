@@ -70,8 +70,8 @@ sends `Accept: text/html` receives `406` before the handler runs.
 ### Throttling is opt-in proxy-aware
 
 The key uses the socket address unless `HTTP_TRUST_PROXY=true`, in which case
-it uses the first `X-Forwarded-For` address. Enable that only behind a proxy
-that overwrites the header. Throttled responses carry `Retry-After`. On
+it uses the `X-Forwarded-For` entry `HTTP_TRUSTED_PROXIES` places from the
+right. Enable that only behind a proxy that appends to the header. Throttled responses carry `Retry-After`. On
 `POST /v1/workflows/runs` and the forum creation endpoints, `throttle` is
 declared before `authenticate`, so unauthenticated attempts count against the
 limit.

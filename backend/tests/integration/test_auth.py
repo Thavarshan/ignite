@@ -362,3 +362,21 @@ async def test_password_of_exactly_72_bytes_can_register_and_log_in(
     )
 
     assert response.status_code == 200
+
+
+async def test_failed_logins_count_toward_the_client_limit(
+    client: httpx.AsyncClient,
+) -> None:
+    """Throttle repeated wrong passwords, so guessing cannot be unlimited."""
+    attempts = [
+        await client.post(
+            "/v1/login",
+            json={"email": "admin@example.com", "password": "wrong-password"},
+        )
+        for _ in range(7)
+    ]
+
+    statuses = [response.status_code for response in attempts]
+    assert statuses[0] == 422
+    assert 429 in statuses
+    assert attempts[statuses.index(429)].headers["Retry-After"] == "60"

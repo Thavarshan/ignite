@@ -24,7 +24,7 @@ product; see [section 6](#6-strategic-observations).
 | Severity | Count | IDs |
 |---|---|---|
 | High | 1 | SEC-02 |
-| Medium | 5 | BUG-01, SEC-03, SEC-04, SEC-05, SEC-06 |
+| Medium | 6 | BUG-01, SEC-03, SEC-04, SEC-05, SEC-06, DES-05 |
 | Low | 7 | SEC-07, SEC-08, SEC-09, DES-01, DES-02, DES-03, DES-04 |
 
 ## 2. What was verified
@@ -121,7 +121,24 @@ default is covered by a test, and the docs and `.env.example` describe it.
 
 ### SEC-03: Throttling is weak and incomplete (Medium)
 
-- [ ] Open
+- [x] Fixed on 2026-12-18.
+  - **Per-account login limit:** 10 failed attempts per 15 minutes, keyed on a
+    hash of the normalised email, applied to unknown emails too, and cleared
+    by a successful login.
+  - **Trusted proxies:** `X-Forwarded-For` is read from the right by
+    `HTTP_TRUSTED_PROXIES` (default 1), so a forged leading entry no longer
+    picks the client address.
+  - **Route templates:** keys use the route template instead of the concrete
+    URL, so changing an ID neither dodges a limit nor creates counters.
+  - **New limits:** the 18 previously unthrottled write routes now have a
+    per-user write limit, and the two routes that send invitation emails have
+    a stricter per-user limit. Logout stays unthrottled.
+  - **Accepted trade-off:** an attacker who knows an email can lock that
+    account out for the window by failing on purpose (documented in
+    `docs/guide/middleware.md`).
+  - **Behaviour change:** creating threads or replies in different channels
+    now shares one per-client counter per route template instead of one per
+    URL.
 
 **Evidence (code).**
 
@@ -309,6 +326,35 @@ loses welcome, role-change and invitation emails with no retry.
 table), then deliver from the worker. This is a design improvement, not an
 urgent bug.
 
+### DES-05: A failed request still commits its database writes (Medium)
+
+- [ ] Open
+
+**Evidence (reproduced, found while fixing SEC-03).** A request that fails
+after writing still commits. With a simulated failure injected after the user
+row was created, `POST /v1/register` returned 500 and the user row persisted.
+The session provider has an `except Exception: rollback` branch, but Dishka
+finalizes request-scoped generators with `asend(exception)`, which delivers
+the exception as the value of `yield` rather than raising it, so the branch
+never runs and the session always commits.
+
+**Impact.** Any flow that writes and then raises (a failed role assignment, a
+listener error, a domain error after a partial update) leaves partial data
+behind. This contradicts the documented intent that events are delivered only
+after a successful commit, and it means the throttling counters survive failed
+requests only because of this behaviour.
+
+**Where.** `app/providers/database.py` (`session`).
+
+**Fix.** Inspect the value sent into the generator (`outcome = yield session`)
+and roll back when it is an exception. Then make rate limit counters commit
+on their own, because failed logins must still count and the per-account
+login limit relies on it. An integration test now pins that failed logins
+count toward the limit, so it will fail if this is changed without that step.
+
+**Acceptance criteria.** A test that fails a request after a write shows the
+write is rolled back, and failed logins still count toward both limits.
+
 ## 4. Latent risks (no action needed today)
 
 - **Broadcasting is log-only** (`LogBroadcaster`). Events for the private
@@ -423,3 +469,4 @@ touch development data.
 | 2026-12-18 | BUG-01 fixed. |
 | 2026-12-18 | SEC-06 fixed. |
 | 2026-12-18 | SEC-04 fixed. |
+| 2026-12-18 | SEC-03 fixed. DES-05 added. |

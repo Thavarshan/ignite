@@ -81,6 +81,16 @@ class SqlRateLimitRepository(Repository[RateLimitRecord], RateLimiter):
             await self.prune(window)
         return count <= limit
 
+    async def clear(self, key: str) -> None:
+        """Forget the counter for ``key``.
+
+        Args:
+            key: Lookup key.
+        """
+        await self.session.execute(
+            delete(RateLimitRecord).where(RateLimitRecord.key == key),
+        )
+
     async def prune(self, window: float) -> int:
         """Delete counters whose window ended long ago.
 

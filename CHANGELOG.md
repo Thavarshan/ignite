@@ -95,6 +95,22 @@ All notable changes to this project will be documented here.
 - Built-in roles (`admin`, `agent`, `user`) cannot be deleted or renamed.
 - Unknown-email logins perform the same hash check as known emails.
 - Recipient addresses are no longer written to the mail log.
+- Exception logs never include local variables, which could hold passwords
+  and tokens. The console renderer used to print them by default.
+- Rate limit counters are updated atomically. Parallel requests could all read
+  the same count and exceed the limit; 38 of 40 concurrent requests passed a
+  limit of 5.
+- Throttling keys on the route template, not the concrete URL, so changing an
+  identifier cannot avoid a limit or create new counters. Counters from
+  finished windows are pruned.
+- `X-Forwarded-For` is read from the right, counting `HTTP_TRUSTED_PROXIES`
+  (default `1`) entries, so a client cannot choose its own address by sending
+  the header. Migration: set `HTTP_TRUSTED_PROXIES` to the number of proxies
+  in front of the app when `HTTP_TRUST_PROXY=true`.
+- Failed logins are limited per account (10 per 15 minutes by default) as well
+  as per client address.
+- Authenticated changes to users, roles, permissions, channels, threads, and
+  replies are limited per user, and invitation emails per user.
 
 ### Fixed
 
@@ -104,6 +120,9 @@ All notable changes to this project will be documented here.
 - A database error while reserving a job no longer stops every worker slot.
 - Permanent job errors are not retried.
 - `Config.get_bool` parses strings such as `"false"` correctly.
+- Register, login, password setup, and user updates return `422` for a
+  password over 72 bytes instead of failing with a `500`. bcrypt cannot hash
+  more, and the limit counts bytes, so multi-byte characters reach it sooner.
 
 ## [0.1.0] - Initial release
 

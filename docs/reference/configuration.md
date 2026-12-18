@@ -78,7 +78,14 @@ Tests use the same connection with the database name suffixed by `_test`.
 | `http.json.ignore_paths` | `["/docs","/redoc","/openapi.json"]` | Paths exempt from JSON enforcement |
 | `http.throttle.max_attempts` | `5` | Requests per fixed window; required, no code default |
 | `http.throttle.window_seconds` | `60` | Window length in seconds; sent as `Retry-After`; required |
-| `http.trust_proxy` | `HTTP_TRUST_PROXY` | `false` | Use the first `X-Forwarded-For` address as the client |
+| `http.throttle.login_account.max_attempts` | `HTTP_THROTTLE_LOGIN_ACCOUNT_MAX_ATTEMPTS` | `10` | Failed logins per account per window, from any address |
+| `http.throttle.login_account.window_seconds` | `900` | Window for the per-account login limit |
+| `http.throttle.writes.max_attempts` | `HTTP_THROTTLE_WRITES_MAX_ATTEMPTS` | `60` | Authenticated changes per user per window |
+| `http.throttle.writes.window_seconds` | `60` | Window for the per-user write limit |
+| `http.throttle.invitations.max_attempts` | `HTTP_THROTTLE_INVITATIONS_MAX_ATTEMPTS` | `10` | Invitation emails per user per window |
+| `http.throttle.invitations.window_seconds` | `3600` | Window for the invitation limit |
+| `http.trust_proxy` | `HTTP_TRUST_PROXY` | `false` | Read the client address from `X-Forwarded-For` |
+| `http.trusted_proxies` | `HTTP_TRUSTED_PROXIES` | `1` | Proxies in front of the app; the client is this many entries from the right of `X-Forwarded-For` |
 
 CORS origins come from `CORS_ALLOW_ORIGINS`; the other CORS settings are edited in YAML.
 
@@ -164,7 +171,7 @@ GC_ENABLED GC_FREEZE_ON_START GC_THRESHOLD0 GC_THRESHOLD1 GC_THRESHOLD2
 LOG_LEVEL LOG_JSON LOG_PATH
 MAIL_MAILER MAIL_FROM RESEND_API_KEY RESEND_BASE_URL
 QUEUE_CONCURRENCY QUEUE_POLL_INTERVAL QUEUE_RETRY_AFTER QUEUE_GC_EVERY_JOBS
-PROFILING_ENABLED HTTP_TRUST_PROXY CORS_ALLOW_ORIGINS
+PROFILING_ENABLED HTTP_TRUST_PROXY HTTP_TRUSTED_PROXIES CORS_ALLOW_ORIGINS
 METRICS_ENABLED SENTRY_DSN SENTRY_TRACES_SAMPLE_RATE
 OTEL_ENABLED OTEL_SERVICE_NAME OTEL_EXPORTER_OTLP_ENDPOINT
 OPENAI_API_KEY OPENAI_BASE_URL AI_TEMPERATURE

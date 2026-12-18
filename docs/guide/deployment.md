@@ -85,8 +85,12 @@ Each process opens its own database engine and Redis client.
 - Set `APP_ENV=production` and `APP_DEBUG=false`.
 - Set `ADMIN_PASSWORD` before running `ignite rbac:seed`. It is required
   outside the `local` environment.
-- Set `HTTP_TRUST_PROXY=true` only behind a proxy that overwrites
-  `X-Forwarded-For`; otherwise every client shares the proxy's rate limit.
+- Set `HTTP_TRUST_PROXY=true` only behind a proxy that appends the address it
+  received the request from to `X-Forwarded-For`, and set
+  `HTTP_TRUSTED_PROXIES` to the number of such proxies (default `1`). The
+  client address is the entry that many places from the right; anything to its
+  left is client-controlled and ignored. Without it, every client shares the
+  proxy's rate limit.
 - Keep `PROFILING_ENABLED=false` (the default) unless you need the
   `Server-Timing` header.
 - Set `LOG_LEVEL=INFO` and `LOG_JSON=true` for structured logs.
