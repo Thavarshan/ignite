@@ -15,7 +15,7 @@ Create a user and issue an access token. Throttled.
 | --- | --- | --- | --- |
 | `name` | string | Yes | 1–255 characters |
 | `email` | string | Yes | 3–255 characters, must match the email pattern |
-| `password` | string | Yes | 8–255 characters |
+| `password` | string | Yes | 8 characters to 72 bytes (UTF-8) |
 | `role` | string | No | One of `admin`, `agent`, `user`; defaults to `user` |
 
 Registration assigns the requested role (the default `user` role is
@@ -83,7 +83,9 @@ A duplicate email response:
 
 ### Side effects
 
-- Hashes the password with bcrypt.
+- Hashes the password with bcrypt, which reads at most 72 bytes. Longer
+  passwords are rejected with `422` instead of being truncated. Multi-byte
+  characters count by their UTF-8 size, so 18 emoji reach the limit.
 - Dispatches `UserRegistered`.
 - Queues a welcome email, sends a notification, broadcasts on `users`, and
   logs the event, in that order.
@@ -102,7 +104,7 @@ Authenticate an existing user and issue a token. Throttled.
 | Field | Type | Required | Rules |
 | --- | --- | --- | --- |
 | `email` | string | Yes | 3–255 characters, email pattern |
-| `password` | string | Yes | 1–255 characters |
+| `password` | string | Yes | 1 character to 72 bytes (UTF-8) |
 
 ### Example
 
@@ -240,7 +242,7 @@ if the link was never issued, has been used, or has expired.
 }
 ```
 
-`password` must be 8 to 255 characters.
+`password` must be at least 8 characters and at most 72 bytes in UTF-8.
 
 ### Response `204 No Content`
 

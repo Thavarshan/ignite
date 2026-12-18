@@ -1,5 +1,8 @@
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
+// bcrypt hashes at most 72 bytes of a password, so the API rejects more.
+const MAX_PASSWORD_BYTES = 72;
+
 /**
  * Returns an error message if the name is blank or too long, or null if it is
  * valid.
@@ -33,8 +36,8 @@ export function validateEmail(value: string): string | null {
 
 /**
  * Returns an error message if the password is empty, shorter than minLength, or
- * longer than 255 characters, or null if it is valid. The label is used in the
- * messages.
+ * longer than 72 bytes (UTF-8), or null if it is valid. The label is used in
+ * the messages.
  */
 export function validatePassword(
   value: string,
@@ -49,8 +52,8 @@ export function validatePassword(
   if (value.length < minLength) {
     return `${label} must be at least ${minLength} characters.`;
   }
-  if (value.length > 255) {
-    return `${label} must be at most 255 characters.`;
+  if (new TextEncoder().encode(value).length > MAX_PASSWORD_BYTES) {
+    return `${label} must be at most ${MAX_PASSWORD_BYTES} bytes.`;
   }
   return null;
 }

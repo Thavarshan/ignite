@@ -79,11 +79,18 @@ describe("validatePassword", () => {
     ).toBeNull();
   });
 
-  it("rejects passwords longer than 255 characters", () => {
-    expect(validatePassword("p".repeat(256))).toBe(
-      "Password must be at most 255 characters.",
+  it("rejects passwords longer than 72 bytes", () => {
+    expect(validatePassword("p".repeat(73))).toBe(
+      "Password must be at most 72 bytes.",
     );
-    expect(validatePassword("p".repeat(255))).toBeNull();
+    expect(validatePassword("p".repeat(72))).toBeNull();
+  });
+
+  it("counts bytes, not characters, for multi-byte passwords", () => {
+    expect(validatePassword("😀".repeat(18))).toBeNull();
+    expect(validatePassword("😀".repeat(19))).toBe(
+      "Password must be at most 72 bytes.",
+    );
   });
 });
 

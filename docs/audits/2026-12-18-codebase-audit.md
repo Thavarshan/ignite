@@ -55,7 +55,12 @@ Be aware of these gaps when reading the findings:
 
 ### BUG-01: Passwords over 72 bytes cause HTTP 500 (Medium)
 
-- [ ] Open
+- [x] Fixed on 2026-12-18 (not yet committed). Request validation now rejects
+  passwords over 72 UTF-8 bytes with a 422 on register, login, password setup
+  and user update (`app/rules/password.py`). `verify_password` returns `False`
+  instead of raising. The frontend validator and API docs match. Regression
+  tests cover each request model, the hasher, and register and login end to
+  end; 9 of them fail without the fix.
 
 **Evidence (reproduced end to end).** bcrypt 5 raises
 `ValueError: password cannot be longer than 72 bytes`. Through the HTTP stack:
@@ -406,3 +411,4 @@ touch development data.
 | Date | Change |
 |---|---|
 | 2026-12-18 | Initial audit at commit `4cd89eb`. |
+| 2026-12-18 | BUG-01 fixed (uncommitted at the time of writing). |

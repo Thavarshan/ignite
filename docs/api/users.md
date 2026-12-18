@@ -185,7 +185,7 @@ All fields are optional; omitted fields keep their current value.
 | --- | --- | --- |
 | `name` | string or null | 1–255 characters |
 | `email` | string or null | 3–255 characters, email pattern |
-| `password` | string or null | 8–255 characters |
+| `password` | string or null | 8 characters to 72 bytes (UTF-8) |
 
 An empty object `{}` is valid. It still persists the record and dispatches
 `UserUpdated`, which queues an account-updated email, sends a

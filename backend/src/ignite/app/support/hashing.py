@@ -6,6 +6,7 @@ This module implements the password hashing helpers.
 import bcrypt
 
 from ignite.app.contracts.hasher import Hasher
+from ignite.app.rules.password import MAX_PASSWORD_BYTES
 
 
 def hash_password(password: str) -> str:
@@ -28,9 +29,13 @@ def verify_password(password: str, hashed: str) -> bool:
         hashed: Hashed password value.
 
     Returns:
-        A plaintext password against a stored hash.
+        A plaintext password against a stored hash. A password longer than
+        bcrypt accepts can never match a stored hash, so it is a mismatch.
     """
-    return bcrypt.checkpw(password.encode(), hashed.encode())
+    encoded = password.encode()
+    if len(encoded) > MAX_PASSWORD_BYTES:
+        return False
+    return bcrypt.checkpw(encoded, hashed.encode())
 
 
 class BcryptHasher(Hasher):

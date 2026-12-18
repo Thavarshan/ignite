@@ -316,3 +316,49 @@ async def test_register_rejects_unknown_roles(
     assert response.status_code == 422
     assert response.json()["code"] == "validation_error"
     assert "role" in response.json()["errors"]
+
+
+async def test_register_rejects_password_over_72_bytes(
+    client: httpx.AsyncClient,
+) -> None:
+    """Answer 422, never 500, when a password is too long for bcrypt."""
+    for password in ("a" * 100, "😀" * 30):
+        response = await client.post(
+            "/v1/register",
+            json={**REGISTER, "password": password},
+        )
+
+        assert response.status_code == 422
+        assert response.json()["code"] == "validation_error"
+        assert "password" in response.json()["errors"]
+
+
+async def test_login_rejects_password_over_72_bytes(
+    client: httpx.AsyncClient,
+) -> None:
+    """Answer 422, never 500, for an oversized password on login."""
+    await register_user(client)
+
+    for email in ("ada@example.com", "nobody@example.com"):
+        response = await client.post(
+            "/v1/login",
+            json={"email": email, "password": "😀" * 30},
+        )
+
+        assert response.status_code == 422
+        assert "password" in response.json()["errors"]
+
+
+async def test_password_of_exactly_72_bytes_can_register_and_log_in(
+    client: httpx.AsyncClient,
+) -> None:
+    """Support the longest password bcrypt can hash."""
+    password = "😀" * 18
+    await register_user(client, password=password)
+
+    response = await client.post(
+        "/v1/login",
+        json={"email": "ada@example.com", "password": password},
+    )
+
+    assert response.status_code == 200

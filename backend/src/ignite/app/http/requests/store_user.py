@@ -7,7 +7,7 @@ from pydantic import Field
 
 from ignite.app.enums.role import Role
 from ignite.app.http.requests.base import BaseRequest
-from ignite.app.rules import EMAIL_PATTERN
+from ignite.app.rules import EMAIL_PATTERN, NewPassword
 
 
 class StoreUserRequest(BaseRequest):
@@ -26,5 +26,5 @@ class StoreUserRequest(BaseRequest):
         max_length=255,
         pattern=EMAIL_PATTERN,
     )
-    password: str = Field(min_length=8, max_length=255)
+    password: NewPassword
     role: Role = Field(default=Role.USER)

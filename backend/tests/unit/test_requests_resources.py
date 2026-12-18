@@ -7,6 +7,9 @@ from pydantic import ValidationError
 
 from ignite.app.auth.result import AuthResult
 from ignite.app.enums.role import Role
+from ignite.app.http.requests.complete_password_setup import (
+    CompletePasswordSetupRequest,
+)
 from ignite.app.http.requests.login_user import LoginUserRequest
 from ignite.app.http.requests.store_user import StoreUserRequest
 from ignite.app.http.requests.update_user import UpdateUserRequest
@@ -118,3 +121,58 @@ def test_store_user_request_rejects_unknown_roles() -> None:
                 "role": "superuser",
             },
         )
+
+
+def _password_payloads(password: str) -> list[tuple[type[Any], dict[str, Any]]]:
+    """Return one valid payload per request model that takes a password."""
+    return [
+        (
+            StoreUserRequest,
+            {"name": "Ada", "email": "ada@example.com", "password": password},
+        ),
+        (
+            LoginUserRequest,
+            {"email": "ada@example.com", "password": password},
+        ),
+        (UpdateUserRequest, {"password": password}),
+        (
+            CompletePasswordSetupRequest,
+            {"token": "token", "password": password},
+        ),
+    ]
+
+
+@pytest.mark.parametrize(
+    "password",
+    ["a" * 73, "a" * 100, "a" * 255, "😀" * 19, "é" * 37],
+    ids=["73-ascii", "100-ascii", "255-ascii", "19-emoji", "37-accented"],
+)
+def test_password_requests_reject_more_than_72_bytes(password: str) -> None:
+    """Reject a password bcrypt cannot hash, counting bytes not characters."""
+    for model, payload in _password_payloads(password):
+        with pytest.raises(ValidationError) as caught:
+            model.model_validate(payload)
+
+        assert caught.value.errors()[0]["loc"] == ("password",)
+
+
+@pytest.mark.parametrize(
+    "password",
+    ["a" * 72, "😀" * 18, "é" * 36],
+    ids=["72-ascii", "18-emoji", "36-accented"],
+)
+def test_password_requests_accept_up_to_72_bytes(password: str) -> None:
+    """Accept a password exactly at the bcrypt byte limit."""
+    assert len(password.encode()) == 72
+    for model, payload in _password_payloads(password):
+        assert model.model_validate(payload).password == password
+
+
+def test_password_too_long_message_names_the_limit() -> None:
+    """Explain the limit in the validation message."""
+    with pytest.raises(ValidationError) as caught:
+        LoginUserRequest(email="ada@example.com", password="😀" * 19)
+
+    assert caught.value.errors()[0]["msg"] == (
+        "Password must be at most 72 bytes."
+    )

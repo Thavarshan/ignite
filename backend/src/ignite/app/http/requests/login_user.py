@@ -6,7 +6,7 @@ This module implements the login request payload.
 from pydantic import Field
 
 from ignite.app.http.requests.base import BaseRequest
-from ignite.app.rules import EMAIL_PATTERN
+from ignite.app.rules import EMAIL_PATTERN, LoginPassword
 
 
 class LoginUserRequest(BaseRequest):
@@ -22,4 +22,4 @@ class LoginUserRequest(BaseRequest):
         max_length=255,
         pattern=EMAIL_PATTERN,
     )
-    password: str = Field(min_length=1, max_length=255)
+    password: LoginPassword
