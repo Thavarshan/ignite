@@ -1,5 +1,11 @@
 import { apiRequest } from "./client";
-import type { AuthResponse, LoginInput, RegisterInput, User } from "./types";
+import type {
+  AuthResponse,
+  LoginInput,
+  RegisterInput,
+  SetPasswordInput,
+  User,
+} from "./types";
 
 export const authApi = {
   register(input: RegisterInput): Promise<AuthResponse> {
@@ -11,6 +17,13 @@ export const authApi = {
 
   login(input: LoginInput): Promise<AuthResponse> {
     return apiRequest<AuthResponse>("/v1/login", {
+      method: "POST",
+      body: input,
+    });
+  },
+
+  setPassword(input: SetPasswordInput): Promise<void> {
+    return apiRequest<undefined>("/v1/password/setup", {
       method: "POST",
       body: input,
     });

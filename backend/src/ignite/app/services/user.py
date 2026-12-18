@@ -3,7 +3,10 @@
 This module implements the user service.
 """
 
+import hashlib
+import secrets
 from collections.abc import Sequence
+from datetime import UTC, datetime, timedelta
 
 from ignite.app.cache.invalidation import forget_user_snapshot
 from ignite.app.concerns import DispatchesEvents
@@ -20,10 +23,11 @@ from ignite.app.contracts.user_repository import (
     UserRepository,
 )
 from ignite.app.enums.role import Role as RoleName
-from ignite.app.events import UserDeleted, UserRegistered, UserUpdated
+from ignite.app.events import UserDeleted, UserUpdated
 from ignite.app.exceptions import (
     EmailAlreadyRegisteredError,
     InvalidCredentialsError,
+    InvalidSetupTokenError,
     UserNotFoundError,
 )
 from ignite.app.models.user import User
@@ -35,6 +39,21 @@ from ignite.app.support.slug import unique_slug
 from ignite.app.support.transactions import translating_integrity_errors
 
 _UNKNOWN_USER_HASH = BcryptHasher().hash("unknown-user")
+
+
+SETUP_TOKEN_TTL = timedelta(hours=72)
+
+
+def hash_setup_token(token: str) -> str:
+    """Return the SHA-256 hash stored in place of a setup token.
+
+    Args:
+        token: Raw setup token.
+
+    Returns:
+        The hexadecimal SHA-256 digest of ``token``.
+    """
+    return hashlib.sha256(token.encode()).hexdigest()
 
 
 class UserService(DispatchesEvents, UserManager):
@@ -176,15 +195,7 @@ class UserService(DispatchesEvents, UserManager):
             email=email,
             password=self.hasher.hash(password),
         )
-        user = await self._persist(user)
-        await self.dispatch(
-            UserRegistered(
-                user_id=user.id,
-                name=user.name,
-                email=user.email,
-            ),
-        )
-        return user
+        return await self._persist(user)
 
     async def update(
         self,
@@ -225,6 +236,49 @@ class UserService(DispatchesEvents, UserManager):
             ),
         )
         return user
+
+    async def issue_setup_token(self, user_id: int) -> str:
+        """Issue a single-use password setup token for the user.
+
+        Args:
+            user_id: Identifier of the user.
+
+        Returns:
+            The raw token to place in the invitation link.
+        """
+        user = await self.get(user_id)
+        token = secrets.token_urlsafe(32)
+        user.setup_token_hash = hash_setup_token(token)
+        user.setup_token_expires_at = datetime.now(UTC) + SETUP_TOKEN_TTL
+        await self.users.save(user)
+        return token
+
+    async def complete_setup(self, *, token: str, password: str) -> User:
+        """Set the password of the user holding ``token`` and use the token up.
+
+        Args:
+            token: Raw setup token from the invitation link.
+            password: New password chosen by the user.
+
+        Returns:
+            The updated user.
+
+        Raises:
+            InvalidSetupTokenError: The token is unknown, used or expired.
+        """
+        user = await self.users.find_by_setup_token_hash(
+            hash_setup_token(token),
+        )
+        if (
+            user is None
+            or user.setup_token_expires_at is None
+            or user.setup_token_expires_at <= datetime.now(UTC)
+        ):
+            raise InvalidSetupTokenError
+        user.setup_token_hash = None
+        user.setup_token_expires_at = None
+        await self.users.save(user)
+        return await self.update(user.id, password=password)
 
     async def revoke_tokens(self, user_id: int) -> None:
         """Invalidate every outstanding token for the user.

@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from ignite.app.listeners.notify_assigned_agent import NotifyAssignedAgent
     from ignite.app.listeners.notify_reply_author import NotifyReplyAuthor
     from ignite.app.listeners.notify_role_change import NotifyRoleChange
+    from ignite.app.listeners.send_invitation_email import SendInvitationEmail
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -23,8 +24,10 @@ class NotificationListeners:
         reply_author: Notifies thread authors of replies.
         role_change: Notifies users of elevated role changes.
         assigned_agent: Notifies agents of assigned support threads.
+        user_invited: Sends the invitation to set a password.
     """
 
     reply_author: NotifyReplyAuthor
     role_change: NotifyRoleChange
     assigned_agent: NotifyAssignedAgent
+    user_invited: SendInvitationEmail

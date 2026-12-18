@@ -29,23 +29,23 @@ async function openDialog() {
   return screen.findByRole("dialog", { name: "New user" });
 }
 
-async function fill(name: string, email: string, password: string) {
+async function fill(name: string, email: string) {
   await userEvent.type(screen.getByLabelText("Name"), name);
   await userEvent.type(screen.getByLabelText("Email"), email);
-  await userEvent.type(screen.getByLabelText("Password"), password);
 }
 
 describe("UserCreateDialog", () => {
-  it("keeps Create user disabled until every field is valid", async () => {
+  it("explains the invitation and keeps Create user disabled until the form is valid", async () => {
     renderDialog();
     await openDialog();
     const submit = screen.getByRole("button", { name: "Create user" });
     expect(submit).toBeDisabled();
+    expect(
+      screen.getByText(/They get an email with a link to set their password/),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
 
-    await fill("Grace", "grace@example.com", "short");
-    expect(submit).toBeDisabled();
-
-    await userEvent.type(screen.getByLabelText("Password"), "-long-enough");
+    await fill("Grace", "grace@example.com");
     expect(submit).toBeEnabled();
   });
 
@@ -66,14 +66,13 @@ describe("UserCreateDialog", () => {
     const { onSaved } = renderDialog();
     await openDialog();
 
-    await fill("  Grace Hopper ", " grace@example.com ", "password123");
+    await fill("  Grace Hopper ", " grace@example.com ");
     await userEvent.click(screen.getByRole("button", { name: "Create user" }));
 
     expect(await screen.findByText("User created")).toBeInTheDocument();
     expect(body).toEqual({
       name: "Grace Hopper",
       email: "grace@example.com",
-      password: "password123",
     });
     expect(onSaved).toHaveBeenCalledWith(created);
     await waitFor(() => {
@@ -93,7 +92,7 @@ describe("UserCreateDialog", () => {
     const { onSaved } = renderDialog();
     await openDialog();
 
-    await fill("Grace", "ada@example.com", "password123");
+    await fill("Grace", "ada@example.com");
     await userEvent.click(screen.getByRole("button", { name: "Create user" }));
 
     expect(

@@ -219,3 +219,42 @@ No body.
 
 The token used for the request is rejected on subsequent requests, as are
 all other tokens issued before the logout.
+
+## Set a password from an invitation
+
+```http
+POST /v1/password/setup
+Content-Type: application/json
+```
+
+Lets an invited user choose their password. The token comes from the link in
+the invitation email. It works once, expires after 72 hours, and is rejected
+if the link was never issued, has been used, or has expired.
+
+### Request body
+
+```json
+{
+  "token": "<token from the invitation link>",
+  "password": "a new password"
+}
+```
+
+`password` must be 8 to 255 characters.
+
+### Response `204 No Content`
+
+The password is set. The user then signs in with `POST /v1/login`.
+
+### Errors
+
+| Status | Code | Cause |
+| --- | --- | --- |
+| `422` | `invalid_setup_token` | The link is unknown, already used, or expired |
+| `422` | `validation_error` | The password is too short or too long |
+| `429` | `too_many_requests` | Too many requests from one client |
+
+### Side effects
+
+- Clears the setup token so the link cannot be used again.
+- Increments `users.token_version`, which signs out any existing sessions.

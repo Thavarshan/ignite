@@ -4,6 +4,7 @@ This module implements the authentication service.
 """
 
 import json
+import secrets
 
 import structlog
 
@@ -28,7 +29,12 @@ from ignite.app.contracts.user_manager import (
     UserManager,
 )
 from ignite.app.enums.role import Role
-from ignite.app.events import UserAuthenticated, UserLoggedOut
+from ignite.app.events import (
+    UserAuthenticated,
+    UserInvited,
+    UserLoggedOut,
+    UserRegistered,
+)
 from ignite.app.exceptions import (
     InvalidTokenError,
     RoleNotFoundError,
@@ -107,28 +113,32 @@ class AuthService(DispatchesEvents, Authenticator):
         Returns:
             A new user and return an access token.
         """
-        user = await self.create_user(
+        user = await self.users.create(
             name=name,
             email=email,
             password=password,
-            role=role,
+        )
+        await self._assign_role(user, role)
+        await self.dispatch(
+            UserRegistered(user_id=user.id, name=user.name, email=user.email),
         )
         return self._result(user)
 
-    async def create_user(
+    async def invite_user(
         self,
         *,
         name: str,
         email: str,
-        password: str,
         role: Role = Role.USER,
     ) -> User:
-        """Create a user with ``role`` without issuing an access token.
+        """Create a user with ``role`` and invite them to set a password.
+
+        The account gets a random password nobody knows, so it cannot be used
+        to sign in until the invitation link sets a real one.
 
         Args:
             name: Name of the record.
             email: Email address.
-            password: Password supplied by the caller.
             role: Predefined role assigned to the new user.
 
         Returns:
@@ -137,9 +147,18 @@ class AuthService(DispatchesEvents, Authenticator):
         user = await self.users.create(
             name=name,
             email=email,
-            password=password,
+            password=secrets.token_urlsafe(32),
         )
         await self._assign_role(user, role)
+        token = await self.users.issue_setup_token(user.id)
+        await self.dispatch(
+            UserInvited(
+                user_id=user.id,
+                name=user.name,
+                email=user.email,
+                token=token,
+            ),
+        )
         return user
 
     async def _assign_role(self, user: User, role: Role) -> None:

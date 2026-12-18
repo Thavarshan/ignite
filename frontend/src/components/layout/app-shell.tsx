@@ -53,7 +53,6 @@ interface AppShellProps {
 const PRIMARY_NAV: NavItem[] = [
   { href: "/dashboard", label: "Channels" },
   { href: "/workflows", label: "AI workflows" },
-  { href: "/account", label: "Account" },
 ];
 
 const ADMIN_NAV: NavItem[] = [

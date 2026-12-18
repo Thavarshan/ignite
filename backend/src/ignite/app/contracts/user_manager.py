@@ -130,6 +130,29 @@ class UserManager(Protocol):
         """
         ...
 
+    async def issue_setup_token(self, user_id: int) -> str:
+        """Issue a single-use password setup token for the user.
+
+        Args:
+            user_id: Identifier of the user.
+
+        Returns:
+            The raw token to place in the invitation link.
+        """
+        ...
+
+    async def complete_setup(self, *, token: str, password: str) -> User:
+        """Set the password of the user holding ``token`` and use the token up.
+
+        Args:
+            token: Raw setup token from the invitation link.
+            password: New password chosen by the user.
+
+        Returns:
+            The updated user.
+        """
+        ...
+
     async def revoke_tokens(self, user_id: int) -> None:
         """Invalidate every outstanding token for the user.
 

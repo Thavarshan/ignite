@@ -8,15 +8,15 @@ from typing import Annotated
 from dishka import FromDishka
 from fastapi import Query
 
-from ignite.app.actions.create_user import CreateUserAction
 from ignite.app.actions.delete_user import DeleteUserAction
+from ignite.app.actions.invite_user import InviteUserAction
 from ignite.app.actions.update_user import UpdateUserAction
 from ignite.app.contracts.user_manager import (
     UserManager,
 )
 from ignite.app.http.controllers.controller import Controller
+from ignite.app.http.requests.invite_user import InviteUserRequest
 from ignite.app.http.requests.paginate import PaginateRequest
-from ignite.app.http.requests.store_user import StoreUserRequest
 from ignite.app.http.requests.update_user import UpdateUserRequest
 from ignite.app.http.resources.user import UserResource
 from ignite.app.http.resources.user_profile import UserProfileResource
@@ -64,12 +64,12 @@ class UserController(Controller):
 
     async def store(
         self,
-        request: StoreUserRequest,
+        request: InviteUserRequest,
         current: FromDishka[User],
-        action: FromDishka[CreateUserAction],
+        action: FromDishka[InviteUserAction],
         policy: FromDishka[UserPolicy],
     ) -> UserResource:
-        """Create a user with a chosen role, for administrators.
+        """Add a user with a chosen role and send their invitation.
 
         Args:
             request: Validated user details and the role to assign.
@@ -84,7 +84,6 @@ class UserController(Controller):
         created = await action.execute(
             name=request.name,
             email=request.email,
-            password=request.password,
             role=request.role,
         )
         return UserResource.model_validate(created)

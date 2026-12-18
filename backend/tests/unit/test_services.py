@@ -43,9 +43,7 @@ async def test_create_and_get(
     assert await service.get(user.id) is user
     assert await service.first() is user
     assert list(await service.list()) == [user]
-    event = dispatcher.events[-1]
-    assert isinstance(event, UserRegistered)
-    assert event.email == "ada@example.com"
+    assert not any(isinstance(e, UserRegistered) for e in dispatcher.events)
 
 
 async def test_create_rejects_duplicate_email(
@@ -67,7 +65,7 @@ async def test_create_rejects_duplicate_email(
             password="password123",
         )
 
-    assert len(dispatcher.events) == 1
+    assert dispatcher.events == []
 
 
 async def test_create_maps_duplicate_race_to_registered_error(

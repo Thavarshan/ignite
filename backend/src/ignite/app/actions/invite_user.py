@@ -1,6 +1,6 @@
-"""Create user action.
+"""Invite user action.
 
-This module implements the create user action.
+This module implements the invite user action.
 """
 
 from ignite.app.contracts.authenticator import (
@@ -10,8 +10,8 @@ from ignite.app.enums.role import Role
 from ignite.app.models.user import User
 
 
-class CreateUserAction:
-    """Create a user without signing them in.
+class InviteUserAction:
+    """Create a user and invite them to set a password.
 
     Attributes:
         auth: Authentication configuration.
@@ -30,23 +30,16 @@ class CreateUserAction:
         *,
         name: str,
         email: str,
-        password: str,
         role: Role = Role.USER,
     ) -> User:
-        """Create a user with ``role`` and return the new record.
+        """Create a user with ``role`` and send the invitation.
 
         Args:
             name: Name of the record.
             email: Email address.
-            password: Password supplied by the caller.
             role: Predefined role assigned to the new user.
 
         Returns:
             The new user.
         """
-        return await self.auth.create_user(
-            name=name,
-            email=email,
-            password=password,
-            role=role,
-        )
+        return await self.auth.invite_user(name=name, email=email, role=role)

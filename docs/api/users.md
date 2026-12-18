@@ -67,6 +67,45 @@ accounts are never listed.
 | --- | --- |
 | `401` | `unauthenticated` |
 
+## Add a user
+
+```http
+POST /v1/users
+Authorization: Bearer <token>
+Content-Type: application/json
+```
+
+Requires the `users:create` permission. Administrators use this endpoint to
+add an account. The account has no usable password until its owner follows
+the invitation link, so the response carries no token and the new user cannot
+sign in yet.
+
+### Request body
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `name` | string | yes | 1 to 255 characters |
+| `email` | string | yes | Must be unique |
+| `role` | string | no | Defaults to `user`; `agent` and `admin` must exist |
+
+### Response `201 Created`
+
+The created user, in the same shape as the list response.
+
+### Errors
+
+| Status | Code | Cause |
+| --- | --- | --- |
+| `401` | `unauthenticated` | Missing or invalid token |
+| `403` | `forbidden` | The caller lacks `users:create` |
+| `422` | `validation_error` | Invalid body, or the email is already registered |
+
+### Side effects
+
+- Creates the user with the requested role.
+- Stores a hash of a single-use setup token that expires after 72 hours.
+- Dispatches `UserInvited`, which queues `SendInvitationEmailJob`.
+
 ## Show a user
 
 ```http

@@ -110,6 +110,17 @@ class UserRepository(Protocol):
         """
         ...
 
+    async def find_by_setup_token_hash(self, token_hash: str) -> User | None:
+        """Return the user holding the setup token hash, or ``None``.
+
+        Args:
+            token_hash: SHA-256 hash of the setup token.
+
+        Returns:
+            The user holding ``token_hash`` or ``None``.
+        """
+        ...
+
     async def username_exists(self, username: str) -> bool:
         """Report whether ``username`` is already taken.
 

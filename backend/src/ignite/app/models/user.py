@@ -3,11 +3,10 @@
 This module implements the user model.
 """
 
-from __future__ import annotations
-
+from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Integer, String
+from sqlalchemy import DateTime, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ignite.app.concerns import HasTimestamps
@@ -53,25 +52,35 @@ class User(HasTimestamps, Base):
         default=0,
         server_default="0",
     )
-    channels: Mapped[list[Channel]] = relationship(
+    setup_token_hash: Mapped[str | None] = mapped_column(
+        String(64),
+        unique=True,
+        index=True,
+        default=None,
+    )
+    setup_token_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        default=None,
+    )
+    channels: Mapped[list["Channel"]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",
     )
-    threads: Mapped[list[Thread]] = relationship(
+    threads: Mapped[list["Thread"]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",
         foreign_keys="Thread.user_id",
     )
-    replies: Mapped[list[Reply]] = relationship(
+    replies: Mapped[list["Reply"]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",
     )
-    roles: Mapped[list[Role]] = relationship(
+    roles: Mapped[list["Role"]] = relationship(
         secondary="role_user",
         back_populates="users",
         lazy="selectin",
     )
-    assigned_threads: Mapped[list[Thread]] = relationship(
+    assigned_threads: Mapped[list["Thread"]] = relationship(
         back_populates="assigned_to",
         foreign_keys="Thread.assigned_to_id",
     )

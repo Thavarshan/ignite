@@ -178,35 +178,3 @@ test("an administrator toggles a role for a user and saves it", async ({
     page.getByRole("dialog").getByRole("checkbox", { name: roleName }),
   ).toBeChecked();
 });
-
-test("an administrator adds a new user who can then sign in", async ({
-  page,
-  request,
-}) => {
-  const suffix = uniqueSuffix();
-  const name = `E2E Created ${suffix}`;
-  const username = `e2e-created-${suffix}`;
-  const email = `created-${suffix}@example.com`;
-  const password = `created-${suffix}-pass`;
-
-  await signInAsAdministrator(page);
-  await page.goto("/admin/users");
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Users" }),
-  ).toBeVisible();
-
-  await page.getByRole("button", { name: "New user" }).click();
-  const dialog = page.getByRole("dialog", { name: "New user" });
-  await dialog.getByLabel("Name", { exact: true }).fill(name);
-  await dialog.getByLabel("Email", { exact: true }).fill(email);
-  await dialog.getByLabel("Password", { exact: true }).fill(password);
-  await dialog.getByRole("button", { name: "Create user" }).click();
-
-  await expect(page.getByText("User created")).toBeVisible();
-  await expect(await findUserRow(page, username)).toContainText(email);
-
-  const login = await request.post(`${API_URL}/v1/login`, {
-    data: { email, password },
-  });
-  expect(login.ok()).toBe(true);
-});

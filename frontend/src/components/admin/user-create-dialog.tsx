@@ -10,11 +10,10 @@ interface UserCreateDialogProps {
   onSaved: (user: User) => void;
 }
 
-const MIN_PASSWORD_LENGTH = 8;
-
 /**
- * Dialog for an administrator to create an account. The new user gets the
- * default role; roles are changed afterwards from the users table.
+ * Dialog for an administrator to add an account. The new user gets the
+ * default role and an invitation to set their own password; roles are changed
+ * afterwards from the users table.
  */
 export function UserCreateDialog({
   token,
@@ -24,18 +23,13 @@ export function UserCreateDialog({
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const { pending, run: save } = useSaveAction();
-  const valid =
-    name.trim().length > 0 &&
-    email.trim().length > 0 &&
-    password.length >= MIN_PASSWORD_LENGTH;
+  const valid = name.trim().length > 0 && email.trim().length > 0;
 
   function handleOpenChange(next: boolean) {
     if (next) {
       setName("");
       setEmail("");
-      setPassword("");
     }
     setOpen(next);
   }
@@ -47,7 +41,6 @@ export function UserCreateDialog({
         usersApi.create(token, {
           name: name.trim(),
           email: email.trim(),
-          password,
         }),
       "User created",
       (user) => {
@@ -63,7 +56,7 @@ export function UserCreateDialog({
       onOpenChange={handleOpenChange}
       trigger={trigger}
       title="New user"
-      description="Create an account. Assign roles from the users table afterwards."
+      description="They get an email with a link to set their password. Assign roles from the users table afterwards."
       submitLabel="Create user"
       submitDisabled={pending || !valid}
       onSubmit={(event) => void handleSubmit(event)}
@@ -90,23 +83,6 @@ export function UserCreateDialog({
             setEmail(event.target.value);
           }}
         />
-      </DialogField>
-      <DialogField id="new-user-password" label="Password">
-        <Input
-          id="new-user-password"
-          type="password"
-          required
-          minLength={MIN_PASSWORD_LENGTH}
-          maxLength={255}
-          autoComplete="new-password"
-          value={password}
-          onChange={(event) => {
-            setPassword(event.target.value);
-          }}
-        />
-        <p className="text-xs text-muted-foreground">
-          At least {MIN_PASSWORD_LENGTH} characters.
-        </p>
       </DialogField>
     </FormDialog>
   );

@@ -129,4 +129,42 @@ describe("authApi", () => {
     expect(seen[0]).toMatchObject({ method: "POST" });
     expect(seen[0].headers.authorization).toBe("Bearer abc");
   });
+
+  it("sets a password with the invitation token", async () => {
+    const seen: CapturedRequest[] = [];
+    server.use(
+      http.post(apiUrl("/v1/password/setup"), async ({ request }) => {
+        seen.push(await capture(request));
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    await expect(
+      authApi.setPassword({ token: "link-token", password: "password123" }),
+    ).resolves.toBeUndefined();
+    expect(seen[0]).toMatchObject({
+      method: "POST",
+      body: { token: "link-token", password: "password123" },
+    });
+  });
+
+  it("reports an expired invitation as an ApiError", async () => {
+    server.use(
+      http.post(apiUrl("/v1/password/setup"), () =>
+        HttpResponse.json(
+          errorBody(
+            "invalid_setup_token",
+            "This password link is invalid or has expired.",
+          ),
+          { status: 422 },
+        ),
+      ),
+    );
+
+    const error = await authApi
+      .setPassword({ token: "old", password: "password123" })
+      .catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).code).toBe("invalid_setup_token");
+  });
 });

@@ -13,6 +13,7 @@ existing process variables.
 | `app.env` | `APP_ENV` | `production` | Environment label; `local` enables development-only behaviour |
 | `app.debug` | `APP_DEBUG` | `false` | FastAPI debug mode |
 | `app.key` | `APP_KEY` | empty | Application key; JWT fallback secret |
+| `app.web_url` | `APP_WEB_URL` | `http://localhost:3000` | Address of the web app; invitation links point here |
 
 ## `auth.yaml`
 
@@ -137,7 +138,7 @@ No environment placeholders are used in this file. Edit it to add models.
 ## Environment variable index
 
 ```text
-APP_NAME APP_ENV APP_DEBUG APP_KEY ADMIN_NAME ADMIN_EMAIL ADMIN_PASSWORD
+APP_NAME APP_ENV APP_DEBUG APP_KEY APP_WEB_URL ADMIN_NAME ADMIN_EMAIL ADMIN_PASSWORD
 AUTH_GUARD JWT_ALGORITHM JWT_TTL JWT_ISSUER
 CACHE_DRIVER REDIS_URL CACHE_USER_TTL
 DB_CONNECTION DB_DRIVER DB_HOST DB_PORT DB_DATABASE DB_USERNAME

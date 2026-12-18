@@ -29,6 +29,10 @@ export interface RegisterInput {
 export interface CreateUserInput {
   name: string;
   email: string;
+}
+
+export interface SetPasswordInput {
+  token: string;
   password: string;
 }
 

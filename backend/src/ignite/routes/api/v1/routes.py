@@ -13,6 +13,7 @@ from ignite.app.auth.guards import authenticate
 from ignite.app.http.controllers.auth import AuthController
 from ignite.app.http.controllers.channel import ChannelController
 from ignite.app.http.controllers.model import ModelController
+from ignite.app.http.controllers.password_setup import PasswordSetupController
 from ignite.app.http.controllers.permission import PermissionController
 from ignite.app.http.controllers.reply import ReplyController
 from ignite.app.http.controllers.role import RoleController
@@ -59,6 +60,11 @@ routes.post(
     (UserController, "store"),
     status_code=status.HTTP_201_CREATED,
 ).middleware(authenticate)
+routes.post(
+    "/password/setup",
+    (PasswordSetupController, "store"),
+    status_code=status.HTTP_204_NO_CONTENT,
+).middleware(throttle)
 routes.get("/users/{username}", (UserController, "show")).middleware(
     authenticate,
 )

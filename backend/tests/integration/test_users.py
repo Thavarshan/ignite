@@ -221,17 +221,13 @@ async def test_usernames_are_generated_unique_and_addressable(
 async def test_store_creates_user_for_administrators(
     client: httpx.AsyncClient,
 ) -> None:
-    """Let an administrator create an account that can sign in."""
+    """Let an administrator add an account that cannot sign in yet."""
     headers = await admin_headers(client)
 
     response = await client.post(
         "/v1/users",
         headers=headers,
-        json={
-            "name": "Grace Hopper",
-            "email": "grace@example.com",
-            "password": "password123",
-        },
+        json={"name": "Grace Hopper", "email": "grace@example.com"},
     )
 
     assert response.status_code == 201
@@ -243,7 +239,57 @@ async def test_store_creates_user_for_administrators(
         "/v1/login",
         json={"email": "grace@example.com", "password": "password123"},
     )
-    assert login.status_code == 200
+    assert login.status_code == 422
+
+
+async def test_password_setup_rejects_unknown_links(
+    client: httpx.AsyncClient,
+) -> None:
+    """Refuse a setup link that was never issued."""
+    response = await client.post(
+        "/v1/password/setup",
+        json={"token": "never-issued", "password": "password123"},
+    )
+
+    assert response.status_code == 422
+    assert response.json()["code"] == "invalid_setup_token"
+
+
+async def test_password_setup_validates_the_password(
+    client: httpx.AsyncClient,
+) -> None:
+    """Reject a short password before looking at the link."""
+    response = await client.post(
+        "/v1/password/setup",
+        json={"token": "never-issued", "password": "short"},
+    )
+
+    assert response.status_code == 422
+
+
+async def test_store_assigns_the_requested_elevated_role(
+    client: httpx.AsyncClient,
+) -> None:
+    """Give an administrator-added account the role it was asked for."""
+    headers = await admin_headers(client)
+
+    created = await client.post(
+        "/v1/users",
+        headers=headers,
+        json={
+            "name": "Grace Hopper",
+            "email": "grace@example.com",
+            "role": "agent",
+        },
+    )
+    assert created.status_code == 201
+
+    roles = await client.get(
+        "/v1/users/grace-hopper/roles",
+        headers=headers,
+    )
+    assert roles.status_code == 200
+    assert "agent" in [role["slug"] for role in roles.json()["data"]]
 
 
 async def test_store_rejects_members(client: httpx.AsyncClient) -> None:
@@ -256,7 +302,6 @@ async def test_store_rejects_members(client: httpx.AsyncClient) -> None:
         json={
             "name": "Grace Hopper",
             "email": "grace@example.com",
-            "password": "password123",
         },
     )
 
@@ -271,7 +316,6 @@ async def test_store_requires_authentication(client: httpx.AsyncClient) -> None:
         json={
             "name": "Grace Hopper",
             "email": "grace@example.com",
-            "password": "password123",
         },
     )
 
@@ -279,13 +323,13 @@ async def test_store_requires_authentication(client: httpx.AsyncClient) -> None:
 
 
 async def test_store_validates_the_payload(client: httpx.AsyncClient) -> None:
-    """Reject a short password and a missing name."""
+    """Reject a missing name."""
     headers = await admin_headers(client)
 
     response = await client.post(
         "/v1/users",
         headers=headers,
-        json={"email": "grace@example.com", "password": "short"},
+        json={"email": "grace@example.com"},
     )
 
     assert response.status_code == 422

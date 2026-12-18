@@ -5,12 +5,14 @@ This module implements the application service provider.
 
 from dishka import Provider, Scope
 
+from ignite.app.actions.complete_password_setup import (
+    CompletePasswordSetupAction,
+)
 from ignite.app.actions.create_channel import CreateChannelAction
 from ignite.app.actions.create_permission import CreatePermissionAction
 from ignite.app.actions.create_reply import CreateReplyAction
 from ignite.app.actions.create_role import CreateRoleAction
 from ignite.app.actions.create_thread import CreateThreadAction
-from ignite.app.actions.create_user import CreateUserAction
 from ignite.app.actions.delete_channel import DeleteChannelAction
 from ignite.app.actions.delete_permission import DeletePermissionAction
 from ignite.app.actions.delete_reply import DeleteReplyAction
@@ -21,6 +23,7 @@ from ignite.app.actions.detach_role_permission import (
     DetachRolePermissionAction,
 )
 from ignite.app.actions.detach_user_role import DetachUserRoleAction
+from ignite.app.actions.invite_user import InviteUserAction
 from ignite.app.actions.login import LoginUserAction
 from ignite.app.actions.logout_user import LogoutUserAction
 from ignite.app.actions.register_user import RegisterUserAction
@@ -113,7 +116,8 @@ class AppServiceProvider(Provider):
             UpdateUserAction,
             DeleteUserAction,
             RegisterUserAction,
-            CreateUserAction,
+            InviteUserAction,
+            CompletePasswordSetupAction,
             LoginUserAction,
             LogoutUserAction,
             RunWorkflowAction,

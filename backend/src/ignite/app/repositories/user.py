@@ -34,6 +34,20 @@ class SqlUserRepository(Repository[User], UserRepository):
         )
         return result.one_or_none()
 
+    async def find_by_setup_token_hash(self, token_hash: str) -> User | None:
+        """Return the user holding the setup token hash, or ``None``.
+
+        Args:
+            token_hash: SHA-256 hash of the setup token.
+
+        Returns:
+            The user holding ``token_hash`` or ``None``.
+        """
+        result = await self.session.scalars(
+            select(User).where(User.setup_token_hash == token_hash),
+        )
+        return result.one_or_none()
+
     async def find_by_username(self, username: str) -> User | None:
         """Return the user with ``username`` or ``None``.
 

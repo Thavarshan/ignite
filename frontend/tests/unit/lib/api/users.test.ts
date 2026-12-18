@@ -43,6 +43,33 @@ describe("usersApi", () => {
     expect(seen[0].query).toEqual({});
   });
 
+  it("creates a user with a POST body and returns it", async () => {
+    const seen: CapturedRequest[] = [];
+    server.use(
+      http.post(apiUrl("/v1/users"), async ({ request }) => {
+        seen.push(await capture(request));
+        return HttpResponse.json(makeUser({ username: "grace-hopper" }), {
+          status: 201,
+        });
+      }),
+    );
+
+    const created = await usersApi.create("tok", {
+      name: "Grace Hopper",
+      email: "grace@example.com",
+    });
+
+    expect(created).toEqual(makeUser({ username: "grace-hopper" }));
+    expect(seen[0]).toMatchObject({
+      method: "POST",
+      body: {
+        name: "Grace Hopper",
+        email: "grace@example.com",
+      },
+    });
+    expect(seen[0].headers.authorization).toBe("Bearer tok");
+  });
+
   it("gets a public profile by username", async () => {
     server.use(
       http.get(apiUrl("/v1/users/ada-lovelace"), () =>

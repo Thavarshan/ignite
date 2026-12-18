@@ -144,7 +144,9 @@ describe("AppShell", () => {
     expect(
       screen.getByRole("link", { name: "AI workflows" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Account" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Account" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Users" }),
     ).not.toBeInTheDocument();

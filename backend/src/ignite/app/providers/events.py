@@ -36,6 +36,7 @@ from ignite.app.events import (
     ThreadUpdated,
     UserAuthenticated,
     UserDeleted,
+    UserInvited,
     UserLoggedOut,
     UserRegistered,
     UserUpdated,
@@ -62,6 +63,8 @@ from ignite.app.listeners import (
     SendWelcomeEmail,
 )
 from ignite.app.listeners.notification_listeners import NotificationListeners
+from ignite.app.listeners.send_invitation_email import SendInvitationEmail
+from ignite.app.support.repository import Config
 
 
 class EventServiceProvider(Provider):
@@ -93,6 +96,7 @@ class EventServiceProvider(Provider):
         threads: ThreadRepository,
         users: UserRepository,
         roles: RoleRepository,
+        config: Config,
     ) -> NotificationListeners:
         """Build the listeners that notify users about activity.
 
@@ -102,6 +106,7 @@ class EventServiceProvider(Provider):
             threads: Thread repository.
             users: User repository.
             roles: Role repository.
+            config: Application configuration.
 
         Returns:
             The bundle of notification listeners.
@@ -109,6 +114,7 @@ class EventServiceProvider(Provider):
         return NotificationListeners(
             reply_author=NotifyReplyAuthor(jobs, notifier, threads, users),
             role_change=NotifyRoleChange(jobs, notifier, roles, users),
+            user_invited=SendInvitationEmail(jobs, config),
             assigned_agent=NotifyAssignedAgent(jobs, notifier, users),
         )
 
@@ -153,6 +159,7 @@ class EventServiceProvider(Provider):
         return SyncEventDispatcher(
             {
                 UserRegistered: [welcome, notify, broadcast_user, log_user],
+                UserInvited: [notifications.user_invited],
                 UserUpdated: [updated, notify, broadcast_user, log_user],
                 UserDeleted: [deleted, notify, broadcast_user, log_user],
                 UserAuthenticated: [log_user],

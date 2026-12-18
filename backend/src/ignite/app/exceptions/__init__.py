@@ -25,6 +25,9 @@ from ignite.app.exceptions.invalid_model_error import InvalidModelError
 from ignite.app.exceptions.invalid_permission_name_error import (
     InvalidPermissionNameError,
 )
+from ignite.app.exceptions.invalid_setup_token_error import (
+    InvalidSetupTokenError,
+)
 from ignite.app.exceptions.invalid_token_error import InvalidTokenError
 from ignite.app.exceptions.last_administrator_error import (
     LastAdministratorError,
@@ -66,6 +69,7 @@ __all__ = [
     "InvalidJobError",
     "InvalidModelError",
     "InvalidPermissionNameError",
+    "InvalidSetupTokenError",
     "InvalidTokenError",
     "LastAdministratorError",
     "MissingConfigError",

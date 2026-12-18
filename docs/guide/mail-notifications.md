@@ -27,6 +27,7 @@ The default messages provide `for_user` constructors:
 | Message | Subject |
 | --- | --- |
 | `WelcomeMail` | `Welcome to Ignite` |
+| `InvitationMail` | `You have been invited to Ignite` |
 | `AccountUpdatedMail` | `Your Ignite account was updated` |
 | `AccountDeletedMail` | `Your Ignite account was deleted` |
 
@@ -93,12 +94,24 @@ body. It never performs network I/O.
 Account emails are queued, not sent inline:
 
 ```text
-UserService.create()
+AuthService.register()
   └─ dispatch(UserRegistered)
       └─ SendWelcomeEmail listener
           └─ JobDispatcher.dispatch(SendWelcomeEmailJob)
               └─ worker (queue "mail")
                   └─ Mailer.send(WelcomeMail)
+```
+
+An administrator adding a user sends an invitation instead of a welcome, so
+the invited user receives one email with a link to set their password:
+
+```text
+AuthService.invite_user()
+  └─ dispatch(UserInvited)
+      └─ SendInvitationEmail listener
+          └─ JobDispatcher.dispatch(SendInvitationEmailJob)
+              └─ worker (queue "mail")
+                  └─ Mailer.send(InvitationMail)
 ```
 
 The HTTP request returns before Resend is contacted. Failures are retried

@@ -36,6 +36,7 @@ from ignite.app.events import (
     RoleAssigned,
     SyncEventDispatcher,
     UserAuthenticated,
+    UserInvited,
     UserRegistered,
 )
 from ignite.app.foundation.loader import load_config
@@ -271,6 +272,7 @@ async def test_event_provider_wires_listeners(
         SqlThreadRepository(session),
         SqlUserRepository(session),
         SqlRoleRepository(session),
+        load_config(),
     )
     dispatcher = provider.sync_dispatcher(
         SendWelcomeEmail(jobs),
@@ -311,6 +313,14 @@ async def test_event_provider_wires_listeners(
 
     assert ("channels", channel) in broadcaster.broadcasts
     assert len(broadcaster.broadcasts) == 2
+
+    await dispatcher.dispatch(
+        UserInvited(
+            user_id=2, name="Grace", email="grace@example.com", token="t"
+        ),
+    )
+
+    assert len(jobs.jobs) == 2
 
 
 async def test_container_resolves_contracts() -> None:

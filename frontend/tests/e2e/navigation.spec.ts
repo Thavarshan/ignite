@@ -20,7 +20,6 @@ test.afterEach(({ page }) => {
 const NAV_LINKS = [
   { label: "Channels", path: "/dashboard" },
   { label: "AI workflows", path: "/workflows", heading: "AI workflows" },
-  { label: "Account", path: "/account", heading: "Account" },
   { label: "Users", path: "/admin/users", heading: "Users" },
   { label: "Roles", path: "/admin/roles", heading: "Roles" },
   { label: "Permissions", path: "/admin/permissions", heading: "Permissions" },
@@ -54,4 +53,20 @@ test("every header link opens its page without a runtime error", async ({
       }
     });
   }
+});
+
+test("the account page is reached from the profile menu", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(ADMIN_EMAIL);
+  await page.getByLabel("Password").fill(ADMIN_PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+
+  await page.getByRole("button", { name: "Account menu" }).click();
+  await page.getByRole("menuitem", { name: "Account" }).click();
+
+  await expect(page).toHaveURL(/\/account$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Account" }),
+  ).toBeVisible();
 });

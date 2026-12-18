@@ -98,6 +98,15 @@ def test_user_administrator_may_view_any_record() -> None:
     assert policy.view(admin, make_user(2))
 
 
+def test_user_create_requires_the_users_create_permission() -> None:
+    """Creating accounts requires the users create permission."""
+    policy = UserPolicy()
+
+    assert policy.create(make_user(1, permissions=("users:create",)))
+    assert not policy.create(make_user(2, permissions=("users:read",)))
+    assert policy.create(make_user(3, roles=(Role.ADMIN.value,)))
+
+
 def test_user_update_and_delete_require_ownership_and_permission() -> None:
     """Updating or deleting a user requires ownership and the permission."""
     policy = UserPolicy()

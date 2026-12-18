@@ -158,7 +158,7 @@ describe("admin users page", () => {
     expect(offsets).toEqual(["0", "20", "0"]);
   });
 
-  it("offers New user to administrators and creates the account", async () => {
+  it("offers New user to administrators, who send the invitation", async () => {
     let body: unknown;
     const { handler } = usersHandler({ "0": [ada] });
     server.use(
@@ -184,10 +184,6 @@ describe("admin users page", () => {
     const dialog = await screen.findByRole("dialog", { name: "New user" });
     await userEvent.type(within(dialog).getByLabelText("Name"), "Grace");
     await userEvent.type(within(dialog).getByLabelText("Email"), "g@x.io");
-    await userEvent.type(
-      within(dialog).getByLabelText("Password"),
-      "password123",
-    );
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Create user" }),
     );
@@ -196,7 +192,6 @@ describe("admin users page", () => {
     expect(body).toEqual({
       name: "Grace",
       email: "g@x.io",
-      password: "password123",
     });
   });
 
