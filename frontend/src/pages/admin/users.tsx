@@ -14,7 +14,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { useAuth } from "@/contexts/auth-context";
 import { useApiResource } from "@/hooks/use-api-resource";
 import { useRequireAuth } from "@/hooks/use-require-auth";
-import { usersApi } from "@/lib/api";
+import { usersApi, type User } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 
 /**
@@ -36,6 +36,15 @@ export default function AdminUsersPage() {
   }
 
   const rows = users.data?.data ?? [];
+
+  async function handleResendInvitation(user: User) {
+    try {
+      await usersApi.resendInvitation(token ?? "", user.username);
+      toast.success(`Invitation sent to ${user.email}`);
+    } catch (error) {
+      toast.error(errorMessage(error));
+    }
+  }
 
   async function handleDelete(username: string) {
     try {
@@ -90,6 +99,8 @@ export default function AdminUsersPage() {
               token={token}
               canUpdate={can("users:update")}
               canDelete={can("users:delete")}
+              canInvite={can("users:create")}
+              onResendInvitation={handleResendInvitation}
               onDelete={handleDelete}
               onSaved={users.reload}
             />

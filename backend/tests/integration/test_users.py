@@ -235,11 +235,66 @@ async def test_store_creates_user_for_administrators(
     assert created["email"] == "grace@example.com"
     assert created["username"] == "grace-hopper"
     assert "token" not in created
+    assert created["invitation_pending"] is True
     login = await client.post(
         "/v1/login",
         json={"email": "grace@example.com", "password": "password123"},
     )
     assert login.status_code == 422
+
+
+async def test_resend_invitation_for_a_pending_user(
+    client: httpx.AsyncClient,
+) -> None:
+    """Let an administrator send a pending user a fresh invitation."""
+    headers = await admin_headers(client)
+    await client.post(
+        "/v1/users",
+        headers=headers,
+        json={"name": "Grace Hopper", "email": "grace@example.com"},
+    )
+
+    response = await client.post(
+        "/v1/users/grace-hopper/invitation",
+        headers=headers,
+    )
+
+    assert response.status_code == 204
+
+
+async def test_resend_invitation_is_refused_after_the_password_is_set(
+    client: httpx.AsyncClient,
+) -> None:
+    """Refuse to resend to a user who already chose a password."""
+    headers = await admin_headers(client)
+    body = await register_user(client)
+
+    response = await client.post(
+        f"/v1/users/{body['user']['username']}/invitation",
+        headers=headers,
+    )
+
+    assert response.status_code == 422
+    assert response.json()["code"] == "invitation_not_pending"
+
+
+async def test_resend_invitation_requires_the_users_create_permission(
+    client: httpx.AsyncClient,
+) -> None:
+    """Forbid members from resending invitations."""
+    body = await register_user(client)
+    await client.post(
+        "/v1/users",
+        headers=await admin_headers(client),
+        json={"name": "Grace Hopper", "email": "grace@example.com"},
+    )
+
+    response = await client.post(
+        "/v1/users/grace-hopper/invitation",
+        headers=auth_header(body["token"]),
+    )
+
+    assert response.status_code == 403
 
 
 async def test_password_setup_rejects_unknown_links(

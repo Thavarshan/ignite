@@ -4,6 +4,7 @@ export interface User {
   username: string;
   email: string;
   created_at: string;
+  invitation_pending?: boolean;
 }
 
 export type UserProfile = Pick<User, "name" | "username" | "created_at">;

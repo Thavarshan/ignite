@@ -41,6 +41,13 @@ export const usersApi = {
     });
   },
 
+  resendInvitation(token: string, username: string): Promise<void> {
+    return apiRequest<undefined>(`/v1/users/${username}/invitation`, {
+      method: "POST",
+      token,
+    });
+  },
+
   remove(token: string, username: string): Promise<void> {
     return apiRequest<undefined>(`/v1/users/${username}`, {
       method: "DELETE",

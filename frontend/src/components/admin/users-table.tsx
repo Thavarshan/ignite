@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Pencil, ShieldCheck } from "lucide-react";
+import { Mail, Pencil, ShieldCheck } from "lucide-react";
 import { UserDialog } from "@/components/admin/user-dialog";
 import { UserRolesDialog } from "@/components/admin/user-roles-dialog";
 import { DeleteButton } from "@/components/common/delete-button";
@@ -20,21 +20,26 @@ interface UsersTableProps {
   token: string;
   canUpdate: boolean;
   canDelete: boolean;
+  canInvite: boolean;
   onDelete: (username: string) => Promise<void>;
+  onResendInvitation: (user: User) => Promise<void>;
   onSaved: () => void;
 }
 
 /**
  * Bordered table of users with name, email, join date, and per-row actions.
  * Editing and role changes need canUpdate, and a confirmed delete needs
- * canDelete.
+ * canDelete. Users who have not set a password can be sent a fresh invitation
+ * with canInvite.
  */
 export function UsersTable({
   users,
   token,
   canUpdate,
   canDelete,
+  canInvite,
   onDelete,
+  onResendInvitation,
   onSaved,
 }: UsersTableProps) {
   return (
@@ -98,6 +103,16 @@ export function UsersTable({
                         </Button>
                       }
                     />
+                  ) : null}
+                  {canInvite && user.invitation_pending ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void onResendInvitation(user)}
+                    >
+                      <Mail />
+                      Resend invitation
+                    </Button>
                   ) : null}
                   {canDelete ? (
                     <DeleteButton

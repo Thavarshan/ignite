@@ -106,6 +106,35 @@ The created user, in the same shape as the list response.
 - Stores a hash of a single-use setup token that expires after 72 hours.
 - Dispatches `UserInvited`, which queues `SendInvitationEmailJob`.
 
+## Resend an invitation
+
+```http
+POST /v1/users/{username}/invitation
+Authorization: Bearer <token>
+```
+
+Requires the `users:create` permission. Sends a fresh invitation to a user
+who has not set a password yet. The previous link stops working at once.
+
+Resending is refused once the user has set a password, so it cannot be used to
+reset someone else's password.
+
+### Response `204 No Content`
+
+### Errors
+
+| Status | Code | Cause |
+| --- | --- | --- |
+| `401` | `unauthenticated` | Missing or invalid token |
+| `403` | `forbidden` | The caller lacks `users:create` |
+| `404` | `not_found` | No user has this username |
+| `422` | `invitation_not_pending` | The user already set a password |
+
+### Side effects
+
+- Replaces the stored setup token and its expiry.
+- Dispatches `UserInvited`, which queues a new invitation email.
+
 ## Show a user
 
 ```http

@@ -10,6 +10,7 @@ from fastapi import Query
 
 from ignite.app.actions.delete_user import DeleteUserAction
 from ignite.app.actions.invite_user import InviteUserAction
+from ignite.app.actions.resend_invitation import ResendInvitationAction
 from ignite.app.actions.update_user import UpdateUserAction
 from ignite.app.contracts.user_manager import (
     UserManager,
@@ -87,6 +88,27 @@ class UserController(Controller):
             role=request.role,
         )
         return UserResource.model_validate(created)
+
+    async def resend_invitation(
+        self,
+        username: str,
+        current: FromDishka[User],
+        users: FromDishka[UserManager],
+        action: FromDishka[ResendInvitationAction],
+        policy: FromDishka[UserPolicy],
+    ) -> None:
+        """Send a fresh invitation to a user who has not set a password.
+
+        Args:
+            username: Username of the user.
+            current: Authenticated user.
+            users: User manager.
+            action: Action to perform.
+            policy: UserPolicy used for authorization.
+        """
+        record = await users.get_by_username(username)
+        self.authorize(policy.create(current))
+        await action.execute(record)
 
     async def show(
         self,

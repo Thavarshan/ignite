@@ -65,6 +65,11 @@ routes.post(
     (PasswordSetupController, "store"),
     status_code=status.HTTP_204_NO_CONTENT,
 ).middleware(throttle)
+routes.post(
+    "/users/{username}/invitation",
+    (UserController, "resend_invitation"),
+    status_code=status.HTTP_204_NO_CONTENT,
+).middleware(authenticate)
 routes.get("/users/{username}", (UserController, "show")).middleware(
     authenticate,
 )

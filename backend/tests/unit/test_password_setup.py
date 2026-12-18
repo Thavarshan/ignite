@@ -6,7 +6,10 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ignite.app.events import UserInvited
-from ignite.app.exceptions import InvalidSetupTokenError
+from ignite.app.exceptions import (
+    InvalidSetupTokenError,
+    InvitationNotPendingError,
+)
 from ignite.app.listeners.send_invitation_email import SendInvitationEmail
 from ignite.app.services.user import hash_setup_token
 from ignite.app.support.repository import Config
@@ -162,3 +165,46 @@ async def test_invitation_listener_queues_the_link(
     job = jobs.jobs[0]
     assert job.link == "http://web.test/set-password?token=abc"  # type: ignore[attr-defined]
     assert job.email == "ada@example.com"  # type: ignore[attr-defined]
+
+
+async def test_resending_invalidates_the_previous_link(
+    session: AsyncSession,
+    jwt_config: Config,
+    dispatcher: RecordingDispatcher,
+) -> None:
+    """Only the newest invitation link sets a password."""
+    auth = build_auth_service(session, jwt_config, dispatcher)
+    user = await auth.invite_user(name="Ada", email="ada@example.com")
+    first = next(e for e in dispatcher.events if isinstance(e, UserInvited))
+
+    await auth.resend_invitation(user)
+
+    second = [e for e in dispatcher.events if isinstance(e, UserInvited)][-1]
+    assert second.token != first.token
+    users = build_user_service(session, dispatcher)
+    with pytest.raises(InvalidSetupTokenError):
+        await users.complete_setup(
+            token=first.token, password="chosen-password"
+        )
+    await users.complete_setup(token=second.token, password="chosen-password")
+
+
+async def test_resending_is_refused_once_the_password_is_set(
+    session: AsyncSession,
+    jwt_config: Config,
+    dispatcher: RecordingDispatcher,
+) -> None:
+    """A resent invitation cannot be used to reset an active password."""
+    auth = build_auth_service(session, jwt_config, dispatcher)
+    user = await auth.invite_user(name="Ada", email="ada@example.com")
+    token = next(
+        e for e in dispatcher.events if isinstance(e, UserInvited)
+    ).token
+    await build_user_service(session, dispatcher).complete_setup(
+        token=token,
+        password="chosen-password",
+    )
+
+    assert not user.invitation_pending
+    with pytest.raises(InvitationNotPendingError):
+        await auth.resend_invitation(user)

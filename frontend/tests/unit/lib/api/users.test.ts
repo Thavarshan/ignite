@@ -70,6 +70,25 @@ describe("usersApi", () => {
     expect(seen[0].headers.authorization).toBe("Bearer tok");
   });
 
+  it("resends an invitation to a user by username", async () => {
+    const seen: CapturedRequest[] = [];
+    server.use(
+      http.post(
+        apiUrl("/v1/users/ada-lovelace/invitation"),
+        async ({ request }) => {
+          seen.push(await capture(request));
+          return new HttpResponse(null, { status: 204 });
+        },
+      ),
+    );
+
+    await expect(
+      usersApi.resendInvitation("tok", "ada-lovelace"),
+    ).resolves.toBeUndefined();
+    expect(seen[0]).toMatchObject({ method: "POST" });
+    expect(seen[0].headers.authorization).toBe("Bearer tok");
+  });
+
   it("gets a public profile by username", async () => {
     server.use(
       http.get(apiUrl("/v1/users/ada-lovelace"), () =>

@@ -24,6 +24,7 @@ const grace = makeUser({
 
 function renderTable(props: Partial<Parameters<typeof UsersTable>[0]> = {}) {
   const onDelete = vi.fn(() => Promise.resolve());
+  const onResendInvitation = vi.fn(() => Promise.resolve());
   const onSaved = vi.fn();
   render(
     <UsersTable
@@ -31,12 +32,14 @@ function renderTable(props: Partial<Parameters<typeof UsersTable>[0]> = {}) {
       token={TOKEN}
       canUpdate={false}
       canDelete={false}
+      canInvite={false}
       onDelete={onDelete}
+      onResendInvitation={onResendInvitation}
       onSaved={onSaved}
       {...props}
     />,
   );
-  return { onDelete, onSaved };
+  return { onDelete, onResendInvitation, onSaved };
 }
 
 describe("UsersTable", () => {
@@ -163,5 +166,42 @@ describe("UsersTable", () => {
     await waitFor(() => {
       expect(onDelete).toHaveBeenCalledWith(ada.username);
     });
+  });
+
+  it("offers a fresh invitation only to users who have not set a password", async () => {
+    const pending = makeUser({
+      id: 3,
+      name: "Linus Pending",
+      username: "linus-pending",
+      email: "linus@example.com",
+      invitation_pending: true,
+    });
+    const { onResendInvitation } = renderTable({
+      users: [pending, grace],
+      canInvite: true,
+    });
+
+    const row = screen.getByRole("row", { name: /Linus Pending/ });
+    await userEvent.click(
+      within(row).getByRole("button", { name: "Resend invitation" }),
+    );
+    expect(onResendInvitation).toHaveBeenCalledWith(pending);
+    expect(
+      within(screen.getByRole("row", { name: /Grace Hopper/ })).queryByRole(
+        "button",
+        { name: "Resend invitation" },
+      ),
+    ).not.toBeInTheDocument();
+  });
+
+  it("hides the resend action when the caller cannot invite", () => {
+    renderTable({
+      users: [makeUser({ id: 3, invitation_pending: true })],
+      canInvite: false,
+    });
+
+    expect(
+      screen.queryByRole("button", { name: "Resend invitation" }),
+    ).not.toBeInTheDocument();
   });
 });

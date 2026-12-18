@@ -62,6 +62,16 @@ class User(HasTimestamps, Base):
         DateTime(timezone=True),
         default=None,
     )
+
+    @property
+    def invitation_pending(self) -> bool:
+        """Report whether the owner still has to set a password.
+
+        Returns:
+            Whether an invitation link is still outstanding.
+        """
+        return self.setup_token_hash is not None
+
     channels: Mapped[list["Channel"]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",

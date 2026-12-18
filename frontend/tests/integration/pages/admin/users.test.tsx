@@ -195,6 +195,37 @@ describe("admin users page", () => {
     });
   });
 
+  it("resends an invitation to a user who has not set a password", async () => {
+    const pending = makeUser({
+      id: 8,
+      name: "Grace",
+      username: "grace",
+      email: "g@x.io",
+      invitation_pending: true,
+    });
+    const hits = vi.fn();
+    const { handler } = usersHandler({ "0": [ada, pending] });
+    server.use(
+      ...signInAsAdmin(),
+      handler,
+      http.post(apiUrl("/v1/users/grace/invitation"), () => {
+        hits();
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderPage(<AdminUsersPage />);
+    await screen.findByText("@grace");
+
+    await userEvent.click(
+      within(screen.getByRole("row", { name: /Grace/ })).getByRole("button", {
+        name: "Resend invitation",
+      }),
+    );
+
+    expect(await screen.findByText("Invitation sent to g@x.io")).toBeVisible();
+    expect(hits).toHaveBeenCalledOnce();
+  });
+
   it("hides New user from people without users:create", async () => {
     const { handler } = usersHandler({ "0": [ada] });
     server.use(

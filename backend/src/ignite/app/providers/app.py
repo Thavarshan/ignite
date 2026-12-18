@@ -27,6 +27,7 @@ from ignite.app.actions.invite_user import InviteUserAction
 from ignite.app.actions.login import LoginUserAction
 from ignite.app.actions.logout_user import LogoutUserAction
 from ignite.app.actions.register_user import RegisterUserAction
+from ignite.app.actions.resend_invitation import ResendInvitationAction
 from ignite.app.actions.run_workflow import RunWorkflowAction
 from ignite.app.actions.sync_role_permissions import (
     SyncRolePermissionsAction,
@@ -117,6 +118,7 @@ class AppServiceProvider(Provider):
             DeleteUserAction,
             RegisterUserAction,
             InviteUserAction,
+            ResendInvitationAction,
             CompletePasswordSetupAction,
             LoginUserAction,
             LogoutUserAction,

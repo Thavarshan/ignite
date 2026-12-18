@@ -37,6 +37,7 @@ from ignite.app.events import (
 )
 from ignite.app.exceptions import (
     InvalidTokenError,
+    InvitationNotPendingError,
     RoleNotFoundError,
     UserNotFoundError,
 )
@@ -123,6 +124,27 @@ class AuthService(DispatchesEvents, Authenticator):
             UserRegistered(user_id=user.id, name=user.name, email=user.email),
         )
         return self._result(user)
+
+    async def resend_invitation(self, user: User) -> None:
+        """Issue a new invitation link and invalidate the previous one.
+
+        Args:
+            user: User still waiting on their invitation.
+
+        Raises:
+            InvitationNotPendingError: The user already set a password.
+        """
+        if not user.invitation_pending:
+            raise InvitationNotPendingError
+        token = await self.users.issue_setup_token(user.id)
+        await self.dispatch(
+            UserInvited(
+                user_id=user.id,
+                name=user.name,
+                email=user.email,
+                token=token,
+            ),
+        )
 
     async def invite_user(
         self,
