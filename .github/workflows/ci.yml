@@ -458,6 +458,7 @@ jobs:
       DB_USERNAME: postgres
       DB_PASSWORD: postgres
       E2E_DB: ignite_test
+      MAIL_MAILER: log
       REDIS_URL: redis://127.0.0.1:6379/15
     services:
       postgres:

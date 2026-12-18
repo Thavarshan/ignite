@@ -87,6 +87,7 @@ async function findUserRow(page: Page, username: string): Promise<Locator> {
   const next = page.getByRole("link", { name: "Go to next page" });
 
   await expect(page.getByRole("table")).toBeVisible();
+  await expect(firstRow).toBeVisible();
   for (let index = 0; index < MAX_USER_PAGES; index += 1) {
     if ((await row.count()) > 0) {
       return row;
