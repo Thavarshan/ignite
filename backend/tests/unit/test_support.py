@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING
 
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from ignite.app.exceptions import ThreadNotFoundError
 from ignite.app.models.thread import Thread
@@ -23,7 +25,7 @@ from tests.unit.fakes import (
 )
 
 if TYPE_CHECKING:
-    from sqlalchemy.ext.asyncio import AsyncSession
+    from sqlalchemy.ext.asyncio import AsyncEngine
 
     from ignite.app.models.user import User
 
@@ -214,3 +216,42 @@ async def test_support_channel_slug_is_locked(
 
     assert renamed.name == "Help Desk"
     assert renamed.slug == SUPPORT_CHANNEL_SLUG
+
+
+async def test_concurrent_support_threads_do_not_pick_the_same_agent(
+    engine: AsyncEngine,
+    dispatcher: RecordingDispatcher,
+) -> None:
+    """Make a second request wait for the first and count its thread."""
+    async with AsyncSession(engine, expire_on_commit=False) as setup:
+        owner = await create_user(setup, dispatcher, "ada@example.com", [])
+        await create_user(setup, dispatcher, "ann@example.com", ["agent"])
+        await create_user(setup, dispatcher, "bob@example.com", ["agent"])
+        channel_id = await create_support_channel(setup, owner.id)
+        await setup.commit()
+
+    async def open_thread(session: AsyncSession, title: str) -> int | None:
+        thread = await build_thread_service(session).create(
+            channel_id=channel_id,
+            user_id=owner.id,
+            title=title,
+            body="Help please",
+        )
+        return thread.assigned_to_id
+
+    async with (
+        AsyncSession(engine, expire_on_commit=False) as first,
+        AsyncSession(engine, expire_on_commit=False) as second,
+    ):
+        first_agent = await open_thread(first, "One")
+        waiting = asyncio.create_task(open_thread(second, "Two"))
+        await asyncio.sleep(0.3)
+        assert not waiting.done()
+
+        await first.commit()
+        second_agent = await asyncio.wait_for(waiting, timeout=5)
+        await second.commit()
+
+    assert first_agent is not None
+    assert second_agent is not None
+    assert first_agent != second_agent

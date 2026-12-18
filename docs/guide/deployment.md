@@ -83,6 +83,8 @@ Each process opens its own database engine and Redis client.
 - Tokens are signed with `APP_KEY`; rotate it only with a planned
   re-login, since changing it invalidates every issued token.
 - Set `APP_ENV=production` and `APP_DEBUG=false`.
+- Decide on `AUTH_REGISTRATION`. Unset, it is `closed` outside `local`, so
+  only an administrator can create users. Set `open` for public sign-up.
 - Set `ADMIN_PASSWORD` before running `ignite rbac:seed`. It is required
   outside the `local` environment.
 - Set `HTTP_TRUST_PROXY=true` only behind a proxy that appends the address it
@@ -179,8 +181,8 @@ and proxies.
 ### Metrics
 
 Prometheus metrics are served at `GET /metrics` when `METRICS_ENABLED` is
-`true` (the default). The endpoint is not authenticated, so restrict it at
-the reverse proxy or the network.
+`true`. It is off by default. The endpoint is not authenticated, so enable
+it only where the reverse proxy or the network restricts it.
 
 | Metric | Labels | Meaning |
 | --- | --- | --- |

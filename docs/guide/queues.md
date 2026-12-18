@@ -212,8 +212,9 @@ identifier, with its attempts reset. `queue:forget` deletes it permanently.
   trusted.
 - A job that runs longer than `queue.retry_after` can be reserved again by
   another worker. The default of 300 seconds is above every built-in job
-  timeout, and a test fails if a job's timeout reaches `retry_after`. Keep
-  that invariant for your own jobs, or implement heartbeats.
+  timeout. The queue refuses to start with an `InvalidConfigError` when
+  `queue.retry_after` is not longer than the longest timeout any job class
+  declares, so the invariant also holds for your own jobs.
 - Permanent errors (an unknown job, an unavailable model, an invalid payload,
   or a dependency the container cannot provide) are recorded in `failed_jobs`
   at once instead of being retried.

@@ -61,7 +61,10 @@ class DeferredEventDispatcher(EventDispatcher):
         self._pending.append((event, self.outbox.stage(event)))
 
     def discard(self) -> None:
-        """Forget the held events, because the transaction was rolled back."""
+        """Forget the held events.
+
+        Called when the transaction was rolled back, so nothing is delivered.
+        """
         self._pending.clear()
 
     async def flush(self) -> None:

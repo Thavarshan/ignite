@@ -18,8 +18,8 @@ second run.
 
 `RunWorkflowAction` inserts the run and dispatches the job in sequence.
 If the process dies between the two operations, a `queued` run can exist
-without a job. There is no outbox, reconciliation loop, or transition
-audit.
+without a job. The event outbox covers domain events only, not job dispatch,
+and there is no reconciliation loop or transition audit.
 
 ## Events and transactions
 
@@ -30,12 +30,19 @@ none. Most request flows have already begun one through a read, so writes
 use a `SAVEPOINT` and the outer session provider commits later. The
 `transaction()` context manager is not a top-level commit boundary.
 
-### Rate limiting can reset the whole session
+### Events are delivered at least once
 
-`SqlRateLimitRepository.hit` calls `session.rollback()` when it loses an
-insert race. That rolls back the session transaction, not just the
-savepoint. It is a rare race, but it can discard other staged work in the
-same request.
+Events are stored with the request's transaction and delivered after the
+commit; a relay delivers any that were not. A listener can therefore run twice
+for the same event, and delivery order across requests is not guaranteed once
+the relay is involved. See
+[Domain events](../guide/events.md#timing-and-transactions).
+
+### Rate limit counters commit separately
+
+Counters use their own connection pool and transaction, so they survive a
+rolled-back request. A counter can therefore count a request whose other work
+was undone, which is intended for failed logins.
 
 ## Authentication and cache
 

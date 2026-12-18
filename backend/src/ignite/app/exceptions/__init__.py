@@ -47,6 +47,9 @@ from ignite.app.exceptions.permission_not_found_error import (
     PermissionNotFoundError,
 )
 from ignite.app.exceptions.quota_exceeded_error import QuotaExceededError
+from ignite.app.exceptions.registration_closed_error import (
+    RegistrationClosedError,
+)
 from ignite.app.exceptions.reply_not_found_error import ReplyNotFoundError
 from ignite.app.exceptions.reserved_channel_error import ReservedChannelError
 from ignite.app.exceptions.role_not_found_error import RoleNotFoundError
@@ -88,6 +91,7 @@ __all__ = [
     "PermissionNameAlreadyTakenError",
     "PermissionNotFoundError",
     "QuotaExceededError",
+    "RegistrationClosedError",
     "ReplyNotFoundError",
     "ReservedChannelError",
     "RoleNotFoundError",

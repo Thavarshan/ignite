@@ -1,3 +1,6 @@
+# Who may create an account: "open" lets anyone register, "closed" only lets an
+# administrator create users. Empty means open for APP_ENV=local, else closed.
+registration: "${AUTH_REGISTRATION:-}"
 default: "${AUTH_GUARD:-api}"
 guards:
   api:

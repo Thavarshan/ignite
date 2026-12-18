@@ -18,6 +18,10 @@ if TYPE_CHECKING:
     from ignite.app.pagination.page import Page
 
 
+ASSIGNMENT_LOCK_NAMESPACE = 7301
+"""First key of the advisory lock taken while assigning support threads."""
+
+
 class SqlThreadRepository(Repository[Thread], ThreadRepository):
     """SQLAlchemy persistence operations for threads.
 
@@ -83,6 +87,20 @@ class SqlThreadRepository(Repository[Thread], ThreadRepository):
         )
         result = await self.session.scalars(statement)
         return list(result.all())
+
+    async def lock_assignments(self, channel_id: int) -> None:
+        """Serialize assignment decisions for the channel until commit.
+
+        Args:
+            channel_id: Identifier of the channel.
+        """
+        await self.session.execute(
+            select(
+                func.pg_advisory_xact_lock(
+                    ASSIGNMENT_LOCK_NAMESPACE, channel_id
+                ),
+            ),
+        )
 
     async def assignment_counts(self, channel_id: int) -> dict[int, int]:
         """Return how many threads in the channel each user is assigned.

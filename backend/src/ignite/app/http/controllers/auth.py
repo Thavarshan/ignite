@@ -14,7 +14,11 @@ from ignite.app.contracts.authenticator import (
     Authenticator,
 )
 from ignite.app.enums.role import Role
-from ignite.app.exceptions import AuthenticationError, ForbiddenError
+from ignite.app.exceptions import (
+    AuthenticationError,
+    ForbiddenError,
+    RegistrationClosedError,
+)
 from ignite.app.http.controllers.controller import Controller
 from ignite.app.http.requests.login_user import LoginUserRequest
 from ignite.app.http.requests.store_user import StoreUserRequest
@@ -22,6 +26,23 @@ from ignite.app.http.resources.auth import AuthResource
 from ignite.app.http.resources.user import UserResource
 from ignite.app.models.user import User
 from ignite.app.policies.access import is_admin
+from ignite.app.support.repository import Config
+
+
+def registration_open(config: Config) -> bool:
+    """Return whether anonymous sign-up is allowed.
+
+    Args:
+        config: Application configuration.
+
+    Returns:
+        ``True`` when ``auth.registration`` is ``open``, or unset in a local
+        environment.
+    """
+    setting = str(config.get("auth.registration", "") or "").strip().lower()
+    if not setting:
+        return config.get("app.env") == "local"
+    return setting == "open"
 
 
 class AuthController(Controller):
@@ -36,6 +57,7 @@ class AuthController(Controller):
         http_request: Request,
         action: FromDishka[RegisterUserAction],
         auth: FromDishka[Authenticator],
+        config: FromDishka[Config],
     ) -> AuthResource:
         """Register a user and return an access token.
 
@@ -48,14 +70,23 @@ class AuthController(Controller):
             http_request: Raw HTTP request for optional credentials.
             action: Action to perform.
             auth: Authentication configuration.
+            config: Application configuration.
 
         Returns:
             A user and return an access token.
+
+        Raises:
+            ForbiddenError: When a role above user is requested by a
+                non-administrator.
+            RegistrationClosedError: When sign-up is closed and the caller is
+                not an administrator.
         """
-        if request.role is not Role.USER:
-            actor = await self._optional_user(http_request, auth)
-            if actor is None or not is_admin(actor):
-                raise ForbiddenError
+        actor = await self._optional_user(http_request, auth)
+        is_administrator = actor is not None and is_admin(actor)
+        if not registration_open(config) and not is_administrator:
+            raise RegistrationClosedError
+        if request.role is not Role.USER and not is_administrator:
+            raise ForbiddenError
         return AuthResource.from_result(
             await action.execute(
                 name=request.name,

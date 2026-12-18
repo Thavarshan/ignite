@@ -6,6 +6,30 @@ All notable changes to this project will be documented here.
 
 ### Changed
 
+- **Breaking:** anonymous registration is closed unless `AUTH_REGISTRATION=open`
+  or `APP_ENV=local`. Closed sign-up answers `403 registration_closed`;
+  administrators can still create users. Migration: set `AUTH_REGISTRATION=open`
+  to keep public sign-up in production.
+- `METRICS_ENABLED` defaults to `false`; `/metrics` is not authenticated. Set it
+  to `true` where the proxy restricts the path.
+- A request that fails is now rolled back, not committed. Failed requests used
+  to keep their writes. Rate limit counters commit on their own small pool
+  (`DB_RATE_LIMIT_POOL_SIZE`), so failed logins still count.
+- Domain events are stored in a transactional outbox (`outbox_events`, migration
+  0022) and delivered after the commit; the queue worker and
+  `ignite outbox:relay` deliver any that were missed. Delivery is at least once,
+  so listeners must tolerate repeats. New `events.outbox.*` settings.
+- The queue refuses to start when `queue.retry_after` is not longer than the
+  longest job timeout.
+- Support thread auto-assignment takes a per-channel advisory lock, so
+  concurrent requests no longer pick the same agent.
+- The frontend sends a Content-Security-Policy, `X-Content-Type-Options`,
+  `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and (in
+  production) HSTS. `connect-src` allows `NEXT_PUBLIC_API_URL`; add any other
+  origin the app must call to `src/lib/security-headers.ts`.
+- Documented: failed login stays `422 invalid_credentials`, and roles and
+  permissions are listable by any signed-in user by design.
+
 - Repository identity refreshed for the AI customer-support direction:
   the README is now a product landing page that separates implemented
   behaviour from planned work, and the documentation site gained product

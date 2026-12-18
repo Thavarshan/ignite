@@ -112,9 +112,34 @@ session:
    keep the current session active.
 7. Deleting the account clears the local session after the API succeeds.
 
-Tokens are kept in `localStorage` for this starter. For stricter XSS
-hardening, move token storage to an HTTP-only cookie or a backend-for-
-frontend session layer.
+Tokens are kept in `localStorage`. This is a recorded decision, not an
+oversight: it keeps the API stateless and avoids CSRF handling, at the price
+that script running on the page can read the token. The mitigations are the
+security headers below and the absence of `dangerouslySetInnerHTML`. A move to
+an HTTP-only, `SameSite` cookie (with CSRF protection) or a backend-for-frontend
+session layer is deferred until the authentication service work settles; do it
+before handling data that is more sensitive than support conversations.
+
+## Security headers
+
+`next.config.ts` sets these on every response, built by
+`src/lib/security-headers.ts`:
+
+| Header | Value |
+| --- | --- |
+| `Content-Security-Policy` | `default-src 'self'`; `connect-src` limited to `'self'` and the origin of `NEXT_PUBLIC_API_URL`; `frame-ancestors 'none'`; `object-src 'none'`; `base-uri` and `form-action` `'self'`; `upgrade-insecure-requests` in production |
+| `X-Content-Type-Options` | `nosniff` |
+| `X-Frame-Options` | `DENY` |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` |
+| `Permissions-Policy` | camera, microphone, geolocation and payment off |
+| `Strict-Transport-Security` | two years with subdomains, production only |
+
+`script-src` and `style-src` keep `'unsafe-inline'`, because Next.js emits
+inline bootstrap scripts and styles and no nonce pipeline is set up. The dev
+server also gets `'unsafe-eval'` and websockets for hot reload. If the browser
+should call another origin (an analytics host, a CDN for images), add it to the
+matching directive in `security-headers.ts`, or the browser will block it.
+`NEXT_PUBLIC_API_URL` is read at build time, so rebuild after changing it.
 
 ## Form errors
 

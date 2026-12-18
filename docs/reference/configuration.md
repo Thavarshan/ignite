@@ -21,6 +21,7 @@ existing process variables.
 | Key | Environment | Default | Description |
 | --- | --- | --- | --- |
 | `auth.default` | `AUTH_GUARD` | `api` | Active guard name |
+| `auth.registration` | `AUTH_REGISTRATION` | empty | `open` or `closed`. Empty is open for `APP_ENV=local`, closed otherwise |
 | `auth.guards.api.algorithm` | `JWT_ALGORITHM` | `HS256` | JWT signing algorithm |
 | `auth.guards.api.ttl` | `JWT_TTL` | `3600` | Token lifetime in seconds |
 | `auth.guards.api.issuer` | `JWT_ISSUER` | `ignite` | Required `iss` claim |
@@ -41,6 +42,7 @@ existing process variables.
 | --- | --- | --- | --- |
 | `database.default` | `DB_CONNECTION` | `postgres` | Connection name |
 | `database.echo` | `DB_ECHO` | `false` | Log SQL statements |
+| `database.rate_limit_pool_size` | `DB_RATE_LIMIT_POOL_SIZE` | `5` | Connections reserved for rate limit counters, which commit on their own |
 | `database.connections.postgres.driver` | `DB_DRIVER` | `postgresql+psycopg` | SQLAlchemy driver |
 | `database.connections.postgres.host` | `DB_HOST` | `127.0.0.1` | Database host |
 | `database.connections.postgres.port` | `DB_PORT` | `5432` | Database port |
@@ -140,11 +142,20 @@ No environment placeholders are used in this file. Edit it to add models.
 | `queue.gc_every_jobs` | `QUEUE_GC_EVERY_JOBS` | `100` | Jobs between worker GC runs |
 | `queue.default_queues` | — | `default`, `mail` | Queues `queue:work` processes without `--queue`; `ai` is excluded on purpose |
 
+## `events.yaml`
+
+| Key | Environment | Default | Description |
+| --- | --- | --- | --- |
+| `events.outbox.grace_seconds` | `EVENTS_OUTBOX_GRACE_SECONDS` | `60` | Age before an undelivered event is relayed |
+| `events.outbox.interval_seconds` | `EVENTS_OUTBOX_INTERVAL_SECONDS` | `30` | Seconds between relay passes in the queue worker |
+| `events.outbox.batch_size` | - | `100` | Most events delivered per pass |
+| `events.outbox.retention_seconds` | `EVENTS_OUTBOX_RETENTION_SECONDS` | `86400` | How long delivered events are kept |
+
 ## `observability.yaml`
 
 | Key | Environment variable | Default | Meaning |
 | --- | --- | --- | --- |
-| `observability.metrics.enabled` | `METRICS_ENABLED` | `true` | Serve Prometheus metrics at `/metrics` |
+| `observability.metrics.enabled` | `METRICS_ENABLED` | `false` | Serve Prometheus metrics at `/metrics` |
 | `observability.errors.dsn` | `SENTRY_DSN` | empty | Sentry DSN; reporting is off while empty |
 | `observability.errors.traces_sample_rate` | `SENTRY_TRACES_SAMPLE_RATE` | `0.0` | Share of transactions sent as traces |
 | `observability.tracing.enabled` | `OTEL_ENABLED` | `false` | Export OpenTelemetry spans |
@@ -166,10 +177,11 @@ No environment placeholders are used in this file. Edit it to add models.
 
 ```text
 APP_NAME APP_ENV APP_DEBUG APP_KEY APP_URL APP_WEB_URL ADMIN_NAME ADMIN_EMAIL ADMIN_PASSWORD
-AUTH_GUARD JWT_ALGORITHM JWT_TTL JWT_ISSUER
+AUTH_GUARD AUTH_REGISTRATION JWT_ALGORITHM JWT_TTL JWT_ISSUER
 CACHE_DRIVER REDIS_URL CACHE_USER_TTL
 DB_CONNECTION DB_DRIVER DB_HOST DB_PORT DB_DATABASE DB_USERNAME
-DB_PASSWORD DB_POOL_SIZE DB_MAX_OVERFLOW DB_ECHO
+DB_PASSWORD DB_POOL_SIZE DB_MAX_OVERFLOW DB_ECHO DB_RATE_LIMIT_POOL_SIZE
+EVENTS_OUTBOX_GRACE_SECONDS EVENTS_OUTBOX_INTERVAL_SECONDS EVENTS_OUTBOX_RETENTION_SECONDS
 GC_ENABLED GC_FREEZE_ON_START GC_THRESHOLD0 GC_THRESHOLD1 GC_THRESHOLD2
 LOG_LEVEL LOG_JSON LOG_PATH
 MAIL_MAILER MAIL_FROM RESEND_API_KEY RESEND_BASE_URL

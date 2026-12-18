@@ -125,6 +125,11 @@ curl -X POST http://127.0.0.1:8000/v1/register \
   -d '{"name":"Ada","email":"ada@example.com","password":"password123"}'
 ```
 
+Who may register is set by `AUTH_REGISTRATION`: `open` lets anyone sign up,
+`closed` answers anonymous requests with `403 registration_closed`, and an
+administrator can always create users. Unset, it is open only when
+`APP_ENV=local`, so a production deployment is closed until you opt in.
+
 Registration assigns a predefined role: the default `user` role
 unless an administrator supplies `role` (`agent` or `admin`) with
 their own bearer token. See [Authorization](authorization.md) for

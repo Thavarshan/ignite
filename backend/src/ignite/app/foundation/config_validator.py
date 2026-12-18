@@ -36,6 +36,10 @@ class ConfigValidator:
             "auth.default",
             tuple(config.section("auth.guards")),
         )
+        setting = config.get_str("auth.registration").lower()
+        if setting not in ("", "open", "closed"):
+            message = f"{setting!r} is not one of: open, closed."
+            raise InvalidConfigError(key="auth.registration", reason=message)
         self._choose(
             config,
             "database.default",

@@ -44,6 +44,7 @@ example `WWW-Authenticate` or `Retry-After`) are preserved.
 | --- | --- | --- | --- |
 | `401` | `unauthenticated` | `Unauthenticated.` | `AuthenticationError`, `InvalidTokenError` |
 | `403` | `forbidden` | `This action is unauthorized.` | `ForbiddenError` |
+| `403` | `registration_closed` | `Registration is closed. Ask an administrator.` | `RegistrationClosedError` |
 | `404` | `user_not_found` | `User not found.` | `UserNotFoundError` |
 | `404` | `workflow_run_not_found` | `Workflow run <id> not found.` | `WorkflowRunNotFoundError` |
 | `404` | `channel_not_found` | `Channel not found.` | `ChannelNotFoundError` |
@@ -89,6 +90,19 @@ record belongs to another user.
 {
   "code": "forbidden",
   "message": "This action is unauthorized."
+}
+```
+
+### `registration_closed`
+
+Anonymous sign-up is turned off (`AUTH_REGISTRATION=closed`, or unset outside
+`APP_ENV=local`). An authenticated administrator can still call
+`POST /v1/register` to create users.
+
+```json
+{
+  "code": "registration_closed",
+  "message": "Registration is closed. Ask an administrator."
 }
 ```
 
@@ -139,6 +153,15 @@ Login failed. The error also carries a field message:
   }
 }
 ```
+
+Login answers `422`, not `401`, on purpose. The failure belongs to the
+submitted form, and the frontend shows `errors.email` next to the field the way
+it shows any validation error. `401 unauthenticated` is reserved for a missing,
+expired, or revoked token on a protected route, which is the signal for a client
+to discard its token and sign in again. Returning `401` here would make a wrong
+password look like an expired session. The response is the same for an unknown
+email and a wrong password, and both count toward the login limits. Clients
+should branch on `code`, not on the status.
 
 ### `invalid_model`
 

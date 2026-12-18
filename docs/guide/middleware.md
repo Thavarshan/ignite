@@ -147,7 +147,10 @@ allowed = await limiter.hit(
 The limiter is a fixed-window counter stored in the `rate_limits` table,
 so limits are shared across web processes. Exceeding the limit raises
 `TooManyRequestsError` (`429`, code `too_many_requests`). Counters are updated
-with one atomic upsert, so parallel requests are counted one by one. The key
+with one atomic upsert, so parallel requests are counted one by one. Each hit
+commits in its own short transaction on a small separate connection pool, so a
+request that later fails and is rolled back (a wrong password, for example)
+still counts. The key
 uses the client address, method, and route template (for example
 `/v1/users/{username}`), so changing an identifier in the URL does not give a
 client a fresh counter. The address is the socket address unless

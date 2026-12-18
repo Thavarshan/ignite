@@ -22,7 +22,10 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    """Create ``outbox_events`` with indexes for pending and old rows."""
+    """Create ``outbox_events``.
+
+    Indexes cover the pending rows and the delivered ones awaiting pruning.
+    """
     op.create_table(
         "outbox_events",
         sa.Column("id", sa.Uuid(), primary_key=True),
@@ -56,7 +59,10 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Drop ``outbox_events``; undelivered events are lost."""
+    """Drop ``outbox_events``.
+
+    Events that were not delivered yet are lost.
+    """
     op.drop_index("ix_outbox_events_delivered_at", table_name="outbox_events")
     op.drop_index("ix_outbox_events_pending", table_name="outbox_events")
     op.drop_table("outbox_events")

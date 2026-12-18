@@ -143,6 +143,17 @@ make queue-status
 make queue-clear
 ```
 
+## Event relay
+
+```bash
+ignite outbox:relay
+```
+
+Delivers domain events that were stored but never delivered, for example after
+an outage, and prints how many. The queue worker already does this on an
+interval; events younger than `events.outbox.grace_seconds` are left to the
+request that stored them.
+
 ## Rate limit reset
 
 ```bash
@@ -172,6 +183,7 @@ Named commands live in `ignite.routes.console.COMMANDS`:
 | `queue:status` | `queue_status` |
 | `queue:clear` | `queue_clear` |
 | `throttle:clear` | `clear_throttle` |
+| `outbox:relay` | `outbox_relay` |
 
 `serve` and `queue:work` are special-cased in `__main__.py` because they
 take options. To add a command, write a callable in

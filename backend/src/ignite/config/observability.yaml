@@ -1,7 +1,8 @@
 # Prometheus metrics for HTTP requests and queue jobs, served at /metrics.
-# Restrict that path at the reverse proxy: it is not authenticated.
+# Off by default: the path is not authenticated, so enable it only where it is
+# restricted at the reverse proxy.
 metrics:
-  enabled: "${METRICS_ENABLED:-true}"
+  enabled: "${METRICS_ENABLED:-false}"
 
 # Error reporting to Sentry. Nothing is sent while dsn is empty.
 errors:

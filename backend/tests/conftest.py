@@ -278,6 +278,7 @@ def pytest_configure(config: pytest.Config) -> None:
         config: Pytest configuration.
     """
     del config
+    os.environ["AUTH_REGISTRATION"] = "open"
     os.environ["APP_KEY"] = (
         "base64:dGVzdC1vbmx5LWFwcC1rZXktZm9yLWlnbml0ZS10ZXN0cw=="
     )

@@ -81,6 +81,18 @@ class ThreadRepository(Protocol):
         """
         ...
 
+    async def lock_assignments(self, channel_id: int) -> None:
+        """Serialize assignment decisions for the channel until commit.
+
+        Takes a transaction-scoped lock, so a second request that assigns a
+        thread in the same channel waits for the first to commit and then
+        counts its thread.
+
+        Args:
+            channel_id: Identifier of the channel.
+        """
+        ...
+
     async def assignment_counts(self, channel_id: int) -> dict[int, int]:
         """Return how many threads in the channel each user is assigned.
 

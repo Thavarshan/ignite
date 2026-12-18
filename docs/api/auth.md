@@ -67,6 +67,7 @@ curl -X POST http://127.0.0.1:8000/v1/register \
 
 | Status | Code | Cause |
 | --- | --- | --- |
+| `403` | `registration_closed` | Sign-up is closed and the caller is not an administrator |
 | `422` | `validation_error` | Missing or invalid field |
 | `422` | `email_already_registered` | Email is already in use |
 | `429` | `too_many_requests` | Throttle exceeded |

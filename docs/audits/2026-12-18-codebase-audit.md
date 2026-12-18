@@ -23,9 +23,9 @@ product; see [section 6](#6-strategic-observations).
 
 | Severity | Count | IDs |
 |---|---|---|
-| High | 1 | SEC-02 |
-| Medium | 6 | BUG-01, SEC-03, SEC-04, SEC-05, SEC-06, DES-05 |
-| Low | 7 | SEC-07, SEC-08, SEC-09, DES-01, DES-02, DES-03, DES-04 |
+| High | 1 | SEC-02 (fixed) |
+| Medium | 6 | BUG-01, SEC-03, SEC-04, SEC-05, SEC-06, DES-05 (all fixed) |
+| Low | 7 | SEC-07, SEC-08, SEC-09, DES-01, DES-02, DES-03, DES-04 (all resolved) |
 
 ## 2. What was verified
 
@@ -99,7 +99,7 @@ The unknown-user dummy verify in `services/user.py` shares the same failure.
 
 ### SEC-02: Public self-registration is open (High, product decision)
 
-- [ ] Open
+- [x] Fixed on 2026-12-18. `AUTH_REGISTRATION` (`open`/`closed`); unset means open only for `APP_ENV=local`, so production is closed by default. Anonymous sign-up when closed returns `403 registration_closed`; administrators can still create users.
 
 **Evidence.** `POST /v1/register` is available to anyone and protected only by
 the per-IP throttle. Role escalation is correctly blocked (a non-`user` role
@@ -252,7 +252,7 @@ password leaves no password or token in console or file output.
 
 ### SEC-07: JWT in `localStorage`, no CSP or security headers (Low to Medium)
 
-- [ ] Open
+- [x] Fixed on 2026-12-18. CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` and HSTS are set in `next.config.ts` (unit and e2e tested). Token storage stays in `localStorage` by decision, documented in `docs/guide/frontend.md`; a cookie migration is deferred.
 
 **Evidence.** `frontend/src/lib/token-storage.ts` stores the token in
 `localStorage`, so any XSS can exfiltrate it. No `dangerouslySetInnerHTML` was
@@ -269,7 +269,7 @@ decision is documented.
 
 ### SEC-08: `/metrics` is unauthenticated and enabled by default (Low)
 
-- [ ] Open
+- [x] Fixed on 2026-12-18. `METRICS_ENABLED` defaults to `false`; documented in `docs/guide/deployment.md`.
 
 **Evidence.** `METRICS_ENABLED=true` in `.env.example`. The controller
 documents "restrict it at the reverse proxy", but nothing in the app enforces
@@ -282,7 +282,7 @@ that.
 
 ### SEC-09: Any authenticated user can list roles and permissions (Low)
 
-- [ ] Open (confirm intent)
+- [x] Closed as intended on 2026-12-18. The routes are permission-gated and the seeded `user` role holds the read grants; recorded in `docs/guide/authorization.md` with the way to revoke them.
 
 **Evidence (probed).** A plain `user` receives 200 from `GET /v1/roles` and
 `GET /v1/permissions`. The data is read-only, but it reveals the authorization
@@ -293,7 +293,7 @@ permission, or record in `docs/guide/authorization.md` that this is intended.
 
 ### DES-01: Failed login returns 422, not 401 (Low)
 
-- [ ] Open (confirm intent)
+- [x] Closed as intended on 2026-12-18. The 422 is kept and its rationale is in `docs/api/errors.md`.
 
 **Evidence (probed).** Wrong credentials return HTTP 422 with code
 `invalid_credentials`. This follows Laravel convention, but clients, proxies and
@@ -304,7 +304,7 @@ the choice in `docs/api/auth.md` and `docs/api/errors.md`.
 
 ### DES-02: Thread auto-assignment is racy (Low)
 
-- [ ] Open
+- [x] Fixed on 2026-12-18. A per-channel `pg_advisory_xact_lock` is taken before counting; a concurrency test covers it.
 
 **Evidence (code).** `least_loaded_agent` counts assignments and then assigns
 without a lock, so concurrent thread creation can pile onto the same agent.
@@ -317,7 +317,7 @@ without a lock, so concurrent thread creation can pile onto the same agent.
 
 ### DES-03: Jobs are at-least-once, with no per-run guard (Low)
 
-- [ ] Open
+- [x] Fixed on 2026-12-18. The queue refuses to start when `queue.retry_after` is not longer than the longest job timeout.
 
 **Evidence (code).** A reservation is reclaimed after `queue.retry_after`
 (300s in config). `RunWorkflowJob` has a 120s timeout, so the configured values
@@ -330,7 +330,7 @@ reclaimed or retried job re-runs the model call.
 
 ### DES-04: No transactional outbox for events and jobs (Low)
 
-- [ ] Open
+- [x] Fixed for domain events on 2026-12-18 (`outbox_events`, migration 0022, relay in the queue worker and `ignite outbox:relay`, at-least-once). Job dispatch is not covered; the queued-run gap in `docs/reference/limitations.md` remains.
 
 **Evidence (code).** `providers/database.py` commits the request session, then
 flushes deferred events, then commits again. Events (and the jobs listeners
@@ -343,7 +343,7 @@ urgent bug.
 
 ### DES-05: A failed request still commits its database writes (Medium)
 
-- [ ] Open
+- [x] Fixed on 2026-12-18. The session provider rolls back when the container reports an error, and drops the held events. Rate limit counters commit independently on their own pool.
 
 **Evidence (reproduced, found while fixing SEC-03).** A request that fails
 after writing still commits. With a simulated failure injected after the user
@@ -486,3 +486,4 @@ touch development data.
 | 2026-12-18 | SEC-04 fixed. |
 | 2026-12-18 | SEC-03 fixed. DES-05 added. |
 | 2026-12-18 | SEC-05 fixed. |
+| 2026-12-18 | SEC-02, SEC-07, SEC-08, SEC-09, DES-01 to DES-05 resolved. Every finding is closed. |

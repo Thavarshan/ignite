@@ -1,9 +1,13 @@
 """Integration tests for JWT authentication."""
 
+from collections.abc import Iterator
+
 import httpx
+import pytest
 
 from ignite.app.auth.jwt import JwtService
 from ignite.app.foundation.loader import load_config
+from ignite.app.http.controllers.auth import registration_open
 from ignite.app.support.repository import Config
 from tests.integration.helpers import (
     admin_headers,
@@ -380,3 +384,87 @@ async def test_failed_logins_count_toward_the_client_limit(
     assert statuses[0] == 422
     assert 429 in statuses
     assert attempts[statuses.index(429)].headers["Retry-After"] == "60"
+
+
+@pytest.fixture
+def closed_registration(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Turn anonymous sign-up off."""
+    monkeypatch.setenv("AUTH_REGISTRATION", "closed")
+    load_config.cache_clear()
+    yield
+    monkeypatch.undo()
+    load_config.cache_clear()
+
+
+async def test_closed_registration_refuses_anonymous_sign_up(
+    closed_registration: None,
+    client: httpx.AsyncClient,
+) -> None:
+    """Answer 403 registration_closed when sign-up is closed."""
+    response = await client.post(
+        "/v1/register",
+        json={
+            "name": "Ada",
+            "email": "ada@example.com",
+            "password": "password123",
+        },
+    )
+
+    assert response.status_code == 403
+    assert response.json()["code"] == "registration_closed"
+
+
+async def test_closed_registration_still_lets_an_admin_create_users(
+    closed_registration: None,
+    client: httpx.AsyncClient,
+) -> None:
+    """Let an authenticated administrator register users."""
+    headers = await admin_headers(client)
+
+    response = await client.post(
+        "/v1/register",
+        headers=headers,
+        json={
+            "name": "Grace",
+            "email": "grace@example.com",
+            "password": "password123",
+        },
+    )
+
+    assert response.status_code == 201
+
+
+@pytest.mark.parametrize(
+    ("setting", "env", "expected"),
+    [
+        ("", "local", True),
+        ("", "production", False),
+        ("", "staging", False),
+        ("open", "production", True),
+        ("closed", "local", False),
+        ("OPEN", "production", True),
+    ],
+)
+def test_registration_defaults_to_closed_outside_local(
+    setting: str,
+    env: str,
+    expected: bool,
+) -> None:
+    """Keep sign-up closed unless it was opened or the app is local."""
+    config = Config({"auth": {"registration": setting}, "app": {"env": env}})
+
+    assert registration_open(config) is expected
+
+
+def test_the_shipped_default_is_the_secure_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Resolve to closed when nothing is configured in production."""
+    monkeypatch.delenv("AUTH_REGISTRATION")
+    monkeypatch.setenv("APP_ENV", "production")
+    load_config.cache_clear()
+    try:
+        assert registration_open(load_config()) is False
+    finally:
+        monkeypatch.undo()
+        load_config.cache_clear()

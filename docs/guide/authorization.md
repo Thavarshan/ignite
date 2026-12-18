@@ -137,6 +137,19 @@ regular users manage their own account and their own forum content.
 Registration stays public (no `users:create` gate), and workflow runs
 and the model catalog are authenticated-only with no permission gate.
 
+### Why every user can list roles and permissions
+
+`GET /v1/roles` and `GET /v1/permissions` answer any signed-in user because the
+seeded `user` and `agent` roles hold `roles:read` and `permissions:read`. This
+is intended: the lists are read-only reference data, they hold no personal
+data, and clients use them to render a user's own permissions and role names.
+The endpoints are still permission-gated, not open: a role without the grant
+gets `403`. To hide the authorization model from regular users, delete those
+two grants from the `user` role (`DELETE /v1/roles/{role_id}/permissions/{permission_id}`)
+or remove them from `USER_PERMISSIONS` in `database/seeders/rbac.py` before
+seeding. Re-running `rbac:seed` adds missing grants, so remove the seeder entry
+too or the grant returns.
+
 ## WorkflowRunPolicy
 
 `WorkflowRunPolicy` allows `view` only when the run belongs to the

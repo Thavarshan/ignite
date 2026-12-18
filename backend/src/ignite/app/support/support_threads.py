@@ -77,6 +77,9 @@ async def least_loaded_agent(
 ) -> int | None:
     """Return the agent with the fewest support threads assigned.
 
+    Takes a lock held until the transaction ends, so concurrent requests count
+    each other's threads instead of choosing the same agent.
+
     Ties are broken by the lowest user identifier. Returns ``None``
     when no agent exists, leaving the new thread unassigned.
 
@@ -91,6 +94,7 @@ async def least_loaded_agent(
     agent_ids = await roles.user_ids_for_slug(Role.AGENT.value)
     if not agent_ids:
         return None
+    await threads.lock_assignments(channel_id)
     counts = await threads.assignment_counts(channel_id)
     return min(
         agent_ids,

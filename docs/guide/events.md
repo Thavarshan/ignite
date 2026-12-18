@@ -172,9 +172,31 @@ constructor stores the injected `EventDispatcher` there.
 ## Timing and transactions
 
 Services persist the record and dispatch the event. Within a request the
-dispatcher holds events until the request's database transaction has
-committed, then delivers them in order. Listeners therefore never observe
-a change that was rolled back, and a failing request sends no events.
+dispatcher writes each event to the `outbox_events` table in the request's own
+transaction (a transactional outbox), and delivers them in order once that
+transaction has committed. Listeners therefore never observe a change that
+was rolled back, and a failing request is rolled back with its events: it
+sends none.
+
+A request that fails is rolled back, whether it ends in a 4xx domain error or
+an unexpected exception. Only rate limit counters survive, because they commit
+on their own connection (`DB_RATE_LIMIT_POOL_SIZE`), so failed logins still
+count.
+
+Delivery marks the row `delivered_at`. If the process stops between the commit
+and the delivery, or a delivery fails, the row stays undelivered and the relay
+delivers it later: the queue worker runs a pass every
+`events.outbox.interval_seconds`, and `ignite outbox:relay` runs one on demand.
+The relay only takes rows older than `events.outbox.grace_seconds`, so it never
+races the request that stored them, and it locks rows with `SKIP LOCKED` so
+several workers can run it. Delivery is **at least once**: a listener can see
+the same event twice, for example if the process stops after the listeners ran
+but before the mark was committed. Make listeners safe to repeat. Delivered
+rows are deleted after `events.outbox.retention_seconds`.
+
+Events are stored as JSON: every field of an event must be JSON-compatible
+(timestamps are converted), and the event class is looked up by name when the
+relay rebuilds it.
 
 Listeners that write through the request session (for example, a listener
 that enqueues a job) are committed in a second pass after the delivery.
