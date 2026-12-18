@@ -121,3 +121,67 @@ test("an administrator invites a user, who sets a password and signs in", async 
 
   await invitee.close();
 });
+
+const MAX_PAGES = 200;
+
+/** Page through the users table until the row with this email is shown. */
+async function userRowFor(page: Page, email: string) {
+  const row = page.getByRole("row").filter({ hasText: email });
+  const firstRow = page.getByRole("row").nth(1);
+  const next = page.getByRole("link", { name: "Go to next page" });
+
+  await expect(page.getByRole("table")).toBeVisible();
+  for (let index = 0; index < MAX_PAGES; index += 1) {
+    if ((await row.count()) > 0) {
+      return row;
+    }
+    if (
+      (await next.count()) === 0 ||
+      (await next.getAttribute("aria-disabled")) === "true"
+    ) {
+      break;
+    }
+    const previous = await firstRow.innerText();
+    await next.click();
+    await expect(firstRow).not.toHaveText(previous);
+  }
+  throw new Error(`${email} was not found in the users table.`);
+}
+
+test("resending an invitation replaces the earlier link", async ({
+  browser,
+  page,
+}) => {
+  const suffix = uniqueSuffix();
+  const email = `resent-${suffix}@example.com`;
+
+  await signInAsAdministrator(page);
+  await page.goto("/admin/users");
+  await page.getByRole("button", { name: "New user" }).click();
+  const dialog = page.getByRole("dialog", { name: "New user" });
+  await dialog.getByLabel("Name", { exact: true }).fill(`E2E Resent ${suffix}`);
+  await dialog.getByLabel("Email", { exact: true }).fill(email);
+  await dialog.getByRole("button", { name: "Create user" }).click();
+  await expect(page.getByText("User created")).toBeVisible();
+
+  const firstLink = await invitationLinkFor(email);
+  const row = await userRowFor(page, email);
+  await row.getByRole("button", { name: "Resend invitation" }).click();
+  await expect(page.getByText(`Invitation sent to ${email}`)).toBeVisible();
+
+  const secondLink = await invitationLinkFor(email);
+  expect(secondLink).not.toBe(firstLink);
+
+  const invitee = await browser.newContext();
+  const replaced = await invitee.newPage();
+  await replaced.goto(`/${firstLink}`);
+  await replaced.getByRole("button", { name: "Set password" }).click();
+  await expect(
+    replaced.getByText("This password link is invalid or has expired."),
+  ).toBeVisible();
+
+  await replaced.goto(`/${secondLink}`);
+  await replaced.getByRole("button", { name: "Set password" }).click();
+  await expect(replaced).toHaveURL(/\/login$/);
+  await invitee.close();
+});
