@@ -6,7 +6,7 @@
 	license-check complexity dead-code duplication \
 	deps-check lock-check workflows-check build docker-check check ci \
 	fix clean hooks hooks-check key-generate migrate migration-check migrate-rollback \
-	migrate-current migrate-history migration rbac-seed seed queue-work \
+	migrate-current migrate-history migration rbac-seed seed seed-load seed-load-purge queue-work \
 	queue-status queue-clear throttle-clear docs-serve docs-build serve-api serve-web
 
 HOST ?= 127.0.0.1
@@ -239,6 +239,12 @@ migration: ## Create a migration (NAME="add a table").
 
 seed: ## Seed the database with records.
 	uv --directory backend run ignite db:seed
+
+seed-load: ## Seed ~10,000 threads and replies for local load and pagination tests (ARGS for options).
+	uv --directory backend run python scripts/seed_load.py $(ARGS)
+
+seed-load-purge: ## Remove the data created by seed-load.
+	uv --directory backend run python scripts/seed_load.py --purge
 
 rbac-seed: ## Seed default RBAC roles, permissions and admin account.
 	uv --directory backend run ignite rbac:seed

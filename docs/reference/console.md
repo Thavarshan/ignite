@@ -143,6 +143,22 @@ make queue-status
 make queue-clear
 ```
 
+## Load-test data
+
+```bash
+make seed-load                       # 500 users, 25 channels, 10,000 threads, 30,000 replies
+make seed-load ARGS="--threads 50000 --replies 200000"
+make seed-load-purge                 # remove it again
+```
+
+`backend/scripts/seed_load.py` bulk-inserts data with timestamps spread over
+the last 90 days, for trying pagination and heavy lists locally. It refuses to
+run unless `APP_ENV=local`, needs `make rbac-seed` first so users get the
+`user` role, and takes a few seconds. Users are `loadtest-*@example.com` with
+the password `password123`, which is also how the purge finds them (their
+channels, threads and replies are removed with them). It is a script, not an
+`ignite` command, so it is not part of the packaged application.
+
 ## Event relay
 
 ```bash
