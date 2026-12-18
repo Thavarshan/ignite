@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { CommandMenu } from "@/components/layout/command-menu";
 import { UserAvatar } from "@/components/common/user-avatar";
+import { Kbd } from "@/components/ui/kbd";
 import { Separator } from "@/components/ui/separator";
 import {
   Tooltip,
@@ -326,7 +327,12 @@ export function AppShell({
         <footer className="border-t bg-muted/30">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-6 py-6 text-xs text-muted-foreground">
             <span>Ignite workspace</span>
-            <span>Need help? Ask in a channel.</span>
+            <span className="flex items-center gap-3">
+              <span>Need help? Ask in a channel.</span>
+              <span className="hidden items-center gap-1 sm:flex">
+                <Kbd>?</Kbd> shortcuts
+              </span>
+            </span>
           </div>
         </footer>
       </div>

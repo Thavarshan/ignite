@@ -138,6 +138,39 @@ describe("admin permissions page", () => {
     });
   });
 
+  it("shows how many permissions and resources the page covers", async () => {
+    const { handler } = permissionsHandler({ "0": [threadsRead, usersDelete] });
+    server.use(...signInAsAdmin(), handler);
+    renderPage(<AdminPermissionsPage />);
+
+    await screen.findByText("threads:read");
+    expect(
+      screen.getByText("Permissions on this page").previousSibling,
+    ).toHaveTextContent("2");
+    expect(
+      screen.getByText("Resources covered").previousSibling,
+    ).toHaveTextContent("2");
+    expect(screen.getByText("threads, users")).toBeInTheDocument();
+  });
+
+  it("filters the page by name or description", async () => {
+    const { handler } = permissionsHandler({ "0": [threadsRead, usersDelete] });
+    server.use(...signInAsAdmin(), handler);
+    renderPage(<AdminPermissionsPage />);
+    await screen.findByText("threads:read");
+    const search = screen.getByRole("textbox", { name: "Search permissions" });
+
+    await userEvent.type(search, "read threads");
+    expect(screen.queryByText("users:delete")).not.toBeInTheDocument();
+    expect(screen.getByText("threads:read")).toBeInTheDocument();
+
+    await userEvent.clear(search);
+    await userEvent.type(search, "zzz");
+    expect(
+      screen.getByText("No permissions on this page match your search."),
+    ).toBeInTheDocument();
+  });
+
   it("pages through permissions twenty at a time", async () => {
     const { handler, offsets } = permissionsHandler({
       "0": pageOfPermissions(20),

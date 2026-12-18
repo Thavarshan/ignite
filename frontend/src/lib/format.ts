@@ -39,6 +39,26 @@ export function formatRelative(value: string, now: Date = new Date()): string {
   return formatter.format(0, "second");
 }
 
+/**
+ * True when a record was changed noticeably after it was created. Changes
+ * within a minute of creation are treated as part of creating it.
+ */
+export function isEdited(createdAt: string, updatedAt: string): boolean {
+  const created = Date.parse(createdAt);
+  const updated = Date.parse(updatedAt);
+  return (
+    !Number.isNaN(created) &&
+    !Number.isNaN(updated) &&
+    updated - created > 60000
+  );
+}
+
+/** Estimated minutes to read text at 200 words a minute, at least one. */
+export function readingMinutes(text: string): number {
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.round(words / 200));
+}
+
 /** Time-of-day greeting for the signed-in user's name. */
 export function greeting(now: Date = new Date()): string {
   const hour = now.getHours();

@@ -79,6 +79,7 @@ export function PasswordCard() {
             type="password"
             autoComplete="new-password"
             hint="Use at least 8 characters."
+            meter
             value={newPassword}
             onChange={(event) => {
               setNewPassword(event.target.value);

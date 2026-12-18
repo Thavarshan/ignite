@@ -47,3 +47,39 @@ export function generatePassword(
   }
   return shuffled.join("");
 }
+
+export interface PasswordStrength {
+  score: 0 | 1 | 2 | 3 | 4;
+  label: string;
+}
+
+const STRENGTH_LABELS = [
+  "Too short",
+  "Weak",
+  "Fair",
+  "Good",
+  "Strong",
+] as const;
+
+/**
+ * Rough strength of a password for the meter beside a field. It looks only at
+ * length and the mix of character types, so it guides the user and is not a
+ * security check: the server enforces the real rules.
+ */
+export function passwordStrength(password: string): PasswordStrength {
+  if (password.length === 0) {
+    return { score: 0, label: "" };
+  }
+  if (password.length < 8) {
+    return { score: 0, label: STRENGTH_LABELS[0] };
+  }
+  const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((pattern) =>
+    pattern.test(password),
+  ).length;
+  let score = kinds - 1 + (password.length >= 12 ? 1 : 0);
+  if (password.length >= 16) {
+    score += 1;
+  }
+  const clamped = Math.min(Math.max(score, 1), 4) as 1 | 2 | 3 | 4;
+  return { score: clamped, label: STRENGTH_LABELS.at(clamped) ?? "Weak" };
+}

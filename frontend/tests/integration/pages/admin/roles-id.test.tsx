@@ -143,8 +143,9 @@ describe("admin role permissions page", () => {
     server.use(...signInWith(EDITOR_PERMISSIONS), ...roleHandlers());
     renderPage(<AdminRolePage />);
 
-    expect(await screen.findByText("2 permissions")).toBeInTheDocument();
-    expect(screen.getByText("1 permission")).toBeInTheDocument();
+    expect(await screen.findByText("1 of 2 granted")).toBeInTheDocument();
+    expect(screen.getByText("0 of 1 granted")).toBeInTheDocument();
+    expect(screen.getByText("1 of 3 permissions granted")).toBeInTheDocument();
     expect(
       screen.getByRole("checkbox", { name: "threads:read" }),
     ).toBeChecked();
@@ -155,6 +156,33 @@ describe("admin role permissions page", () => {
       screen.getByRole("checkbox", { name: "users:read" }),
     ).not.toBeChecked();
     expect(screen.getByText("Start threads.")).toBeInTheDocument();
+  });
+
+  it("flags unsaved changes and discards them", async () => {
+    server.use(...signInWith(EDITOR_PERMISSIONS), ...roleHandlers());
+    renderPage(<AdminRolePage />);
+    await screen.findByText("1 of 3 permissions granted");
+    expect(screen.queryByText("Unsaved changes")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("checkbox", { name: "users:read" }));
+    expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
+    expect(screen.getByText("2 of 3 permissions granted")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Discard" }));
+    expect(screen.queryByText("Unsaved changes")).not.toBeInTheDocument();
+    expect(screen.getByText("1 of 3 permissions granted")).toBeInTheDocument();
+  });
+
+  it("selects every permission of a resource at once", async () => {
+    server.use(...signInWith(EDITOR_PERMISSIONS), ...roleHandlers());
+    renderPage(<AdminRolePage />);
+    await screen.findByText("1 of 3 permissions granted");
+
+    await userEvent.click(
+      screen.getAllByRole("button", { name: "Select all" })[0],
+    );
+
+    expect(screen.getByText("2 of 3 permissions granted")).toBeInTheDocument();
   });
 
   it("keeps save disabled until a permission is changed", async () => {

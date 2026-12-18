@@ -1,5 +1,7 @@
 import { Copy, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
+import { PasswordStrengthMeter } from "@/components/auth/password-strength";
+import { Hint } from "@/components/common/hint";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -57,29 +59,34 @@ export function PasswordGenerator({
             onChange(event.target.value);
           }}
         />
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          aria-label="Generate password"
-          disabled={disabled}
-          onClick={() => {
-            onChange(generatePassword());
-          }}
-        >
-          <RefreshCw />
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          aria-label="Copy password"
-          disabled={disabled === true || !value}
-          onClick={copy}
-        >
-          <Copy />
-        </Button>
+        <Hint label="Generate a new password">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label="Generate password"
+            disabled={disabled}
+            onClick={() => {
+              onChange(generatePassword());
+            }}
+          >
+            <RefreshCw />
+          </Button>
+        </Hint>
+        <Hint label="Copy to the clipboard">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label="Copy password"
+            disabled={disabled === true || !value}
+            onClick={copy}
+          >
+            <Copy />
+          </Button>
+        </Hint>
       </div>
+      <PasswordStrengthMeter password={value} />
       {error ? (
         <p id={errorId} className="text-xs text-destructive">
           {error}

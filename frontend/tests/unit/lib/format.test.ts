@@ -5,6 +5,8 @@ import {
   formatRelative,
   greeting,
   initialsOf,
+  isEdited,
+  readingMinutes,
 } from "@/lib/format";
 
 const NOW = new Date("2026-01-10T12:00:00.000Z");
@@ -137,5 +139,33 @@ describe("initialsOf", () => {
 
   it("returns an empty string for a blank name", () => {
     expect(initialsOf("   ")).toBe("");
+  });
+});
+
+describe("isEdited", () => {
+  it("ignores changes made within a minute of creation", () => {
+    expect(isEdited("2026-01-01T00:00:00Z", "2026-01-01T00:00:30Z")).toBe(
+      false,
+    );
+  });
+
+  it("flags later changes", () => {
+    expect(isEdited("2026-01-01T00:00:00Z", "2026-01-01T00:05:00Z")).toBe(true);
+  });
+
+  it("is false for invalid dates", () => {
+    expect(isEdited("nope", "2026-01-01T00:05:00Z")).toBe(false);
+  });
+});
+
+describe("readingMinutes", () => {
+  it("is at least one minute", () => {
+    expect(readingMinutes("")).toBe(1);
+    expect(readingMinutes("a few words")).toBe(1);
+  });
+
+  it("rounds words at 200 a minute", () => {
+    expect(readingMinutes("word ".repeat(450))).toBe(2);
+    expect(readingMinutes("word ".repeat(1000))).toBe(5);
   });
 });

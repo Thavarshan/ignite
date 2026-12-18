@@ -45,6 +45,31 @@ describe("user profile page", () => {
     mocks.router.replace.mockClear();
   });
 
+  it("labels your own profile and lets you copy the username", async () => {
+    server.use(
+      ...signIn({ user: makeUser({ username: "grace" }) }),
+      http.get(apiUrl("/v1/users/grace"), () => HttpResponse.json(profile)),
+    );
+    renderPage(<UserProfilePage />);
+
+    await screen.findByRole("heading", { name: "Grace Hopper" });
+    expect(await screen.findByText("You")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Copy username" }),
+    ).toBeInTheDocument();
+  });
+
+  it("does not label someone else's profile as yours", async () => {
+    server.use(
+      ...signIn({ user: makeUser({ username: "someone-else" }) }),
+      http.get(apiUrl("/v1/users/grace"), () => HttpResponse.json(profile)),
+    );
+    renderPage(<UserProfilePage />);
+
+    await screen.findByRole("heading", { name: "Grace Hopper" });
+    expect(screen.queryByText("You")).not.toBeInTheDocument();
+  });
+
   it("sends visitors to sign in and returns them to the profile", async () => {
     renderPage(<UserProfilePage />);
 
@@ -67,7 +92,7 @@ describe("user profile page", () => {
       await screen.findByRole("heading", { name: "Grace Hopper" }),
     ).toBeVisible();
     expect(screen.getAllByText("@grace")).toHaveLength(2);
-    expect(screen.getByText(/^Joined /)).toBeInTheDocument();
+    expect(screen.getByText(/^Joined/)).toBeInTheDocument();
     expect(screen.getByText("GH")).toBeInTheDocument();
     expect(screen.queryByText("grace@example.com")).not.toBeInTheDocument();
     expect(

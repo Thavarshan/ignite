@@ -16,10 +16,14 @@ export interface RolePermissionsState {
   groups: PermissionGroup[];
   selected: Set<number>;
   saveDisabled: boolean;
+  dirty: boolean;
+  total: number;
   loading: boolean;
   error: unknown;
   reloadAll: () => void;
   toggle: (permissionId: number, checked: boolean) => void;
+  toggleMany: (permissionIds: number[], checked: boolean) => void;
+  discard: () => void;
   save: () => Promise<void>;
 }
 
@@ -31,6 +35,14 @@ interface RolePermissionsOptions {
 
 function isRoleId(value: number): boolean {
   return Number.isInteger(value) && value > 0;
+}
+
+function isEnabled(
+  token: string | null,
+  roleId: number,
+  allowed: boolean,
+): boolean {
+  return Boolean(token) && isRoleId(roleId) && allowed;
 }
 
 function groupByResource(permissions: Permission[]): PermissionGroup[] {
@@ -45,6 +57,22 @@ function groupByResource(permissions: Permission[]): PermissionGroup[] {
   );
 }
 
+function withChange(
+  base: Set<number>,
+  permissionIds: number[],
+  checked: boolean,
+): Set<number> {
+  const next = new Set(base);
+  for (const id of permissionIds) {
+    if (checked) {
+      next.add(id);
+    } else {
+      next.delete(id);
+    }
+  }
+  return next;
+}
+
 /**
  * Loads a role, the full permission catalog, and the permissions the role
  * grants. Changes to the grant set are kept as a draft until save writes them
@@ -55,7 +83,7 @@ export function useRolePermissions({
   roleId,
   allowed,
 }: RolePermissionsOptions): RolePermissionsState {
-  const enabled = Boolean(token && isRoleId(roleId) && allowed);
+  const enabled = isEnabled(token, roleId, allowed);
   const keyFor = (name: string) =>
     enabled ? `${name}:${token}:${roleId}` : null;
 
@@ -78,16 +106,18 @@ export function useRolePermissions({
   const [saving, setSaving] = useState(false);
   const selected = draft ?? grantedIds;
 
+  function toggleMany(permissionIds: number[], checked: boolean) {
+    setDraft((current) =>
+      withChange(current ?? grantedIds, permissionIds, checked),
+    );
+  }
+
   function toggle(permissionId: number, checked: boolean) {
-    setDraft((current) => {
-      const next = new Set(current ?? grantedIds);
-      if (checked) {
-        next.add(permissionId);
-      } else {
-        next.delete(permissionId);
-      }
-      return next;
-    });
+    toggleMany([permissionId], checked);
+  }
+
+  function discard() {
+    setDraft(null);
   }
 
   async function save() {
@@ -115,10 +145,14 @@ export function useRolePermissions({
     groups: groupByResource(catalog.data?.data ?? []),
     selected,
     saveDisabled: draft === null || saving,
+    dirty: draft !== null,
+    total: catalog.data?.data.length ?? 0,
     loading: [role, catalog, granted].some((resource) => resource.loading),
-    error: role.error ?? catalog.error ?? granted.error,
+    error: [role, catalog, granted].find((resource) => resource.error)?.error,
     reloadAll,
     toggle,
+    toggleMany,
+    discard,
     save,
   };
 }

@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/input-group";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { Thread } from "@/lib/api";
-import { formatRelative } from "@/lib/format";
+import { RelativeTime } from "@/components/common/relative-time";
 
 type SortOrder = "latest" | "oldest" | "title";
 
@@ -206,12 +206,10 @@ function ThreadRow({ thread }: { thread: Thread }) {
           <span className="ml-1 text-xs">@{thread.author.username}</span>
         </p>
       </div>
-      <time
-        className="shrink-0 text-xs text-muted-foreground"
-        dateTime={thread.updated_at}
-      >
-        {formatRelative(thread.updated_at)}
-      </time>
+      <RelativeTime
+        value={thread.updated_at}
+        className="relative z-10 shrink-0 text-xs text-muted-foreground"
+      />
     </li>
   );
 }

@@ -27,6 +27,46 @@ const queued = makeRun({
 });
 
 describe("RunHistoryCard", () => {
+  it("narrows the list with the tabs and shows each count", async () => {
+    render(
+      <RunHistoryCard
+        runs={[completed, failed, running, queued]}
+        selectedRunId={null}
+        onSelect={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("tab", { name: "All (4)" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("tab", { name: "In progress (2)" }),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("tab", { name: "Failed (1)" }));
+    expect(screen.getByText("Broken prompt")).toBeInTheDocument();
+    expect(screen.queryByText("Summarize Ignite")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("tab", { name: "In progress (2)" }));
+    expect(screen.getByText("Still going")).toBeInTheDocument();
+    expect(screen.getByText("Waiting in line")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("tab", { name: "Completed (1)" }));
+    expect(screen.getByText("Summarize Ignite")).toBeInTheDocument();
+  });
+
+  it("says when a tab has no runs", async () => {
+    render(
+      <RunHistoryCard
+        runs={[completed]}
+        selectedRunId={null}
+        onSelect={vi.fn()}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("tab", { name: "Failed (0)" }));
+
+    expect(screen.getByText("No runs in this view.")).toBeInTheDocument();
+  });
+
   it("explains that runs will appear when there are none yet", () => {
     render(
       <RunHistoryCard runs={[]} selectedRunId={null} onSelect={vi.fn()} />,

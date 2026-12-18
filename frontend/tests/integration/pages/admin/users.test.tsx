@@ -125,6 +125,73 @@ describe("admin users page", () => {
     });
   });
 
+  it("counts the users and pending invitations on the page", async () => {
+    const { handler } = usersHandler({
+      "0": [
+        ada,
+        makeUser({
+          id: 2,
+          name: "Pat Pending",
+          username: "pat",
+          invitation_pending: true,
+        }),
+        makeUser({
+          id: 3,
+          name: "Pete Pending",
+          username: "pete",
+          invitation_pending: true,
+        }),
+      ],
+    });
+    server.use(...signInAsAdmin(ada), handler);
+    renderPage(<AdminUsersPage />);
+
+    await screen.findByRole("link", { name: "Pat Pending" });
+    expect(
+      screen.getByText("Users on this page").previousSibling,
+    ).toHaveTextContent("3");
+    expect(
+      screen.getByText("Invitations pending on this page").previousSibling,
+    ).toHaveTextContent("2");
+  });
+
+  it("filters the page by name, username or email and says when nothing matches", async () => {
+    const { handler } = usersHandler({
+      "0": [
+        ada,
+        makeUser({
+          id: 2,
+          name: "Grace Hopper",
+          username: "grace",
+          email: "grace@navy.mil",
+        }),
+      ],
+    });
+    server.use(...signInAsAdmin(ada), handler);
+    renderPage(<AdminUsersPage />);
+    await screen.findByRole("link", { name: "Grace Hopper" });
+    const search = screen.getByRole("textbox", { name: "Search users" });
+
+    await userEvent.type(search, "navy");
+    expect(
+      screen.queryByRole("link", { name: "Ada Lovelace" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Grace Hopper" }),
+    ).toBeInTheDocument();
+
+    await userEvent.clear(search);
+    await userEvent.type(search, "zzz");
+    expect(
+      screen.getByText("No users on this page match your search."),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(
+      screen.getByRole("link", { name: "Ada Lovelace" }),
+    ).toBeInTheDocument();
+  });
+
   it("pages through users twenty at a time", async () => {
     const firstPage = pageOfUsers(20);
     const secondPage = pageOfUsers(3, 21);

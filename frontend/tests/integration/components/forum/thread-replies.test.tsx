@@ -60,6 +60,23 @@ function items() {
 }
 
 describe("ThreadReplies", () => {
+  it("marks a reply that was edited after it was posted", () => {
+    renderReplies({
+      replies: [
+        makeReply({
+          id: 20,
+          author: ada,
+          created_at: "2026-01-01T00:00:00Z",
+          updated_at: "2026-01-03T00:00:00Z",
+        }),
+        makeReply({ id: 21, author: grace }),
+      ],
+    });
+
+    expect(within(items()[0]).getByText("(edited)")).toBeInTheDocument();
+    expect(within(items()[1]).queryByText("(edited)")).not.toBeInTheDocument();
+  });
+
   it("marks replies written by the thread's author", () => {
     renderReplies();
 

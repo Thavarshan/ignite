@@ -1,10 +1,12 @@
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import type { Permission } from "@/lib/api";
@@ -15,6 +17,7 @@ interface PermissionGroupCardProps {
   selected: Set<number>;
   canUpdate: boolean;
   onToggle: (permissionId: number, checked: boolean) => void;
+  onToggleAll: (permissionIds: number[], checked: boolean) => void;
 }
 
 /**
@@ -28,15 +31,36 @@ export function PermissionGroupCard({
   selected,
   canUpdate,
   onToggle,
+  onToggleAll,
 }: PermissionGroupCardProps) {
+  const granted = permissions.filter((permission) =>
+    selected.has(permission.id),
+  ).length;
+  const everything = granted === permissions.length;
   return (
     <Card>
       <CardHeader>
         <CardTitle className="text-base capitalize">{resource}</CardTitle>
         <CardDescription>
-          {permissions.length} permission
-          {permissions.length === 1 ? "" : "s"}
+          {granted} of {permissions.length} granted
         </CardDescription>
+        {canUpdate ? (
+          <CardAction>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={() => {
+                onToggleAll(
+                  permissions.map((permission) => permission.id),
+                  !everything,
+                );
+              }}
+            >
+              {everything ? "Clear all" : "Select all"}
+            </Button>
+          </CardAction>
+        ) : null}
       </CardHeader>
       <CardContent className="space-y-3">
         {permissions.map((permission) => (

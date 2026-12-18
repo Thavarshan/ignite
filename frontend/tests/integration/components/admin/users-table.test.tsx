@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 import { UsersTable } from "@/components/admin/users-table";
-import { formatDateTime } from "@/lib/format";
 import { apiUrl, getJson } from "../../../support/api";
 import { makeRole, makeUser } from "../../../support/fixtures";
 import { server } from "../../../support/server";
@@ -43,6 +42,24 @@ function renderTable(props: Partial<Parameters<typeof UsersTable>[0]> = {}) {
 }
 
 describe("UsersTable", () => {
+  it("flags users who have not accepted their invitation", () => {
+    renderTable({
+      users: [makeUser({ name: "Pending Pat", invitation_pending: true })],
+    });
+
+    expect(screen.getByText("Invitation pending")).toBeInTheDocument();
+  });
+
+  it("explains an action in a tooltip on hover", async () => {
+    renderTable({ canUpdate: true });
+
+    await userEvent.hover(screen.getAllByRole("button", { name: "Roles" })[0]);
+
+    expect(
+      (await screen.findAllByText("Choose which roles this user holds")).length,
+    ).toBeGreaterThan(0);
+  });
+
   it("lists each user with a profile link, email, and join date", () => {
     renderTable();
 
@@ -52,9 +69,10 @@ describe("UsersTable", () => {
     ).toHaveAttribute("href", "/users/ada-lovelace");
     expect(within(row).getByText("@ada-lovelace")).toBeInTheDocument();
     expect(within(row).getAllByText("ada@example.com")).toHaveLength(2);
-    expect(
-      within(row).getByText(formatDateTime(ada.created_at)),
-    ).toBeInTheDocument();
+    expect(row.querySelector("time")).toHaveAttribute(
+      "datetime",
+      ada.created_at,
+    );
   });
 
   it("hides every action when the user cannot update or delete", () => {

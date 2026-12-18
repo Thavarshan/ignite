@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { PageLoader } from "@/components/auth/page-loader";
 import { ChannelActions } from "@/components/forum/channel-actions";
+import { ChannelMeta } from "@/components/forum/channel-meta";
 import { ChannelNotFound } from "@/components/forum/channel-not-found";
 import { ChannelThreadList } from "@/components/forum/channel-thread-list";
 import { PAGE_SIZE } from "@/components/common/page-size";
@@ -121,6 +122,7 @@ function ChannelContent({ token, slug }: { token: string; slug: string }) {
           />
         }
       >
+        <ChannelMeta channel={current} threads={threads.data?.data} />
         <ChannelThreadList
           error={channel.error ?? threads.error}
           loading={threads.loading}

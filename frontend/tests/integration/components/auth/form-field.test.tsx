@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -96,5 +96,80 @@ describe("FormField", () => {
     expect(
       screen.queryByText("Code must be 3 characters."),
     ).not.toBeInTheDocument();
+  });
+
+  describe("password fields", () => {
+    it("shows and hides the characters with the toggle", async () => {
+      render(<FormField id="pw" label="Password" type="password" />);
+      const input = screen.getByLabelText("Password");
+      expect(input).toHaveAttribute("type", "password");
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Show characters" }),
+      );
+      expect(input).toHaveAttribute("type", "text");
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Hide characters" }),
+      );
+      expect(input).toHaveAttribute("type", "password");
+    });
+
+    it("warns while Caps Lock is on and clears the warning on blur", async () => {
+      render(<FormField id="pw" label="Password" type="password" />);
+      const input = screen.getByLabelText("Password");
+      await userEvent.click(input);
+
+      fireEvent.keyUp(input, { key: "a", modifierCapsLock: true });
+      expect(screen.getByText("Caps Lock is on.")).toBeInTheDocument();
+
+      fireEvent.blur(input);
+      expect(screen.queryByText("Caps Lock is on.")).not.toBeInTheDocument();
+    });
+
+    it("shows a strength meter only when asked and once something is typed", () => {
+      const { rerender } = render(
+        <FormField
+          id="pw"
+          label="Password"
+          type="password"
+          value=""
+          readOnly
+          meter
+        />,
+      );
+      expect(screen.queryByTestId("password-strength")).not.toBeInTheDocument();
+
+      rerender(
+        <FormField
+          id="pw"
+          label="Password"
+          type="password"
+          value="Str0ng!Passw0rd#"
+          readOnly
+          meter
+        />,
+      );
+      expect(screen.getByText("Strong")).toBeInTheDocument();
+
+      rerender(
+        <FormField
+          id="pw"
+          label="Password"
+          type="password"
+          value="Str0ng!Passw0rd#"
+          readOnly
+        />,
+      );
+      expect(screen.queryByTestId("password-strength")).not.toBeInTheDocument();
+    });
+
+    it("has no toggle on other inputs", () => {
+      render(<FormField id="name" label="Name" />);
+
+      expect(
+        screen.queryByRole("button", { name: /characters/ }),
+      ).not.toBeInTheDocument();
+    });
   });
 });

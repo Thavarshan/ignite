@@ -1,5 +1,6 @@
 import { Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
+import { Hint } from "@/components/common/hint";
 import { Button } from "@/components/ui/button";
 
 interface DeleteButtonProps {
@@ -23,10 +24,12 @@ export function DeleteButton({
       description={description}
       onConfirm={onConfirm}
       trigger={
-        <Button variant="ghost" size="sm" className="text-destructive">
-          <Trash2 />
-          Delete
-        </Button>
+        <Hint label="This asks for confirmation first">
+          <Button variant="ghost" size="sm" className="text-destructive">
+            <Trash2 />
+            Delete
+          </Button>
+        </Hint>
       }
     />
   );

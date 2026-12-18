@@ -1,5 +1,10 @@
 import Link from "next/link";
 import { Mail, Pencil, ShieldCheck } from "lucide-react";
+import { CopyButton } from "@/components/common/copy-button";
+import { Hint } from "@/components/common/hint";
+import { RelativeTime } from "@/components/common/relative-time";
+import { UserAvatar } from "@/components/common/user-avatar";
+import { Badge } from "@/components/ui/badge";
 import { UserDialog } from "@/components/admin/user-dialog";
 import { UserRolesDialog } from "@/components/admin/user-roles-dialog";
 import { DeleteButton } from "@/components/common/delete-button";
@@ -13,7 +18,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { User } from "@/lib/api";
-import { formatDateTime } from "@/lib/format";
 
 interface UsersTableProps {
   users: User[];
@@ -57,24 +61,41 @@ export function UsersTable({
           {users.map((user) => (
             <TableRow key={user.id}>
               <TableCell>
-                <Link
-                  href={`/users/${user.username}`}
-                  className="font-medium hover:underline"
-                >
-                  {user.name}
-                </Link>
-                <p className="text-xs text-muted-foreground">
-                  @{user.username}
-                </p>
-                <p className="text-xs text-muted-foreground md:hidden">
-                  {user.email}
-                </p>
+                <div className="flex items-center gap-3">
+                  <UserAvatar name={user.name} className="size-9" />
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        href={`/users/${user.username}`}
+                        className="font-medium hover:underline"
+                      >
+                        {user.name}
+                      </Link>
+                      {user.invitation_pending ? (
+                        <Hint label="They have not chosen a password yet">
+                          <Badge variant="outline" tabIndex={0}>
+                            Invitation pending
+                          </Badge>
+                        </Hint>
+                      ) : null}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      @{user.username}
+                    </p>
+                    <p className="text-xs text-muted-foreground md:hidden">
+                      {user.email}
+                    </p>
+                  </div>
+                </div>
               </TableCell>
               <TableCell className="hidden text-muted-foreground md:table-cell">
-                {user.email}
+                <span className="flex items-center gap-1">
+                  {user.email}
+                  <CopyButton value={user.email} label="Copy email" />
+                </span>
               </TableCell>
               <TableCell className="hidden text-muted-foreground sm:table-cell">
-                {formatDateTime(user.created_at)}
+                <RelativeTime value={user.created_at} />
               </TableCell>
               <TableCell className="text-right">
                 <div className="flex justify-end gap-1">
@@ -84,10 +105,12 @@ export function UsersTable({
                       user={user}
                       onSaved={onSaved}
                       trigger={
-                        <Button variant="ghost" size="sm">
-                          <Pencil />
-                          Edit
-                        </Button>
+                        <Hint label="Change name or email">
+                          <Button variant="ghost" size="sm">
+                            <Pencil />
+                            Edit
+                          </Button>
+                        </Hint>
                       }
                     />
                   ) : null}
@@ -97,22 +120,26 @@ export function UsersTable({
                       user={user}
                       onSaved={onSaved}
                       trigger={
-                        <Button variant="outline" size="sm">
-                          <ShieldCheck />
-                          Roles
-                        </Button>
+                        <Hint label="Choose which roles this user holds">
+                          <Button variant="outline" size="sm">
+                            <ShieldCheck />
+                            Roles
+                          </Button>
+                        </Hint>
                       }
                     />
                   ) : null}
                   {canInvite && user.invitation_pending ? (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => void onResendInvitation(user)}
-                    >
-                      <Mail />
-                      Resend invitation
-                    </Button>
+                    <Hint label={`Email a new link to ${user.email}`}>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void onResendInvitation(user)}
+                      >
+                        <Mail />
+                        Resend invitation
+                      </Button>
+                    </Hint>
                   ) : null}
                   {canDelete ? (
                     <DeleteButton

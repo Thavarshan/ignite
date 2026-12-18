@@ -6,6 +6,16 @@ All notable changes to this project will be documented here.
 
 ### Changed
 
+- Frontend UX pass across admin, account, workflow, profile and auth pages:
+  tooltips on icon buttons, relative times with the exact date on hover, copy
+  buttons (links, IDs, emails), at-a-glance stat cards, client-side search of
+  the admin users and permissions pages, a password strength meter with show/hide
+  and a Caps Lock warning, a split-layout auth shell, an account summary, a role
+  summary with progress, "Select all" per resource and Discard for unsaved
+  changes, workflow example prompts, character counter, Ctrl/Cmd+Enter to run,
+  a run progress stepper and status tabs in the history, channel metadata, and a
+  keyboard shortcuts dialog opened with `?`. Added the shadcn `tabs` and
+  `progress` components.
 - Frontend redesign of the forum surfaces, using shadcn/ui components only:
   an indigo accent on a neutral palette (light and dark), a refined header with
   a Ctrl/Cmd+K jump menu for pages and channels, richer channel cards, a thread

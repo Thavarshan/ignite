@@ -1,5 +1,6 @@
 import Head from "next/head";
 import { useRouter } from "next/router";
+import { GrantSummary } from "@/components/admin/grant-summary";
 import { PermissionGroupCard } from "@/components/admin/permission-group-card";
 import { PageLoader } from "@/components/auth/page-loader";
 import { ListSkeleton } from "@/components/common/list-skeleton";
@@ -69,6 +70,12 @@ export default function AdminRolePage() {
             />
           }
         >
+          <GrantSummary
+            granted={editor.selected.size}
+            total={editor.total}
+            dirty={editor.dirty}
+            onDiscard={editor.discard}
+          />
           <div className="grid gap-4 md:grid-cols-2">
             {editor.groups.map(([resource, permissions]) => (
               <PermissionGroupCard
@@ -78,6 +85,7 @@ export default function AdminRolePage() {
                 selected={editor.selected}
                 canUpdate={can("roles:update")}
                 onToggle={editor.toggle}
+                onToggleAll={editor.toggleMany}
               />
             ))}
           </div>

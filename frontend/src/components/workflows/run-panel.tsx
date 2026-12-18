@@ -1,4 +1,6 @@
-import { Loader2, RotateCw } from "lucide-react";
+import { RotateCw } from "lucide-react";
+import { CopyButton } from "@/components/common/copy-button";
+import { RunSteps } from "@/components/workflows/run-steps";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -52,18 +54,29 @@ function RunDetails({
 }) {
   return (
     <>
-      <p className="font-mono text-xs text-muted-foreground break-all">
-        {run.run_id}
-      </p>
-      {!isTerminal(run.status) ? (
-        <p className="flex items-center gap-2 text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" />
-          Waiting for the model...
+      <RunSteps status={run.status} />
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-mono text-xs text-muted-foreground break-all">
+          {run.run_id}
         </p>
+        <CopyButton value={run.run_id} label="Copy run ID" />
+      </div>
+      {run.model ? (
+        <p className="text-xs text-muted-foreground">
+          Model <Badge variant="outline">{run.model}</Badge>
+        </p>
+      ) : null}
+      {!isTerminal(run.status) ? (
+        <p className="text-muted-foreground">Waiting for the model...</p>
       ) : null}
       {run.response ? (
         <div className="space-y-1">
-          <p className="text-xs font-medium text-muted-foreground">Response</p>
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-medium text-muted-foreground">
+              Response
+            </p>
+            <CopyButton value={run.response} label="Copy response" />
+          </div>
           <p className="whitespace-pre-wrap leading-6">{run.response}</p>
         </div>
       ) : null}

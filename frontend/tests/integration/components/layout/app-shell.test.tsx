@@ -243,7 +243,11 @@ describe("AppShell", () => {
   it("shows a placeholder when no one is signed in", async () => {
     renderShell();
 
-    expect(screen.getByText("?")).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("button", { name: "Account menu" })).getByText(
+        "?",
+      ),
+    ).toBeInTheDocument();
     await openAccountMenu();
 
     const menu = await screen.findByRole("menu");
@@ -377,5 +381,42 @@ describe("AppShell", () => {
     await userEvent.click(within(dialog).getByText("AI workflows"));
 
     expect(mocks.router.push).toHaveBeenCalledWith("/workflows");
+  });
+
+  it("shows the keyboard shortcuts with ? and from the jump menu", async () => {
+    server.use(...signIn(), getJson("/v1/channels", collection([])));
+    renderShell();
+    await screen.findByText("AL");
+
+    await userEvent.keyboard("?");
+    expect(
+      await screen.findByRole("heading", { name: "Keyboard shortcuts" }),
+    ).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    await userEvent.keyboard("{Control>}k{/Control}");
+    await userEvent.click(await screen.findByText("Keyboard shortcuts"));
+    expect(
+      await screen.findByRole("heading", { name: "Keyboard shortcuts" }),
+    ).toBeInTheDocument();
+  });
+
+  it("does not open the shortcuts while typing in a field", async () => {
+    server.use(...signIn(), getJson("/v1/channels", collection([])));
+    render(
+      <AuthProvider>
+        <AppShell title="Channels">
+          <input aria-label="Plain field" />
+        </AppShell>
+      </AuthProvider>,
+    );
+    await screen.findByText("AL");
+
+    await userEvent.type(screen.getByLabelText("Plain field"), "?");
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Pencil } from "lucide-react";
+import { KeyRound, Pencil } from "lucide-react";
+import { Hint } from "@/components/common/hint";
 import { RoleDialog } from "@/components/admin/role-dialog";
 import { DeleteButton } from "@/components/common/delete-button";
 import { Badge } from "@/components/ui/badge";
@@ -71,20 +72,24 @@ export function RolesTable({
                       role={role}
                       onSaved={onSaved}
                       trigger={
-                        <Button variant="ghost" size="sm">
-                          <Pencil />
-                          Edit
-                        </Button>
+                        <Hint label="Change the name or description">
+                          <Button variant="ghost" size="sm">
+                            <Pencil />
+                            Edit
+                          </Button>
+                        </Hint>
                       }
                     />
                   ) : null}
                   {canUpdate ? (
-                    <Button asChild variant="ghost" size="sm">
-                      <Link href={`/admin/roles/${role.id}`}>
-                        <Pencil />
-                        Permissions
-                      </Link>
-                    </Button>
+                    <Hint label="Choose what this role grants">
+                      <Button asChild variant="ghost" size="sm">
+                        <Link href={`/admin/roles/${role.id}`}>
+                          <KeyRound />
+                          Permissions
+                        </Link>
+                      </Button>
+                    </Hint>
                   ) : null}
                   {canDelete ? (
                     <DeleteButton

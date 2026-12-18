@@ -1,4 +1,6 @@
 import { Pencil } from "lucide-react";
+import { CopyButton } from "@/components/common/copy-button";
+import { Hint } from "@/components/common/hint";
 import { PermissionDialog } from "@/components/admin/permission-dialog";
 import { DeleteButton } from "@/components/common/delete-button";
 import { Badge } from "@/components/ui/badge";
@@ -50,9 +52,15 @@ export function PermissionsTable({
           {permissions.map((permission) => (
             <TableRow key={permission.id}>
               <TableCell>
-                <Badge variant="outline" className="font-mono">
-                  {permission.name}
-                </Badge>
+                <span className="flex items-center gap-1">
+                  <Badge variant="outline" className="font-mono">
+                    {permission.name}
+                  </Badge>
+                  <CopyButton
+                    value={permission.name}
+                    label="Copy permission name"
+                  />
+                </span>
               </TableCell>
               <TableCell className="hidden capitalize sm:table-cell">
                 {permission.resource}
@@ -70,10 +78,12 @@ export function PermissionsTable({
                     permission={permission}
                     onSaved={onSaved}
                     trigger={
-                      <Button variant="ghost" size="sm">
-                        <Pencil />
-                        Edit
-                      </Button>
+                      <Hint label="Change the description">
+                        <Button variant="ghost" size="sm">
+                          <Pencil />
+                          Edit
+                        </Button>
+                      </Hint>
                     }
                   />
                 ) : null}

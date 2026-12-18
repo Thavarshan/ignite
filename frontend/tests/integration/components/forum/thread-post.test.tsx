@@ -28,6 +28,34 @@ function renderPost({
 }
 
 describe("ThreadPost", () => {
+  it("estimates the reading time and offers to copy a link", () => {
+    renderPost({ thread: makeThread({ body: "word ".repeat(450) }) });
+
+    expect(screen.getByText(/2 min read/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Copy link" }),
+    ).toBeInTheDocument();
+  });
+
+  it("marks a post that was edited later, and not one that was not", () => {
+    const { unmount } = renderPost({
+      thread: makeThread({
+        created_at: "2026-01-01T00:00:00Z",
+        updated_at: "2026-01-02T00:00:00Z",
+      }),
+    });
+    expect(screen.getByText(/edited/)).toBeInTheDocument();
+    unmount();
+
+    renderPost({
+      thread: makeThread({
+        created_at: "2026-01-01T00:00:00Z",
+        updated_at: "2026-01-01T00:00:10Z",
+      }),
+    });
+    expect(screen.queryByText(/edited/)).not.toBeInTheDocument();
+  });
+
   it("shows the body, the author with a link to their profile, and the time", () => {
     const { container } = renderPost({
       thread: makeThread({

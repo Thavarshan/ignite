@@ -1,4 +1,5 @@
 import Head from "next/head";
+import { AccountSummary } from "@/components/account/account-summary";
 import { DeleteAccountCard } from "@/components/account/delete-account-card";
 import { PasswordCard } from "@/components/account/password-card";
 import { ProfileCard } from "@/components/account/profile-card";
@@ -27,6 +28,7 @@ export default function AccountPage() {
         description="Manage your profile, password, and account."
       >
         <div className="grid gap-6">
+          <AccountSummary user={user} />
           <ProfileCard user={user} />
           <PasswordCard />
           <DeleteAccountCard />

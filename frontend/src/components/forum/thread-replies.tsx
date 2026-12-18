@@ -12,7 +12,9 @@ import { Kbd } from "@/components/ui/kbd";
 import { Textarea } from "@/components/ui/textarea";
 import { repliesApi, type Reply } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
-import { formatRelative } from "@/lib/format";
+import { Hint } from "@/components/common/hint";
+import { RelativeTime } from "@/components/common/relative-time";
+import { formatDateTime, isEdited } from "@/lib/format";
 
 interface ThreadRepliesProps {
   token: string;
@@ -216,12 +218,14 @@ function ReplyItem({
                 <Badge variant="secondary">Author</Badge>
               ) : null}
             </div>
-            <time
-              className="text-xs text-muted-foreground"
-              dateTime={reply.created_at}
-            >
-              {formatRelative(reply.created_at)}
-            </time>
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              {isEdited(reply.created_at, reply.updated_at) ? (
+                <Hint label={`Edited ${formatDateTime(reply.updated_at)}`}>
+                  <span tabIndex={0}>(edited)</span>
+                </Hint>
+              ) : null}
+              <RelativeTime value={reply.created_at} />
+            </div>
           </div>
           {editing ? (
             <div className="space-y-2">

@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Channel } from "@/lib/api";
-import { formatRelative } from "@/lib/format";
+import { RelativeTime } from "@/components/common/relative-time";
 
 interface ChannelListProps {
   channels: Channel[];
@@ -112,7 +112,7 @@ function ChannelCard({ channel }: { channel: Channel }) {
             {channel.description ?? "No description yet."}
           </CardDescription>
           <p className="border-t pt-3 text-xs text-muted-foreground">
-            Active {formatRelative(channel.updated_at)}
+            Active <RelativeTime value={channel.updated_at} />
           </p>
         </CardHeader>
       </Card>

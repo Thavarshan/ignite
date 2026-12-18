@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GENERATED_PASSWORD_LENGTH, generatePassword } from "@/lib/password";
+import {
+  GENERATED_PASSWORD_LENGTH,
+  generatePassword,
+  passwordStrength,
+} from "@/lib/password";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -46,5 +50,18 @@ describe("generatePassword", () => {
 
     expect(generatePassword()).toHaveLength(GENERATED_PASSWORD_LENGTH);
     expect(spy.mock.calls.length).toBeGreaterThan(GENERATED_PASSWORD_LENGTH);
+  });
+});
+
+describe("passwordStrength", () => {
+  it.each([
+    ["", 0, ""],
+    ["short", 0, "Too short"],
+    ["alllowercase", 1, "Weak"],
+    ["Lowercase1", 2, "Fair"],
+    ["Lowercase1!", 3, "Good"],
+    ["Str0ng!Passw0rd#", 4, "Strong"],
+  ])("rates %j as %i (%s)", (password, score, label) => {
+    expect(passwordStrength(password)).toEqual({ score, label });
   });
 });

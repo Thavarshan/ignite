@@ -61,7 +61,7 @@ describe("ChannelList", () => {
     });
 
     expect(screen.getByText("Build talk.")).toBeInTheDocument();
-    expect(screen.getByText(/^Active /)).toBeInTheDocument();
+    expect(screen.getByText(/^Active/)).toBeInTheDocument();
   });
 
   it("uses a placeholder when a channel has no description", () => {

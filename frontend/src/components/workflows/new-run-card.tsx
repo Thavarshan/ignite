@@ -2,6 +2,7 @@ import { useState, type SubmitEvent } from "react";
 import { Bot, Loader2 } from "lucide-react";
 import { LoadError } from "@/components/common/load-error";
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
 import {
   Card,
   CardContent,
@@ -23,6 +24,14 @@ import type { ApiResource } from "@/hooks/use-api-resource";
 import type { ModelCatalog } from "@/lib/api";
 
 export const DEFAULT_MODEL = "__default__";
+
+const MAX_PROMPT = 4000;
+
+const EXAMPLES = [
+  "Summarise the open threads in the support channel.",
+  "Draft a friendly reply to a customer asking for a refund.",
+  "List the three most common questions asked this week.",
+];
 
 export interface WorkflowDraft {
   prompt: string;
@@ -68,19 +77,54 @@ export function NewRunCard({ models, submitting, onSubmit }: NewRunCardProps) {
               id="prompt"
               required
               rows={6}
-              maxLength={4000}
+              maxLength={MAX_PROMPT}
               placeholder="Summarise the open threads in the support channel."
               value={prompt}
               onChange={(event) => {
                 setPrompt(event.target.value);
               }}
+              onKeyDown={(event) => {
+                if (
+                  event.key === "Enter" &&
+                  (event.metaKey || event.ctrlKey) &&
+                  prompt.trim() &&
+                  !submitting
+                ) {
+                  event.currentTarget.form?.requestSubmit();
+                }
+              }}
             />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-muted-foreground">Try:</span>
+                {EXAMPLES.map((example) => (
+                  <Button
+                    key={example}
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    className="max-w-56 truncate font-normal"
+                    onClick={() => {
+                      setPrompt(example);
+                    }}
+                  >
+                    {example}
+                  </Button>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {prompt.length}/{MAX_PROMPT}
+              </p>
+            </div>
           </div>
           <div className="space-y-2">
             <Label htmlFor="model">Model</Label>
             <ModelSelect models={models} value={model} onChange={setModel} />
           </div>
-          <div className="flex justify-end">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs text-muted-foreground">
+              <Kbd>⌘</Kbd> <Kbd>Enter</Kbd> to run
+            </p>
             <Button type="submit" disabled={submitting || !prompt.trim()}>
               {submitting ? <Loader2 className="animate-spin" /> : null}
               Run workflow

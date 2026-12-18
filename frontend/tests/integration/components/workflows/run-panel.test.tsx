@@ -5,6 +5,33 @@ import { RunPanel } from "@/components/workflows/run-panel";
 import { makeRun } from "../../../support/fixtures";
 
 describe("RunPanel", () => {
+  it("shows the steps, the model, and copy buttons for the run", () => {
+    render(
+      <RunPanel
+        run={makeRun({
+          run_id: "run-1",
+          status: "completed",
+          model: "gpt-test",
+          response: "All done.",
+        })}
+        pollError={null}
+        onRetry={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByRole("list", { name: "Run progress" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Finished")).toBeInTheDocument();
+    expect(screen.getByText("gpt-test")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Copy run ID" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Copy response" }),
+    ).toBeInTheDocument();
+  });
+
   it("asks the user to start a run when none is selected", () => {
     render(<RunPanel run={null} pollError={null} onRetry={vi.fn()} />);
 

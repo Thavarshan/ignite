@@ -96,6 +96,7 @@ export default function RegisterPage() {
         type="password"
         autoComplete="new-password"
         hint="Use at least 8 characters."
+        meter
         value={password}
         onChange={(event) => {
           setPassword(event.target.value);

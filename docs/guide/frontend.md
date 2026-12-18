@@ -134,6 +134,12 @@ menu (pages, and channels loaded when it opens), the channel thread list can be
 searched and sorted, but only for the page shown, and Ctrl/Cmd+Enter posts a
 reply.
 
+Shared UI lives in `src/components/common`: `Hint` (tooltip wrapper),
+`RelativeTime`, `CopyButton`, `StatCard`, `SearchField` and `PagedSection`.
+Press `?` outside a text field to list the keyboard shortcuts; Ctrl/Cmd+K opens
+the jump menu. Search on the admin lists filters only the page being shown,
+because the lists are paged by the server.
+
 ## Security headers
 
 `next.config.ts` sets these on every response, built by

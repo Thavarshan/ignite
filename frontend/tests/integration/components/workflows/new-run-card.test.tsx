@@ -43,6 +43,35 @@ beforeAll(() => {
 });
 
 describe("NewRunCard", () => {
+  it("fills the prompt from an example", async () => {
+    renderCard();
+
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "Summarise the open threads in the support channel.",
+      }),
+    );
+
+    expect(screen.getByLabelText("Prompt")).toHaveValue(
+      "Summarise the open threads in the support channel.",
+    );
+    expect(screen.getByText("50/4000")).toBeInTheDocument();
+  });
+
+  it("runs with Ctrl+Enter", async () => {
+    const { onSubmit } = renderCard();
+
+    await userEvent.type(
+      screen.getByLabelText("Prompt"),
+      "Hello{Control>}{Enter}{/Control}",
+    );
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      prompt: "Hello",
+      model: DEFAULT_MODEL,
+    });
+  });
+
   it("submits the prompt with the default model", async () => {
     const { onSubmit } = renderCard();
 

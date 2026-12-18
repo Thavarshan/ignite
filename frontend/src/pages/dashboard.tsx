@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { PageLoader } from "@/components/auth/page-loader";
 import { ChannelDialog } from "@/components/forum/channel-dialog";
+import { ChannelStats } from "@/components/forum/channel-stats";
 import { ChannelList } from "@/components/forum/channel-list";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
@@ -14,8 +15,9 @@ import {
 import { useAuth } from "@/contexts/auth-context";
 import { useApiResource } from "@/hooks/use-api-resource";
 import { useRequireAuth } from "@/hooks/use-require-auth";
-import { channelsApi } from "@/lib/api";
+import { channelsApi, type User } from "@/lib/api";
 import { firstName, greeting } from "@/lib/format";
+import { matchesQuery, normalizeQuery } from "@/lib/search";
 
 /**
  * Signed-in home page that greets the user and lists channels, filtered by a
@@ -23,22 +25,31 @@ import { firstName, greeting } from "@/lib/format";
  */
 export default function DashboardPage() {
   const { status, token, user } = useRequireAuth();
-  const { isAdmin } = useAuth();
-  const [query, setQuery] = useState("");
-  const channels = useApiResource(token ? `channels:${token}` : null, () =>
-    channelsApi.list(token ?? "", { limit: 100 }),
-  );
 
   if (status !== "authenticated" || !token) {
     return <PageLoader label="Loading channels..." />;
   }
 
-  const needle = query.trim().toLowerCase();
-  const visible = (channels.data?.data ?? []).filter(
-    (channel) =>
-      needle === "" ||
-      channel.name.toLowerCase().includes(needle) ||
-      (channel.description ?? "").toLowerCase().includes(needle),
+  return <DashboardContent token={token} user={user} />;
+}
+
+function DashboardContent({
+  token,
+  user,
+}: {
+  token: string;
+  user: User | null;
+}) {
+  const { isAdmin } = useAuth();
+  const [query, setQuery] = useState("");
+  const [loadedAt] = useState(() => Date.now());
+  const channels = useApiResource(`channels:${token}`, () =>
+    channelsApi.list(token, { limit: 100 }),
+  );
+
+  const needle = normalizeQuery(query);
+  const visible = (channels.data?.data ?? []).filter((channel) =>
+    matchesQuery(needle, channel.name, channel.description),
   );
 
   return (
@@ -66,6 +77,14 @@ export default function DashboardPage() {
           ) : null
         }
       >
+        {channels.error ? null : (
+          <ChannelStats
+            channels={channels.data?.data ?? []}
+            loading={channels.loading && !channels.data}
+            now={loadedAt}
+          />
+        )}
+
         <InputGroup className="max-w-md bg-card">
           <InputGroupAddon>
             <Search />

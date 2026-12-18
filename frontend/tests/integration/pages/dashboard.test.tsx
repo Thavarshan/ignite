@@ -87,6 +87,50 @@ describe("dashboard page", () => {
     });
   });
 
+  it("summarises the channels at a glance", async () => {
+    const fresh = makeChannel({
+      id: 3,
+      name: "Fresh",
+      slug: "fresh",
+      updated_at: new Date().toISOString(),
+    });
+    const stale = makeChannel({
+      id: 4,
+      name: "Stale",
+      slug: "stale",
+      updated_at: "2020-01-01T00:00:00Z",
+    });
+    server.use(
+      ...signIn(),
+      getJson("/v1/channels", collection([stale, fresh])),
+    );
+    renderPage(<DashboardPage />);
+
+    await screen.findByText("Fresh");
+    expect(
+      screen.getByText("Channels", { selector: "p" }).previousSibling,
+    ).toHaveTextContent("2");
+    expect(
+      screen.getByText("Active in the last day").previousSibling,
+    ).toHaveTextContent("1");
+    expect(screen.getByText("In Fresh")).toBeInTheDocument();
+  });
+
+  it("hides the summary when channels fail to load", async () => {
+    server.use(
+      ...signIn(),
+      http.get(apiUrl("/v1/channels"), () =>
+        HttpResponse.json(errorBody("server_error", "Down."), { status: 500 }),
+      ),
+    );
+    renderPage(<DashboardPage />);
+
+    await screen.findByRole("button", { name: "Try again" });
+    expect(
+      screen.queryByText("Active in the last day"),
+    ).not.toBeInTheDocument();
+  });
+
   it("filters channels by name or description as the user types", async () => {
     server.use(
       ...signIn(),
