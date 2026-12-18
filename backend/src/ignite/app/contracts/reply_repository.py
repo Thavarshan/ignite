@@ -50,14 +50,6 @@ class ReplyRepository(Protocol):
         """
         ...
 
-    async def first(self) -> Reply | None:
-        """Return the first reply, if any.
-
-        Returns:
-            The first reply, if any.
-        """
-        ...
-
     async def for_thread(
         self,
         thread_id: int,

@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from ignite.app.ai.model_definition import ModelDefinition
+from ignite.app.exceptions.invalid_model_error import InvalidModelError
 from ignite.app.support.repository import Config
 
 
@@ -33,6 +34,24 @@ class ModelCatalog:
             The configured default model identifier.
         """
         return self._config.get_str("models.default") or None
+
+    def resolve(self, model: str | None = None) -> str:
+        """Return the catalog model ``model``, or the default when omitted.
+
+        Args:
+            model: Requested model name, or ``None`` for the default.
+
+        Returns:
+            The catalog model that will run the request.
+
+        Raises:
+            InvalidModelError: When the model is missing from the catalog.
+        """
+        requested = model if model is not None else self.default
+        available = {entry.id for entry in self.all()}
+        if requested is None or requested not in available:
+            raise InvalidModelError(requested or "")
+        return requested
 
     def all(self) -> list[ModelDefinition]:
         """Return every configured model.

@@ -13,6 +13,7 @@ from ignite.app.contracts.cache import Cache
 from ignite.app.contracts.chat_model_factory import (
     ChatModelFactory,
 )
+from ignite.app.contracts.workflow_manager import WorkflowManager
 from ignite.app.contracts.workflow_run_repository import (
     WorkflowRunRepository,
 )
@@ -41,6 +42,7 @@ class AiServiceProvider(Provider):
         self.provide(self.workflow_run_repository, scope=Scope.REQUEST)
         self.provide(WorkflowService, scope=Scope.REQUEST)
         self.provide(self.workflow_runner, scope=Scope.REQUEST)
+        self.provide(self.workflow_manager, scope=Scope.REQUEST)
 
     def chat_model_factory(
         self,
@@ -78,6 +80,17 @@ class AiServiceProvider(Provider):
             The SQL workflow run repository through its contract.
         """
         return repository
+
+    def workflow_manager(self, service: WorkflowService) -> WorkflowManager:
+        """Expose the workflow service through the manager contract.
+
+        Args:
+            service: Workflow service supplied by the caller.
+
+        Returns:
+            The workflow service through the manager contract.
+        """
+        return service
 
     def workflow_runner(self, service: WorkflowService) -> WorkflowRunner:
         """Expose the workflow service through its contract.

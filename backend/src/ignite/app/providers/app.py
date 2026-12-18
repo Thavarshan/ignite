@@ -47,6 +47,7 @@ from ignite.app.contracts.event_dispatcher import (
     EventDispatcher,
 )
 from ignite.app.contracts.hasher import Hasher
+from ignite.app.contracts.invitation_manager import InvitationManager
 from ignite.app.contracts.permission_manager import PermissionManager
 from ignite.app.contracts.permission_repository import PermissionRepository
 from ignite.app.contracts.reply_manager import ReplyManager
@@ -64,6 +65,7 @@ from ignite.app.repositories.role import SqlRoleRepository
 from ignite.app.repositories.thread import SqlThreadRepository
 from ignite.app.repositories.user import SqlUserRepository
 from ignite.app.services.channel import ChannelService
+from ignite.app.services.invitation import InvitationService
 from ignite.app.services.permission import PermissionService
 from ignite.app.services.reply import ReplyService
 from ignite.app.services.role import RoleService
@@ -94,6 +96,8 @@ class AppServiceProvider(Provider):
             self.user_repository,
             self.user_service,
             self.user_manager,
+            InvitationService,
+            self.invitation_manager,
             SqlChannelRepository,
             self.channel_repository,
             SqlThreadRepository,
@@ -194,6 +198,20 @@ class AppServiceProvider(Provider):
             roles=roles,
             cache=cache,
         )
+
+    def invitation_manager(
+        self,
+        service: InvitationService,
+    ) -> InvitationManager:
+        """Expose the invitation service through its contract.
+
+        Args:
+            service: Invitation service supplied by the caller.
+
+        Returns:
+            The invitation service through its contract.
+        """
+        return service
 
     def user_manager(self, service: UserService) -> UserManager:
         """Expose the user service through its contract.

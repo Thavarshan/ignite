@@ -32,14 +32,6 @@ class RoleManager(Protocol):
         """
         ...
 
-    async def first(self) -> Role:
-        """Return the first role, raising when none exist.
-
-        Returns:
-            The first role, raising when none exist.
-        """
-        ...
-
     async def get(
         self,
         role_id: int,

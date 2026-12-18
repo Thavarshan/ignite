@@ -96,15 +96,6 @@ class Repository[ModelT]:
         result = await self.session.scalars(statement)
         return result.all()
 
-    async def first(self) -> ModelT | None:
-        """Return the first record for the model, if any.
-
-        Returns:
-            The first record for the model, if any.
-        """
-        result = await self.session.scalars(select(self.model).limit(1))
-        return result.first()
-
     async def add(self, instance: ModelT) -> ModelT:
         """Stage ``instance`` for insertion and flush its generated values.
 

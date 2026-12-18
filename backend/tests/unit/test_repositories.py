@@ -27,10 +27,9 @@ async def test_add_flushes_generated_values(session: AsyncSession) -> None:
     assert await repository.find(user.id) is user
 
 
-async def test_all_and_first(session: AsyncSession) -> None:
-    """Read every record and the first record."""
+async def test_all(session: AsyncSession) -> None:
+    """Read every record."""
     repository = SqlUserRepository(session)
-    assert await repository.first() is None
 
     first = await repository.add(
         User(
@@ -52,7 +51,6 @@ async def test_all_and_first(session: AsyncSession) -> None:
         "ada@example.com",
         "grace@example.com",
     }
-    assert await repository.first() is not None
     assert {first.id, second.id} == {record.id for record in records}
 
 

@@ -12,6 +12,7 @@ from tests.unit.fakes.broken_cache import BrokenCache
 from tests.unit.fakes.builders import (
     build_auth_service,
     build_channel_service,
+    build_invitation_service,
     build_permission_service,
     build_reply_service,
     build_role_service,
@@ -109,6 +110,7 @@ __all__ = [
     "WorkerContainer",
     "build_auth_service",
     "build_channel_service",
+    "build_invitation_service",
     "build_permission_service",
     "build_reply_service",
     "build_role_service",

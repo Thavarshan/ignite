@@ -32,14 +32,6 @@ class UserManager(Protocol):
         """
         ...
 
-    async def first(self) -> User:
-        """Return the first user, raising when none exist.
-
-        Returns:
-            The first user, raising when none exist.
-        """
-        ...
-
     async def get(
         self,
         user_id: int,

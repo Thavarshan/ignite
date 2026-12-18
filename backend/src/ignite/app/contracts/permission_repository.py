@@ -61,14 +61,6 @@ class PermissionRepository(Protocol):
         """
         ...
 
-    async def first(self) -> Permission | None:
-        """Return the first permission, if any.
-
-        Returns:
-            The first permission, if any.
-        """
-        ...
-
     async def add(self, instance: Permission) -> Permission:
         """Persist and return ``instance``.
 

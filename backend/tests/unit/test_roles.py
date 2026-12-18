@@ -138,8 +138,6 @@ async def test_role_service_crud(
     roles = SqlRoleRepository(session)
 
     assert list(await service.list()) == []
-    with pytest.raises(RoleNotFoundError):
-        await service.first()
 
     role = await service.create(name="Editor", description="Can edit")
     duplicate = await service.create(name="Editor")
@@ -151,7 +149,6 @@ async def test_role_service_crud(
     assert symbols.slug == "cafe-tea"
     assert fallback.slug == "role"
     assert await service.get(role.id) is role
-    assert await service.first() is role
     assert len(await service.list()) == 4
     assert await roles.find_by_slug("editor") is role
     assert await roles.slug_exists("editor")

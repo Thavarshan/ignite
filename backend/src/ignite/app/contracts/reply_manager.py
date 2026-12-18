@@ -39,14 +39,6 @@ class ReplyManager(Protocol):
         """
         ...
 
-    async def first(self) -> Reply:
-        """Return the first reply, raising when none exist.
-
-        Returns:
-            The first reply, raising when none exist.
-        """
-        ...
-
     async def get(
         self,
         reply_id: int,

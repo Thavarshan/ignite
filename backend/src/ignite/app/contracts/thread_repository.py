@@ -61,14 +61,6 @@ class ThreadRepository(Protocol):
         """
         ...
 
-    async def first(self) -> Thread | None:
-        """Return the first thread, if any.
-
-        Returns:
-            The first thread, if any.
-        """
-        ...
-
     async def for_channel(
         self,
         channel_id: int,

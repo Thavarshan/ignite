@@ -42,14 +42,6 @@ class ThreadManager(Protocol):
         """
         ...
 
-    async def first(self) -> Thread:
-        """Return the first thread, raising when none exist.
-
-        Returns:
-            The first thread, raising when none exist.
-        """
-        ...
-
     async def get(
         self,
         thread_id: int,

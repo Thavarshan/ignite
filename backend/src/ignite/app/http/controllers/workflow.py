@@ -10,9 +10,7 @@ from dishka import FromDishka
 from fastapi import Header, Query
 
 from ignite.app.actions.run_workflow import RunWorkflowAction
-from ignite.app.contracts.workflow_run_repository import (
-    WorkflowRunRepository,
-)
+from ignite.app.contracts.workflow_manager import WorkflowManager
 from ignite.app.exceptions.workflow_run_not_found_error import (
     WorkflowRunNotFoundError,
 )
@@ -35,14 +33,14 @@ class WorkflowController(Controller):
     async def index(
         self,
         current: FromDishka[User],
-        runs: FromDishka[WorkflowRunRepository],
+        workflows: FromDishka[WorkflowManager],
         page: Annotated[PaginateRequest, Query()],
     ) -> WorkflowRunsResource:
         """List one page of the authenticated user's workflow runs.
 
         Args:
             current: Authenticated user.
-            runs: Workflow run repository.
+            workflows: Workflow manager that reads runs.
             page: Pagination query parameters.
 
         Returns:
@@ -51,7 +49,10 @@ class WorkflowController(Controller):
         return WorkflowRunsResource(
             data=[
                 WorkflowRunResource.from_record(record)
-                for record in await runs.for_user(current.id, page.page())
+                for record in await workflows.for_user(
+                    current.id,
+                    page.page(),
+                )
             ],
         )
 
@@ -88,7 +89,7 @@ class WorkflowController(Controller):
         self,
         run_id: UUID,
         current: FromDishka[User],
-        runs: FromDishka[WorkflowRunRepository],
+        workflows: FromDishka[WorkflowManager],
         policy: FromDishka[WorkflowRunPolicy],
     ) -> WorkflowRunResource:
         """Show a workflow run owned by the authenticated user.
@@ -96,14 +97,14 @@ class WorkflowController(Controller):
         Args:
             run_id: Identifier of the workflow run.
             current: Authenticated user.
-            runs: Workflow run repository.
+            workflows: Workflow manager that reads runs.
             policy: WorkflowRunPolicy used for authorization.
 
         Returns:
             A workflow run owned by the authenticated user.
         """
         record = require_found(
-            await runs.find(run_id),
+            await workflows.find(run_id),
             lambda: WorkflowRunNotFoundError(str(run_id)),
         )
         self.authorize(policy.view(current, record))

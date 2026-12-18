@@ -101,17 +101,6 @@ class ThreadService(DispatchesEvents, ThreadManager):
             visible_to=visible_to,
         )
 
-    async def first(self) -> Thread:
-        """Return the first thread, raising when none exist.
-
-        Returns:
-            The first thread, raising when none exist.
-        """
-        return require_found(
-            await self.threads.first(),
-            ThreadNotFoundError,
-        )
-
     async def get(
         self,
         thread_id: int,

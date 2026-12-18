@@ -60,17 +60,6 @@ class ChannelService(DispatchesEvents, ChannelManager):
         """
         return await self.channels.all(page)
 
-    async def first(self) -> Channel:
-        """Return the first channel, raising when none exist.
-
-        Returns:
-            The first channel, raising when none exist.
-        """
-        return require_found(
-            await self.channels.first(),
-            ChannelNotFoundError,
-        )
-
     async def get(
         self,
         channel_id: int,

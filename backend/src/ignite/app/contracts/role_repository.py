@@ -61,14 +61,6 @@ class RoleRepository(Protocol):
         """
         ...
 
-    async def first(self) -> Role | None:
-        """Return the first role, if any.
-
-        Returns:
-            The first role, if any.
-        """
-        ...
-
     async def add(self, instance: Role) -> Role:
         """Persist and return ``instance``.
 

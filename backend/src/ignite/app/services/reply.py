@@ -66,17 +66,6 @@ class ReplyService(DispatchesEvents, ReplyManager):
         await self.threads.get(thread_id, user_id)
         return await self.replies.for_thread(thread_id, page=page)
 
-    async def first(self) -> Reply:
-        """Return the first reply, raising when none exist.
-
-        Returns:
-            The first reply, raising when none exist.
-        """
-        return require_found(
-            await self.replies.first(),
-            ReplyNotFoundError,
-        )
-
     async def get(
         self,
         reply_id: int,

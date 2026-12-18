@@ -96,17 +96,6 @@ class PermissionService(DispatchesEvents, PermissionManager):
         """
         return await self.permissions.all(page)
 
-    async def first(self) -> Permission:
-        """Return the first permission, raising when none exist.
-
-        Returns:
-            The first permission, raising when none exist.
-        """
-        return require_found(
-            await self.permissions.first(),
-            PermissionNotFoundError,
-        )
-
     async def get(
         self,
         permission_id: int,

@@ -3,9 +3,7 @@
 This module implements the invite user action.
 """
 
-from ignite.app.contracts.authenticator import (
-    Authenticator,
-)
+from ignite.app.contracts.invitation_manager import InvitationManager
 from ignite.app.enums.role import Role
 from ignite.app.models.user import User
 
@@ -14,16 +12,16 @@ class InviteUserAction:
     """Create a user and invite them to set a password.
 
     Attributes:
-        auth: Authentication configuration.
+        invitations: Invitation manager.
     """
 
-    def __init__(self, auth: Authenticator) -> None:
-        """Store the authenticator.
+    def __init__(self, invitations: InvitationManager) -> None:
+        """Store the invitation manager.
 
         Args:
-            auth: Authentication configuration.
+            invitations: Invitation manager.
         """
-        self.auth: Authenticator = auth
+        self.invitations: InvitationManager = invitations
 
     async def execute(
         self,
@@ -42,4 +40,8 @@ class InviteUserAction:
         Returns:
             The new user.
         """
-        return await self.auth.invite_user(name=name, email=email, role=role)
+        return await self.invitations.invite_user(
+            name=name,
+            email=email,
+            role=role,
+        )

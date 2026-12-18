@@ -61,14 +61,6 @@ class ChannelRepository(Protocol):
         """
         ...
 
-    async def first(self) -> Channel | None:
-        """Return the first channel, if any.
-
-        Returns:
-            The first channel, if any.
-        """
-        ...
-
     async def add(self, instance: Channel) -> Channel:
         """Persist and return ``instance``.
 

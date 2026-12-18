@@ -76,17 +76,6 @@ class RoleService(DispatchesEvents, RoleManager):
         """
         return await self.roles.all(page)
 
-    async def first(self) -> Role:
-        """Return the first role, raising when none exist.
-
-        Returns:
-            The first role, raising when none exist.
-        """
-        return require_found(
-            await self.roles.first(),
-            RoleNotFoundError,
-        )
-
     async def get(
         self,
         role_id: int,

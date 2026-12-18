@@ -13,16 +13,14 @@ from ignite.app.support.hashing import verify_password
 from tests.unit.fakes import RecordingDispatcher, build_user_service
 
 
-async def test_list_and_first_when_empty(
+async def test_list_when_empty(
     session: AsyncSession,
     dispatcher: RecordingDispatcher,
 ) -> None:
-    """Report an empty collection and a missing first user."""
+    """Report an empty collection."""
     service = build_user_service(session, dispatcher)
 
     assert list(await service.list()) == []
-    with pytest.raises(UserNotFoundError):
-        await service.first()
 
 
 async def test_create_and_get(
@@ -41,7 +39,6 @@ async def test_create_and_get(
     assert user.id is not None
     assert verify_password("password123", user.password)
     assert await service.get(user.id) is user
-    assert await service.first() is user
     assert list(await service.list()) == [user]
     assert not any(isinstance(e, UserRegistered) for e in dispatcher.events)
 

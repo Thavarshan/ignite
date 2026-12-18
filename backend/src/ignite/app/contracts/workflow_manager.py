@@ -1,0 +1,71 @@
+"""Workflow manager contract.
+
+This module implements the workflow manager contract.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from uuid import UUID
+
+    from ignite.app.models.workflow_run import WorkflowRunRecord
+    from ignite.app.pagination.page import Page
+
+
+@runtime_checkable
+class WorkflowManager(Protocol):
+    """Read and reserve AI workflow runs for callers outside the worker.
+
+    Implementations of this protocol provide these operations.
+    """
+
+    async def find(self, run_id: UUID) -> WorkflowRunRecord | None:
+        """Return the run with ``run_id`` or ``None``.
+
+        Args:
+            run_id: Identifier of the workflow run.
+
+        Returns:
+            The run with ``run_id`` or ``None``.
+        """
+        ...
+
+    async def for_user(
+        self,
+        user_id: int,
+        page: Page | None = None,
+    ) -> Sequence[WorkflowRunRecord]:
+        """Return the runs that ``user_id`` started, newest first.
+
+        Args:
+            user_id: Identifier of the user who owns the runs.
+            page: Window to return, or ``None`` for every run.
+
+        Returns:
+            The runs started by ``user_id``, newest first.
+        """
+        ...
+
+    async def reserve(
+        self,
+        *,
+        user_id: int,
+        prompt: str,
+        model: str,
+        idempotency_key: str | None = None,
+    ) -> tuple[WorkflowRunRecord, bool]:
+        """Record a queued run, or return the run stored under its key.
+
+        Args:
+            user_id: Identifier of the user starting the run.
+            prompt: Prompt text sent to the model.
+            model: Catalog model that will run the workflow.
+            idempotency_key: Client key making repeated requests idempotent.
+
+        Returns:
+            The recorded run, and whether this call created it.
+        """
+        ...

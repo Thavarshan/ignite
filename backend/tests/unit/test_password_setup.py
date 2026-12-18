@@ -18,7 +18,7 @@ from ignite.app.services.user import hash_setup_token
 from ignite.app.support.repository import Config
 from tests.unit.fakes import (
     RecordingDispatcher,
-    build_auth_service,
+    build_invitation_service,
     build_user_service,
 )
 
@@ -169,9 +169,9 @@ async def test_invite_user_marks_the_invitation_pending(
     dispatcher: RecordingDispatcher,
 ) -> None:
     """Inviting a user records the pending invitation without a token."""
-    auth = build_auth_service(session, jwt_config, dispatcher)
+    invitations = build_invitation_service(session, dispatcher)
 
-    user = await auth.invite_user(name="Ada", email="ada@example.com")
+    user = await invitations.invite_user(name="Ada", email="ada@example.com")
 
     invitation = next(
         e for e in dispatcher.events if isinstance(e, UserInvited)
@@ -204,8 +204,8 @@ async def test_invitation_job_sends_a_working_link(
     dispatcher: RecordingDispatcher,
 ) -> None:
     """The job issues the setup token and mails a link that sets a password."""
-    auth = build_auth_service(session, jwt_config, dispatcher)
-    user = await auth.invite_user(name="Ada", email="ada@example.com")
+    invitations = build_invitation_service(session, dispatcher)
+    user = await invitations.invite_user(name="Ada", email="ada@example.com")
     mailer = RecordingMailer()
 
     await run_invitation_job(session, dispatcher, user.id, mailer)
@@ -224,13 +224,13 @@ async def test_resending_invalidates_the_previous_link(
     dispatcher: RecordingDispatcher,
 ) -> None:
     """Only the newest invitation link sets a password."""
-    auth = build_auth_service(session, jwt_config, dispatcher)
-    user = await auth.invite_user(name="Ada", email="ada@example.com")
+    invitations = build_invitation_service(session, dispatcher)
+    user = await invitations.invite_user(name="Ada", email="ada@example.com")
     mailer = RecordingMailer()
     await run_invitation_job(session, dispatcher, user.id, mailer)
     first = token_in(mailer)
 
-    await auth.resend_invitation(user)
+    await invitations.resend_invitation(user)
     await run_invitation_job(session, dispatcher, user.id, mailer)
     second = token_in(mailer)
 
@@ -247,8 +247,8 @@ async def test_resending_is_refused_once_the_password_is_set(
     dispatcher: RecordingDispatcher,
 ) -> None:
     """A resent invitation cannot be used to reset an active password."""
-    auth = build_auth_service(session, jwt_config, dispatcher)
-    user = await auth.invite_user(name="Ada", email="ada@example.com")
+    invitations = build_invitation_service(session, dispatcher)
+    user = await invitations.invite_user(name="Ada", email="ada@example.com")
     mailer = RecordingMailer()
     await run_invitation_job(session, dispatcher, user.id, mailer)
     await build_user_service(session, dispatcher).complete_setup(
@@ -258,7 +258,7 @@ async def test_resending_is_refused_once_the_password_is_set(
 
     assert not user.invitation_pending
     with pytest.raises(InvitationNotPendingError):
-        await auth.resend_invitation(user)
+        await invitations.resend_invitation(user)
 
 
 async def test_job_skips_users_who_already_set_a_password(
@@ -267,8 +267,8 @@ async def test_job_skips_users_who_already_set_a_password(
     dispatcher: RecordingDispatcher,
 ) -> None:
     """A queued invitation sends nothing once the password is set."""
-    auth = build_auth_service(session, jwt_config, dispatcher)
-    user = await auth.invite_user(name="Ada", email="ada@example.com")
+    invitations = build_invitation_service(session, dispatcher)
+    user = await invitations.invite_user(name="Ada", email="ada@example.com")
     mailer = RecordingMailer()
     await run_invitation_job(session, dispatcher, user.id, mailer)
     await build_user_service(session, dispatcher).complete_setup(

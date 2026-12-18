@@ -32,14 +32,6 @@ class PermissionManager(Protocol):
         """
         ...
 
-    async def first(self) -> Permission:
-        """Return the first permission, raising when none exist.
-
-        Returns:
-            The first permission, raising when none exist.
-        """
-        ...
-
     async def get(
         self,
         permission_id: int,

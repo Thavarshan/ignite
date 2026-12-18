@@ -12,7 +12,6 @@ from ignite.app.ai.model_catalog import ModelCatalog
 from ignite.app.contracts.cache import Cache
 from ignite.app.contracts.chat_model import ChatModel
 from ignite.app.contracts.chat_model_factory import ChatModelFactory
-from ignite.app.exceptions.invalid_model_error import InvalidModelError
 from ignite.app.support.repository import Config
 
 
@@ -61,10 +60,7 @@ class LangChainChatModelFactory(ChatModelFactory):
         Returns:
             The chat model for ``model`` or the configured default.
         """
-        model_id = model if model is not None else self._catalog.default
-        available = {entry.id for entry in self._catalog.all()}
-        if model_id is None or model_id not in available:
-            raise InvalidModelError(model_id or "")
+        model_id = self._catalog.resolve(model)
 
         chat_model = LangChainChatModel(
             ChatOpenAI(

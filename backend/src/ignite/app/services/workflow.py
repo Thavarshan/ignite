@@ -5,13 +5,15 @@ This module implements the AI workflow service.
 
 # LangGraph compiled-graph types are partially unknown under strict mode.
 
+from collections.abc import Sequence
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from ignite.app.ai.graph import build_workflow_graph
 from ignite.app.contracts.chat_model_factory import (
     ChatModelFactory,
 )
+from ignite.app.contracts.workflow_manager import WorkflowManager
 from ignite.app.contracts.workflow_run_repository import (
     WorkflowRunRepository,
 )
@@ -20,10 +22,12 @@ from ignite.app.enums.workflow_run_status import WorkflowRunStatus
 from ignite.app.exceptions.workflow_run_not_found_error import (
     WorkflowRunNotFoundError,
 )
+from ignite.app.models.workflow_run import WorkflowRunRecord
+from ignite.app.pagination.page import Page
 from ignite.app.support.lookup import require_found
 
 
-class WorkflowService(WorkflowRunner):
+class WorkflowService(WorkflowRunner, WorkflowManager):
     """Run LangGraph workflows backed by configured chat models.
 
     Attributes:
@@ -44,6 +48,63 @@ class WorkflowService(WorkflowRunner):
         """
         self._models = models
         self._runs = runs
+
+    async def find(self, run_id: UUID) -> WorkflowRunRecord | None:
+        """Return the run with ``run_id`` or ``None``.
+
+        Args:
+            run_id: Identifier of the workflow run.
+
+        Returns:
+            The run with ``run_id`` or ``None``.
+        """
+        return await self._runs.find(run_id)
+
+    async def for_user(
+        self,
+        user_id: int,
+        page: Page | None = None,
+    ) -> Sequence[WorkflowRunRecord]:
+        """Return the runs that ``user_id`` started, newest first.
+
+        Args:
+            user_id: Identifier of the user who owns the runs.
+            page: Window to return, or ``None`` for every run.
+
+        Returns:
+            The runs started by ``user_id``, newest first.
+        """
+        return await self._runs.for_user(user_id, page)
+
+    async def reserve(
+        self,
+        *,
+        user_id: int,
+        prompt: str,
+        model: str,
+        idempotency_key: str | None = None,
+    ) -> tuple[WorkflowRunRecord, bool]:
+        """Record a queued run, or return the run stored under its key.
+
+        Args:
+            user_id: Identifier of the user starting the run.
+            prompt: Prompt text sent to the model.
+            model: Catalog model that will run the workflow.
+            idempotency_key: Client key making repeated requests idempotent.
+
+        Returns:
+            The recorded run, and whether this call created it.
+        """
+        return await self._runs.add_or_find(
+            WorkflowRunRecord(
+                id=uuid4(),
+                user_id=user_id,
+                status=WorkflowRunStatus.QUEUED,
+                model=model,
+                prompt=prompt,
+                idempotency_key=idempotency_key,
+            ),
+        )
 
     async def run(
         self,

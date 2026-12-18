@@ -279,8 +279,6 @@ async def test_channel_service_crud(
     channels = SqlChannelRepository(session)
 
     assert list(await service.list()) == []
-    with pytest.raises(ChannelNotFoundError):
-        await service.first()
 
     channel = await service.create(
         name="General",
@@ -299,7 +297,6 @@ async def test_channel_service_crud(
     assert symbols.slug == "cafe-tea"
     assert fallback.slug == "channel"
     assert await service.get(channel.id) is channel
-    assert await service.first() is channel
     assert len(await service.list()) == 4
     assert await channels.find_by_slug("general") is channel
     assert await channels.slug_exists("general")
@@ -382,8 +379,6 @@ async def test_thread_service_crud(
     threads = SqlThreadRepository(session)
 
     assert list(await service.list(channel.id, user.id)) == []
-    with pytest.raises(ThreadNotFoundError):
-        await service.first()
     with pytest.raises(ChannelNotFoundError):
         await service.list(999, user.id)
     with pytest.raises(ChannelNotFoundError):
@@ -417,7 +412,6 @@ async def test_thread_service_crud(
     assert duplicate.slug == "hello-world-2"
     assert fallback.slug == "thread"
     assert await service.get(thread.id, user.id) is thread
-    assert await service.first() is thread
     listed = await service.list(channel.id, user.id)
     assert {item.id for item in listed} == {
         thread.id,
@@ -511,8 +505,6 @@ async def test_reply_service_crud(
     replies = SqlReplyRepository(session)
 
     assert list(await service.list(thread.id, user.id)) == []
-    with pytest.raises(ReplyNotFoundError):
-        await service.first()
     with pytest.raises(ThreadNotFoundError):
         await service.list(999, user.id)
     with pytest.raises(ThreadNotFoundError):
@@ -530,7 +522,6 @@ async def test_reply_service_crud(
     )
 
     assert await service.get(first.id, user.id) is first
-    assert await service.first() is first
     listed = await service.list(thread.id, user.id)
     assert [item.id for item in listed] == [first.id, second.id]
     assert len(await replies.all()) == 2

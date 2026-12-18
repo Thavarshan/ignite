@@ -28,6 +28,7 @@ from ignite.app.contracts.thread_repository import ThreadRepository
 from ignite.app.contracts.token_service import TokenService
 from ignite.app.contracts.user_manager import UserManager
 from ignite.app.contracts.user_repository import UserRepository
+from ignite.app.contracts.workflow_manager import WorkflowManager
 from ignite.app.contracts.workflow_run_repository import (
     WorkflowRunRepository,
 )
@@ -59,6 +60,7 @@ __all__ = [
     "TokenService",
     "UserManager",
     "UserRepository",
+    "WorkflowManager",
     "WorkflowRunRepository",
     "WorkflowRunner",
 ]

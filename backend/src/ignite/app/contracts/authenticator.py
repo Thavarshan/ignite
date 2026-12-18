@@ -42,33 +42,6 @@ class Authenticator(Protocol):
         """
         ...
 
-    async def resend_invitation(self, user: User) -> None:
-        """Queue a new invitation email for a user who has not set a password.
-
-        Args:
-            user: User still waiting on their invitation.
-        """
-        ...
-
-    async def invite_user(
-        self,
-        *,
-        name: str,
-        email: str,
-        role: Role = Role.USER,
-    ) -> User:
-        """Create a user with ``role`` and send an invitation to set a password.
-
-        Args:
-            name: Name of the record.
-            email: Email address.
-            role: Predefined role assigned to the new user.
-
-        Returns:
-            The new user.
-        """
-        ...
-
     async def login(self, *, email: str, password: str) -> AuthResult:
         """Authenticate a user and issue an access token.
 

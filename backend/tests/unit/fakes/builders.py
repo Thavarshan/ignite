@@ -22,6 +22,7 @@ from ignite.app.repositories.thread import SqlThreadRepository
 from ignite.app.repositories.user import SqlUserRepository
 from ignite.app.services.auth import AuthService
 from ignite.app.services.channel import ChannelService
+from ignite.app.services.invitation import InvitationService
 from ignite.app.services.permission import PermissionService
 from ignite.app.services.reply import ReplyService
 from ignite.app.services.role import RoleService
@@ -151,6 +152,18 @@ def build_auth_service(
         permissions=build_permission_service(session),
         cache=cache,
         user_ttl=60,
+    )
+
+
+def build_invitation_service(
+    session: AsyncSession,
+    events: RecordingDispatcher,
+) -> InvitationService:
+    """Build an invitation service backed by the test session."""
+    return InvitationService(
+        users=build_user_service(session, events),
+        roles=build_role_service(session),
+        events=events,
     )
 
 

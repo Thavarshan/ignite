@@ -27,6 +27,7 @@ from ignite.app.contracts import (
     TokenService,
     UserManager,
     UserRepository,
+    WorkflowManager,
     WorkflowRunner,
     WorkflowRunRepository,
 )
@@ -384,6 +385,10 @@ async def test_container_resolves_contracts() -> None:
             )
             assert isinstance(
                 await request_container.get(WorkflowRunner),
+                WorkflowService,
+            )
+            assert isinstance(
+                await request_container.get(WorkflowManager),
                 WorkflowService,
             )
             assert isinstance(

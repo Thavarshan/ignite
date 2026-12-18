@@ -45,6 +45,7 @@ if TYPE_CHECKING:
     from langchain_core.language_models.chat_models import BaseChatModel
     from sqlalchemy.ext.asyncio import AsyncSession
 
+    from ignite.app.contracts.workflow_manager import WorkflowManager
     from ignite.app.contracts.workflow_run_repository import (
         WorkflowRunRepository,
     )
@@ -252,13 +253,21 @@ async def test_run_workflow_job_runs_through_the_service() -> None:
     assert calls == [("hello", "gpt-4o", run_id)]
 
 
+def workflow_manager(runs: StubWorkflowRunRepository) -> WorkflowManager:
+    """Build the workflow manager over a stub run repository."""
+    return WorkflowService(
+        cast("Any", None),
+        cast("WorkflowRunRepository", runs),
+    )
+
+
 async def test_run_workflow_action_dispatches_the_job() -> None:
     """Record the run, queue the job and return its identifier."""
     jobs = RecordingJobDispatcher()
     runs = StubWorkflowRunRepository()
     action = RunWorkflowAction(
         jobs,
-        cast("WorkflowRunRepository", runs),
+        workflow_manager(runs),
         ModelCatalog(ai_config()),
     )
 
@@ -286,7 +295,7 @@ async def test_run_workflow_action_resolves_and_validates_the_model() -> None:
     runs = StubWorkflowRunRepository()
     action = RunWorkflowAction(
         jobs,
-        cast("WorkflowRunRepository", runs),
+        workflow_manager(runs),
         ModelCatalog(ai_config()),
     )
 
@@ -346,7 +355,7 @@ async def test_workflow_controller_shows_owned_run() -> None:
     resource = await WorkflowController().show(
         record.id,
         current,
-        cast("WorkflowRunRepository", runs),
+        workflow_manager(runs),
         WorkflowRunPolicy(),
     )
 
@@ -362,7 +371,7 @@ async def test_workflow_controller_rejects_missing_runs() -> None:
         await WorkflowController().show(
             uuid4(),
             current,
-            cast("WorkflowRunRepository", StubWorkflowRunRepository()),
+            workflow_manager(StubWorkflowRunRepository()),
             WorkflowRunPolicy(),
         )
 
@@ -472,7 +481,7 @@ async def test_run_workflow_replays_the_run_for_a_repeated_key() -> None:
     runs = StubWorkflowRunRepository()
     action = RunWorkflowAction(
         jobs,
-        cast("WorkflowRunRepository", runs),
+        workflow_manager(runs),
         ModelCatalog(ai_config()),
     )
 
@@ -500,7 +509,7 @@ async def test_run_workflow_keys_are_scoped_to_the_user() -> None:
     runs = StubWorkflowRunRepository()
     action = RunWorkflowAction(
         jobs,
-        cast("WorkflowRunRepository", runs),
+        workflow_manager(runs),
         ModelCatalog(ai_config()),
     )
 

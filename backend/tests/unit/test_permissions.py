@@ -191,8 +191,6 @@ async def test_permission_service_crud(
     permissions = SqlPermissionRepository(session)
 
     assert list(await service.list()) == []
-    with pytest.raises(PermissionNotFoundError):
-        await service.first()
 
     users_read = await service.create(
         name="users:read",
@@ -205,7 +203,6 @@ async def test_permission_service_crud(
     assert channels_update.resource is Resource.CHANNELS
     assert channels_update.action == "update"
     assert await service.get(users_read.id) is users_read
-    assert await service.first() is users_read
     assert len(await service.list()) == 2
     assert await permissions.find_by_name("users:read") is users_read
     assert await permissions.name_exists("users:read")

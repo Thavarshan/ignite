@@ -32,14 +32,6 @@ class ChannelManager(Protocol):
         """
         ...
 
-    async def first(self) -> Channel:
-        """Return the first channel, raising when none exist.
-
-        Returns:
-            The first channel, raising when none exist.
-        """
-        ...
-
     async def get(
         self,
         channel_id: int,

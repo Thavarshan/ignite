@@ -61,14 +61,6 @@ class UserRepository(Protocol):
         """
         ...
 
-    async def first(self) -> User | None:
-        """Return the first user, if any.
-
-        Returns:
-            The first user, if any.
-        """
-        ...
-
     async def add(self, instance: User) -> User:
         """Persist and return ``instance``.
 

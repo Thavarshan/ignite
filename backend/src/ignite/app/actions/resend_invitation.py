@@ -3,9 +3,7 @@
 This module implements the resend invitation action.
 """
 
-from ignite.app.contracts.authenticator import (
-    Authenticator,
-)
+from ignite.app.contracts.invitation_manager import InvitationManager
 from ignite.app.models.user import User
 
 
@@ -13,16 +11,16 @@ class ResendInvitationAction:
     """Send a fresh invitation to a user who has not set a password.
 
     Attributes:
-        auth: Authentication configuration.
+        invitations: Invitation manager.
     """
 
-    def __init__(self, auth: Authenticator) -> None:
-        """Store the authenticator.
+    def __init__(self, invitations: InvitationManager) -> None:
+        """Store the invitation manager.
 
         Args:
-            auth: Authentication configuration.
+            invitations: Invitation manager.
         """
-        self.auth: Authenticator = auth
+        self.invitations: InvitationManager = invitations
 
     async def execute(self, user: User) -> None:
         """Issue a new invitation link for ``user``.
@@ -30,4 +28,4 @@ class ResendInvitationAction:
         Args:
             user: User still waiting on their invitation.
         """
-        await self.auth.resend_invitation(user)
+        await self.invitations.resend_invitation(user)

@@ -108,7 +108,7 @@ link is issued when the job runs, so the queue never stores a setup token. The
 job skips users who have already set a password:
 
 ```text
-AuthService.invite_user()
+InvitationService.invite_user()
   └─ dispatch(UserInvited)
       └─ SendInvitationEmail listener
           └─ JobDispatcher.dispatch(SendInvitationEmailJob)

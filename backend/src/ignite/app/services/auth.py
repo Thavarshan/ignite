@@ -4,7 +4,6 @@ This module implements the authentication service.
 """
 
 import json
-import secrets
 
 import structlog
 
@@ -31,14 +30,11 @@ from ignite.app.contracts.user_manager import (
 from ignite.app.enums.role import Role
 from ignite.app.events import (
     UserAuthenticated,
-    UserInvited,
     UserLoggedOut,
     UserRegistered,
 )
 from ignite.app.exceptions import (
     InvalidTokenError,
-    InvitationNotPendingError,
-    RoleNotFoundError,
     UserNotFoundError,
 )
 from ignite.app.models.user import User
@@ -46,6 +42,7 @@ from ignite.app.policies.access import attach_permissions
 from ignite.app.support.attempt import attempt
 from ignite.app.support.err import Err
 from ignite.app.support.ok import Ok
+from ignite.app.support.predefined_role import assign_predefined_role
 
 logger = structlog.get_logger(__name__)
 
@@ -121,79 +118,11 @@ class AuthService(DispatchesEvents, Authenticator):
             email=email,
             password=password,
         )
-        await self._assign_role(user, role)
+        await assign_predefined_role(self.roles, user.id, role)
         await self.dispatch(
             UserRegistered(user_id=user.id, name=user.name, email=user.email),
         )
         return self._result(user)
-
-    async def resend_invitation(self, user: User) -> None:
-        """Queue a new invitation email, which replaces the previous link.
-
-        Args:
-            user: User still waiting on their invitation.
-
-        Raises:
-            InvitationNotPendingError: The user already set a password.
-        """
-        if not user.invitation_pending:
-            raise InvitationNotPendingError
-        await self.dispatch(
-            UserInvited(user_id=user.id, name=user.name, email=user.email),
-        )
-
-    async def invite_user(
-        self,
-        *,
-        name: str,
-        email: str,
-        role: Role = Role.USER,
-    ) -> User:
-        """Create a user with ``role`` and invite them to set a password.
-
-        The account gets a random password nobody knows, so it cannot be used
-        to sign in until the invitation link sets a real one.
-
-        Args:
-            name: Name of the record.
-            email: Email address.
-            role: Predefined role assigned to the new user.
-
-        Returns:
-            The new user.
-        """
-        user = await self.users.create(
-            name=name,
-            email=email,
-            password=secrets.token_urlsafe(32),
-            invitation_pending=True,
-        )
-        await self._assign_role(user, role)
-        await self.dispatch(
-            UserInvited(user_id=user.id, name=user.name, email=user.email),
-        )
-        return user
-
-    async def _assign_role(self, user: User, role: Role) -> None:
-        """Assign the predefined ``role`` to a newly registered user.
-
-        Args:
-            user: Newly registered user.
-            role: Predefined role to assign.
-        """
-        match = next(
-            (
-                item
-                for item in await self.roles.list()
-                if item.slug == role.value
-            ),
-            None,
-        )
-        if match is None:
-            if role is not Role.USER:
-                raise RoleNotFoundError
-            return
-        await self.roles.sync_roles(user.id, [match.id])
 
     async def login(self, *, email: str, password: str) -> AuthResult:
         """Authenticate a user and return an access token.

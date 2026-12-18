@@ -100,17 +100,6 @@ class UserService(DispatchesEvents, UserManager):
         """
         return await self.users.all(page)
 
-    async def first(self) -> User:
-        """Return the first user, raising when none exist.
-
-        Returns:
-            The first user, raising when none exist.
-        """
-        return require_found(
-            await self.users.first(),
-            UserNotFoundError,
-        )
-
     async def get(
         self,
         user_id: int,

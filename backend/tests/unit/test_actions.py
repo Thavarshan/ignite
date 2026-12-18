@@ -15,6 +15,7 @@ from ignite.app.support.repository import Config
 from tests.unit.fakes import (
     RecordingDispatcher,
     build_auth_service,
+    build_invitation_service,
     build_user_service,
 )
 
@@ -85,7 +86,7 @@ async def test_invite_user_action_creates_user_and_dispatches_invitation(
 ) -> None:
     """Create a user with the default role and dispatch an invitation."""
     action = InviteUserAction(
-        build_auth_service(session, jwt_config, dispatcher),
+        build_invitation_service(session, dispatcher),
     )
 
     user = await action.execute(name="Grace Hopper", email="grace@example.com")
@@ -105,7 +106,7 @@ async def test_invite_user_action_rejects_an_unseeded_elevated_role(
 ) -> None:
     """Refuse an elevated role that has not been seeded."""
     action = InviteUserAction(
-        build_auth_service(session, jwt_config, dispatcher),
+        build_invitation_service(session, dispatcher),
     )
 
     with pytest.raises(RoleNotFoundError):
