@@ -492,6 +492,10 @@ jobs:
           python-version: "3.12"
       - name: Install the Chromium browser for Playwright
         run: npm --prefix frontend exec -- playwright install --with-deps chromium
+      - name: Prepare the application environment
+        run: |
+          cp backend/.env.example backend/.env
+          make key-generate
       - name: Run end-to-end tests against a seeded database
         run: make e2e
       - name: Upload Playwright report
