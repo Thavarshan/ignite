@@ -6,6 +6,15 @@ All notable changes to this project will be documented here.
 
 ### Changed
 
+- Frontend redesign of the forum surfaces, using shadcn/ui components only:
+  an indigo accent on a neutral palette (light and dark), a refined header with
+  a Ctrl/Cmd+K jump menu for pages and channels, richer channel cards, a thread
+  list with client-side search and sorting of the current page, an "Author"
+  badge on replies by the thread's author, and a reply composer that posts with
+  Ctrl/Cmd+Enter. Added the shadcn `separator`, `tooltip`, `toggle-group`,
+  `command`, `hover-card`, `kbd` and `input-group` components (and `cmdk`).
+  Avatar initials in the header now use the first and last word of a name, like
+  the rest of the app.
 - **Breaking:** anonymous registration is closed unless `AUTH_REGISTRATION=open`
   or `APP_ENV=local`. Closed sign-up answers `403 registration_closed`;
   administrators can still create users. Migration: set `AUTH_REGISTRATION=open`

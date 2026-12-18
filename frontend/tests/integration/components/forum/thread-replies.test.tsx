@@ -42,6 +42,7 @@ function renderReplies(props: Props = {}) {
       token={TOKEN}
       threadSlug="hello"
       authorName="Ada Lovelace"
+      authorId={ada.id}
       replies={replies}
       error={error}
       userId={userId}
@@ -59,6 +60,36 @@ function items() {
 }
 
 describe("ThreadReplies", () => {
+  it("marks replies written by the thread's author", () => {
+    renderReplies();
+
+    expect(within(items()[0]).getByText("Author")).toBeInTheDocument();
+    expect(within(items()[1]).queryByText("Author")).not.toBeInTheDocument();
+  });
+
+  it("posts the reply with Ctrl+Enter", async () => {
+    let body: unknown;
+    server.use(
+      http.post(apiUrl("/v1/threads/hello/replies"), async ({ request }) => {
+        body = await readBody(request);
+        return HttpResponse.json(makeReply({ body: "Fast one" }), {
+          status: 201,
+        });
+      }),
+    );
+    const { onReload } = renderReplies();
+
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "Write a reply" }),
+      "Fast one{Control>}{Enter}{/Control}",
+    );
+
+    await waitFor(() => {
+      expect(onReload).toHaveBeenCalled();
+    });
+    expect(body).toEqual({ body: "Fast one" });
+  });
+
   describe("heading", () => {
     it.each([
       ["not loaded", undefined, "Replies"],

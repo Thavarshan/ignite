@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Hash } from "lucide-react";
+import { ArrowUpRight, Hash } from "lucide-react";
 import { LoadError } from "@/components/common/load-error";
 import {
   Card,
@@ -95,17 +95,23 @@ function NoChannels({
 
 function ChannelCard({ channel }: { channel: Channel }) {
   return (
-    <Link href={`/channels/${channel.slug}`} className="group">
-      <Card className="h-full transition-colors group-hover:border-foreground/25">
-        <CardHeader className="space-y-2">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Hash className="size-4 text-muted-foreground" />
-            {channel.name}
-          </CardTitle>
+    <Link
+      href={`/channels/${channel.slug}`}
+      className="group rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      <Card className="h-full transition-all group-hover:-translate-y-0.5 group-hover:border-primary/40 group-hover:shadow-md">
+        <CardHeader className="space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="flex size-9 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+              <Hash className="size-4" />
+            </span>
+            <ArrowUpRight className="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+          </div>
+          <CardTitle className="text-base">{channel.name}</CardTitle>
           <CardDescription className="line-clamp-2 min-h-10">
             {channel.description ?? "No description yet."}
           </CardDescription>
-          <p className="pt-2 text-xs text-muted-foreground">
+          <p className="border-t pt-3 text-xs text-muted-foreground">
             Active {formatRelative(channel.updated_at)}
           </p>
         </CardHeader>

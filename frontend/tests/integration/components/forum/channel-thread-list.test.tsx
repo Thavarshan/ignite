@@ -42,7 +42,82 @@ function fullPage() {
   );
 }
 
+function titles(): string[] {
+  return screen
+    .getAllByRole("listitem")
+    .map((item) => within(item).getAllByRole("link")[0].textContent);
+}
+
 describe("ChannelThreadList", () => {
+  it("sorts the page by latest activity, oldest, or title", async () => {
+    renderList({
+      threads: [
+        makeThread({
+          id: 1,
+          slug: "b",
+          title: "Beta",
+          updated_at: "2026-01-02T00:00:00Z",
+        }),
+        makeThread({
+          id: 2,
+          slug: "c",
+          title: "Charlie",
+          updated_at: "2026-01-03T00:00:00Z",
+        }),
+        makeThread({
+          id: 3,
+          slug: "a",
+          title: "Alpha",
+          updated_at: "2026-01-01T00:00:00Z",
+        }),
+      ],
+    });
+
+    expect(titles()).toEqual(["Charlie", "Beta", "Alpha"]);
+
+    await userEvent.click(screen.getByRole("radio", { name: "Oldest" }));
+    expect(titles()).toEqual(["Alpha", "Beta", "Charlie"]);
+
+    await userEvent.click(screen.getByRole("radio", { name: "Title" }));
+    expect(titles()).toEqual(["Alpha", "Beta", "Charlie"]);
+
+    await userEvent.click(screen.getByRole("radio", { name: "Latest" }));
+    expect(titles()).toEqual(["Charlie", "Beta", "Alpha"]);
+  });
+
+  it("filters the page by title or author and explains an empty result", async () => {
+    renderList({
+      threads: [
+        makeThread({
+          id: 1,
+          slug: "r",
+          title: "Refund help",
+          author: makeUser({ name: "Ada Lovelace", username: "ada" }),
+        }),
+        makeThread({
+          id: 2,
+          slug: "l",
+          title: "Login bug",
+          author: makeUser({ name: "Grace Hopper", username: "grace" }),
+        }),
+      ],
+    });
+    const search = screen.getByRole("textbox", { name: "Search threads" });
+
+    await userEvent.type(search, "grace");
+    expect(titles()).toEqual(["Login bug"]);
+
+    await userEvent.clear(search);
+    await userEvent.type(search, "refund");
+    expect(titles()).toEqual(["Refund help"]);
+
+    await userEvent.clear(search);
+    await userEvent.type(search, "zzz");
+    expect(
+      screen.getByText("No threads match your search"),
+    ).toBeInTheDocument();
+  });
+
   it("lists each thread with a link, its author, and the last activity time", () => {
     const { container } = renderList({
       threads: [
@@ -58,15 +133,6 @@ describe("ChannelThreadList", () => {
       ],
     });
 
-    expect(
-      screen.getByRole("columnheader", { name: "Thread" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("columnheader", { name: "Started by" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("columnheader", { name: "Last activity" }),
-    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Hello there" })).toHaveAttribute(
       "href",
       "/threads/hello",
@@ -106,7 +172,7 @@ describe("ChannelThreadList", () => {
     expect(container.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(
       4,
     );
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
   });
 
   it("keeps showing the rows while a later load is in progress", () => {
@@ -127,7 +193,7 @@ describe("ChannelThreadList", () => {
         "No threads here yet. Start one and the conversation begins.",
       ),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
   });
 
   it("shows the empty state when the threads have not arrived yet", () => {

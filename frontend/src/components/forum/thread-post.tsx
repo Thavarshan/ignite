@@ -5,6 +5,7 @@ import { UserAvatar } from "@/components/common/user-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 import type { Thread } from "@/lib/api";
 import { formatRelative } from "@/lib/format";
 
@@ -26,11 +27,11 @@ export function ThreadPost({
   onDelete,
 }: ThreadPostProps) {
   return (
-    <Card>
-      <CardContent className="space-y-6 pt-6">
+    <Card className="shadow-sm">
+      <CardContent className="space-y-5 pt-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <UserAvatar name={thread.author.name} />
+            <UserAvatar name={thread.author.name} className="size-11" />
             <div className="leading-tight">
               <p className="text-sm font-medium">
                 <Link
@@ -75,7 +76,8 @@ export function ThreadPost({
             ) : null}
           </div>
         </div>
-        <p className="whitespace-pre-wrap text-sm leading-7">{thread.body}</p>
+        <Separator />
+        <p className="whitespace-pre-wrap text-base leading-7">{thread.body}</p>
       </CardContent>
     </Card>
   );

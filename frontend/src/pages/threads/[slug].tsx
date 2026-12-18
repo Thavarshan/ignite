@@ -204,6 +204,7 @@ function ThreadBody({
         token={token}
         threadSlug={slug}
         authorName={current.author.name}
+        authorId={current.author.id}
         replies={replies}
         error={repliesError}
         userId={userId}

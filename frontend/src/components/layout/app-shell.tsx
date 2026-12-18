@@ -10,7 +10,15 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { CommandMenu } from "@/components/layout/command-menu";
+import { UserAvatar } from "@/components/common/user-avatar";
+import { Separator } from "@/components/ui/separator";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -65,15 +73,6 @@ function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function initialsOf(name: string): string {
-  return name
-    .split(" ")
-    .map((part) => part.charAt(0))
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-}
-
 /**
  * Horizontal navigation links shown on medium and larger screens.
  */
@@ -93,8 +92,9 @@ function DesktopNav({
           size="sm"
           variant="ghost"
           className={cn(
-            "text-muted-foreground",
-            isActive(pathname, item.href) && "bg-muted text-foreground",
+            "text-muted-foreground hover:text-foreground",
+            isActive(pathname, item.href) &&
+              "bg-accent font-medium text-accent-foreground hover:bg-accent",
           )}
         >
           <Link href={item.href}>{item.label}</Link>
@@ -183,11 +183,7 @@ function AccountMenu({
           className="rounded-full"
           aria-label="Account menu"
         >
-          <Avatar className="size-8">
-            <AvatarFallback className="text-xs">
-              {user ? initialsOf(user.name) : "?"}
-            </AvatarFallback>
-          </Avatar>
+          <UserAvatar name={user?.name ?? "?"} />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
@@ -227,7 +223,7 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const router = useRouter();
-  const { user, logout, can } = useAuth();
+  const { user, token, logout, can } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const canAdminister =
     can("users:read") || can("roles:read") || can("permissions:read");
@@ -239,82 +235,101 @@ export function AppShell({
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-6">
-          <Link
-            href="/dashboard"
-            className="flex items-center gap-2 font-semibold"
-          >
-            <span className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
-              <Flame className="size-4" />
-            </span>
-            Ignite
-          </Link>
+    <TooltipProvider>
+      <div className="flex min-h-screen flex-col bg-background">
+        <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+          <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-6">
+            <Link
+              href="/dashboard"
+              className="flex items-center gap-2 font-semibold"
+            >
+              <span className="flex size-7 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+                <Flame className="size-4" />
+              </span>
+              Ignite
+            </Link>
 
-          <DesktopNav items={navItems} pathname={router.pathname} />
+            <DesktopNav items={navItems} pathname={router.pathname} />
 
-          <div className="ml-auto flex items-center gap-2">
-            <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-              <SheetTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="md:hidden"
-                  aria-label="Open navigation"
-                >
-                  <Menu />
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="left">
-                <SheetHeader>
-                  <SheetTitle>Ignite</SheetTitle>
-                  <SheetDescription>Navigate the workspace.</SheetDescription>
-                </SheetHeader>
-                <MobileNav
-                  items={navItems}
-                  pathname={router.pathname}
-                  onNavigate={() => {
-                    setMenuOpen(false);
-                  }}
-                />
-              </SheetContent>
-            </Sheet>
+            <div className="ml-auto flex items-center gap-2">
+              <CommandMenu token={token} links={navItems} />
+              <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+                <SheetTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="md:hidden"
+                    aria-label="Open navigation"
+                  >
+                    <Menu />
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="left">
+                  <SheetHeader>
+                    <SheetTitle>Ignite</SheetTitle>
+                    <SheetDescription>Navigate the workspace.</SheetDescription>
+                  </SheetHeader>
+                  <MobileNav
+                    items={navItems}
+                    pathname={router.pathname}
+                    onNavigate={() => {
+                      setMenuOpen(false);
+                    }}
+                  />
+                </SheetContent>
+              </Sheet>
 
-            <AccountMenu user={user} onSignOut={() => void handleSignOut()} />
+              <Separator
+                orientation="vertical"
+                className="mx-1 hidden h-5 sm:block"
+              />
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span>
+                    <AccountMenu
+                      user={user}
+                      onSignOut={() => void handleSignOut()}
+                    />
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>{user?.name ?? "Account"}</TooltipContent>
+              </Tooltip>
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
 
-      <main className="mx-auto max-w-6xl space-y-8 px-6 py-10">
-        <div className="space-y-4">
-          {breadcrumbs && breadcrumbs.length > 0 ? (
-            <Crumbs crumbs={breadcrumbs} />
-          ) : null}
+        <main className="mx-auto w-full max-w-6xl flex-1 space-y-8 px-6 py-10">
+          <div className="space-y-4">
+            {breadcrumbs && breadcrumbs.length > 0 ? (
+              <Crumbs crumbs={breadcrumbs} />
+            ) : null}
 
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="space-y-1">
-              <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-              {description ? (
-                <p className="max-w-2xl text-sm text-muted-foreground">
-                  {description}
-                </p>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div className="space-y-1">
+                <h1 className="text-3xl font-semibold tracking-tight">
+                  {title}
+                </h1>
+                {description ? (
+                  <p className="max-w-2xl text-sm text-muted-foreground">
+                    {description}
+                  </p>
+                ) : null}
+              </div>
+              {actions ? (
+                <div className="flex items-center gap-2">{actions}</div>
               ) : null}
             </div>
-            {actions ? (
-              <div className="flex items-center gap-2">{actions}</div>
-            ) : null}
           </div>
-        </div>
-        {children}
-      </main>
+          {children}
+        </main>
 
-      <footer className="border-t">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-6 py-6 text-xs text-muted-foreground">
-          <span>Ignite workspace</span>
-          <span>Need help? Ask in a channel.</span>
-        </div>
-      </footer>
-    </div>
+        <footer className="border-t bg-muted/30">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-6 py-6 text-xs text-muted-foreground">
+            <span>Ignite workspace</span>
+            <span>Need help? Ask in a channel.</span>
+          </div>
+        </footer>
+      </div>
+    </TooltipProvider>
   );
 }

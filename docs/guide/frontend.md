@@ -120,6 +120,20 @@ an HTTP-only, `SameSite` cookie (with CSRF protection) or a backend-for-frontend
 session layer is deferred until the authentication service work settles; do it
 before handling data that is more sensitive than support conversations.
 
+## Interface
+
+All interface elements come from shadcn/ui (`src/components/ui`); pages and
+feature components compose them and add no native controls of their own. The
+palette is neutral with one indigo accent defined in `src/styles/globals.css`
+(`--primary`, `--accent`, `--ring`), for light and dark. Add components with
+`npx shadcn@latest add <name>`, then give each function a JSDoc comment and
+remove unused exports, which `make docs-check` and `make dead-code` enforce.
+
+Forum conveniences that work on data already loaded: Ctrl/Cmd+K opens the jump
+menu (pages, and channels loaded when it opens), the channel thread list can be
+searched and sorted, but only for the page shown, and Ctrl/Cmd+Enter posts a
+reply.
+
 ## Security headers
 
 `next.config.ts` sets these on every response, built by

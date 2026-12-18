@@ -4,6 +4,7 @@ import { useRouter } from "next/router";
 import { useEffect } from "react";
 import { Bot, Hash, MessageSquare, ShieldCheck } from "lucide-react";
 import { PageLoader } from "@/components/auth/page-loader";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -73,6 +74,9 @@ export default function HomePage() {
         </header>
 
         <section className="mx-auto max-w-3xl px-6 py-20 text-center">
+          <Badge variant="secondary" className="mb-6">
+            Channels, threads and AI in one workspace
+          </Badge>
           <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
             Discuss, automate and govern in one place.
           </h1>
@@ -92,12 +96,15 @@ export default function HomePage() {
 
         <section className="mx-auto grid max-w-6xl gap-4 px-6 pb-24 sm:grid-cols-2">
           {FEATURES.map((feature) => (
-            <Card key={feature.title}>
+            <Card
+              key={feature.title}
+              className="transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
+            >
               <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-base">
+                <span className="mb-2 flex size-9 items-center justify-center rounded-lg bg-accent text-accent-foreground">
                   <feature.icon className="size-4" />
-                  {feature.title}
-                </CardTitle>
+                </span>
+                <CardTitle className="text-base">{feature.title}</CardTitle>
                 <CardDescription>{feature.text}</CardDescription>
               </CardHeader>
             </Card>

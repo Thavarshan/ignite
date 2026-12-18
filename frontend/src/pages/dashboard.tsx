@@ -6,7 +6,11 @@ import { ChannelDialog } from "@/components/forum/channel-dialog";
 import { ChannelList } from "@/components/forum/channel-list";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { useAuth } from "@/contexts/auth-context";
 import { useApiResource } from "@/hooks/use-api-resource";
 import { useRequireAuth } from "@/hooks/use-require-auth";
@@ -62,18 +66,19 @@ export default function DashboardPage() {
           ) : null
         }
       >
-        <div className="relative max-w-md">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
+        <InputGroup className="max-w-md bg-card">
+          <InputGroupAddon>
+            <Search />
+          </InputGroupAddon>
+          <InputGroupInput
             aria-label="Search channels"
             placeholder="Search channels"
-            className="pl-9"
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);
             }}
           />
-        </div>
+        </InputGroup>
 
         <ChannelList
           channels={visible}

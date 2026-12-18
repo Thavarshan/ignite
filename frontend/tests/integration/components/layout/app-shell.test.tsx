@@ -3,8 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AppShell } from "@/components/layout/app-shell";
 import { AuthProvider } from "@/contexts/auth-context";
-import { jsonHandler } from "../../../support/api";
-import { makePermission, makeUser } from "../../../support/fixtures";
+import { getJson, jsonHandler } from "../../../support/api";
+import {
+  collection,
+  makeChannel,
+  makePermission,
+  makeUser,
+} from "../../../support/fixtures";
 import { server } from "../../../support/server";
 import { signIn, signInAsAdmin } from "../../../support/session";
 
@@ -193,10 +198,10 @@ describe("AppShell", () => {
       renderShell();
 
       expect(await screen.findByRole("link", { name: "Users" })).toHaveClass(
-        "bg-muted",
+        "bg-accent",
       );
       expect(screen.getByRole("link", { name: "Roles" })).not.toHaveClass(
-        "bg-muted",
+        "bg-accent",
       );
     } finally {
       mocks.router.pathname = "/dashboard";
@@ -219,13 +224,13 @@ describe("AppShell", () => {
     ).toHaveAttribute("href", "/account");
   });
 
-  it("uses the initials of the first two words of the name", async () => {
+  it("uses the first and last initials of the name", async () => {
     server.use(
       ...signIn({ user: makeUser({ name: "Grace Brewster Hopper" }) }),
     );
     renderShell();
 
-    expect(await screen.findByText("GB")).toBeInTheDocument();
+    expect(await screen.findByText("GH")).toBeInTheDocument();
   });
 
   it("uses a single initial for a single-word name", async () => {
@@ -339,5 +344,38 @@ describe("AppShell", () => {
     } finally {
       mocks.router.pathname = "/dashboard";
     }
+  });
+
+  it("opens the jump menu with Ctrl+K and goes to a channel", async () => {
+    server.use(
+      ...signIn(),
+      getJson(
+        "/v1/channels",
+        collection([makeChannel({ name: "General", slug: "general" })]),
+      ),
+    );
+    renderShell();
+    await screen.findByText("AL");
+
+    await userEvent.keyboard("{Control>}k{/Control}");
+
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(await within(dialog).findByText("General"));
+    expect(mocks.router.push).toHaveBeenCalledWith("/channels/general");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+  });
+
+  it("opens the jump menu from the header and goes to a page", async () => {
+    server.use(...signIn(), getJson("/v1/channels", collection([])));
+    renderShell();
+    await screen.findByText("AL");
+
+    await userEvent.click(screen.getByRole("button", { name: /Jump to/ }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(within(dialog).getByText("AI workflows"));
+
+    expect(mocks.router.push).toHaveBeenCalledWith("/workflows");
   });
 });

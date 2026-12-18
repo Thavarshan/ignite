@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { useState, type SubmitEvent } from "react";
-import { Pencil, Send, Trash2 } from "lucide-react";
+import { MessageCircle, Pencil, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { LoadError } from "@/components/common/load-error";
 import { UserAvatar } from "@/components/common/user-avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Kbd } from "@/components/ui/kbd";
 import { Textarea } from "@/components/ui/textarea";
 import { repliesApi, type Reply } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
@@ -16,6 +18,7 @@ interface ThreadRepliesProps {
   token: string;
   threadSlug: string;
   authorName: string;
+  authorId?: number;
   replies: Reply[] | undefined;
   error: unknown;
   userId: number | undefined;
@@ -34,6 +37,7 @@ export function ThreadReplies({
   token,
   threadSlug,
   authorName,
+  authorId,
   replies,
   error,
   userId,
@@ -46,7 +50,8 @@ export function ThreadReplies({
 
   return (
     <section className="mt-10 space-y-4">
-      <h2 className="text-lg font-semibold tracking-tight">
+      <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+        <MessageCircle className="size-5 text-muted-foreground" />
         {count > 0
           ? `${count} ${count === 1 ? "reply" : "replies"}`
           : "Replies"}
@@ -58,6 +63,7 @@ export function ThreadReplies({
         <ReplyList
           token={token}
           replies={replies ?? []}
+          authorId={authorId}
           userId={userId}
           canUpdate={canUpdate}
           canDelete={canDelete}
@@ -84,6 +90,7 @@ export function ThreadReplies({
 interface ReplyListProps {
   token: string;
   replies: Reply[];
+  authorId?: number;
   userId: number | undefined;
   canUpdate: boolean;
   canDelete: boolean;
@@ -93,6 +100,7 @@ interface ReplyListProps {
 function ReplyList({
   token,
   replies,
+  authorId,
   userId,
   canUpdate,
   canDelete,
@@ -134,6 +142,7 @@ function ReplyList({
           <ReplyItem
             key={reply.id}
             reply={reply}
+            byThreadAuthor={authorId === reply.author.id}
             canEdit={owns || canUpdate}
             canDelete={owns || canDelete}
             editing={editingId === reply.id}
@@ -158,6 +167,7 @@ function ReplyList({
 
 interface ReplyItemProps {
   reply: Reply;
+  byThreadAuthor: boolean;
   canEdit: boolean;
   canDelete: boolean;
   editing: boolean;
@@ -172,6 +182,7 @@ interface ReplyItemProps {
 
 function ReplyItem({
   reply,
+  byThreadAuthor,
   canEdit,
   canDelete,
   editing,
@@ -185,11 +196,11 @@ function ReplyItem({
 }: ReplyItemProps) {
   return (
     <li>
-      <Card>
+      <Card className="transition-colors hover:border-foreground/20">
         <CardContent className="space-y-3 pt-6">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-2">
-              <UserAvatar name={reply.author.name} className="size-7" />
+              <UserAvatar name={reply.author.name} className="size-8" />
               <span className="text-sm font-medium">
                 <Link
                   href={`/users/${reply.author.username}`}
@@ -201,6 +212,9 @@ function ReplyItem({
                   @{reply.author.username}
                 </span>
               </span>
+              {byThreadAuthor ? (
+                <Badge variant="secondary">Author</Badge>
+              ) : null}
             </div>
             <time
               className="text-xs text-muted-foreground"
@@ -304,7 +318,7 @@ function ReplyComposer({
   return (
     <form
       onSubmit={(event) => void handlePost(event)}
-      className="space-y-3 pt-4"
+      className="space-y-3 rounded-xl border bg-card p-4 shadow-sm"
     >
       <Textarea
         aria-label="Write a reply"
@@ -315,8 +329,21 @@ function ReplyComposer({
         onChange={(event) => {
           setDraft(event.target.value);
         }}
+        onKeyDown={(event) => {
+          if (
+            event.key === "Enter" &&
+            (event.metaKey || event.ctrlKey) &&
+            draft.trim() &&
+            !posting
+          ) {
+            event.currentTarget.form?.requestSubmit();
+          }
+        }}
       />
-      <div className="flex justify-end">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs text-muted-foreground">
+          <Kbd>⌘</Kbd> <Kbd>Enter</Kbd> to post · {draft.length}/10000
+        </p>
         <Button type="submit" disabled={posting || !draft.trim()}>
           <Send />
           Post reply
