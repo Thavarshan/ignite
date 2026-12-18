@@ -40,6 +40,7 @@ from ignite.app.exceptions import (
     ChannelNotFoundError,
     ChannelSlugAlreadyTakenError,
     ReplyNotFoundError,
+    ReservedChannelError,
     ThreadNotFoundError,
     ThreadSlugAlreadyTakenError,
 )
@@ -350,6 +351,21 @@ async def test_channel_service_maps_slug_race(
 
     with pytest.raises(ChannelSlugAlreadyTakenError):
         await service.create(name="General", user_id=user.id)
+
+
+async def test_support_channel_cannot_be_deleted(
+    session: AsyncSession,
+    dispatcher: RecordingDispatcher,
+) -> None:
+    """Keep the reserved support channel, because support threads rely on it."""
+    user = await create_user(session, dispatcher)
+    service = build_channel_service(session)
+    support = await service.create(name="Support", user_id=user.id)
+
+    with pytest.raises(ReservedChannelError):
+        await service.delete(support.id)
+
+    assert await service.get(support.id) is support
 
 
 async def test_thread_service_crud(

@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ignite.app.events import UserInvited
+from ignite.app.events import UserInvited, UserUpdated
 from ignite.app.exceptions import (
     InvalidSetupTokenError,
     InvitationNotPendingError,
@@ -57,6 +57,7 @@ async def test_invited_user_sets_a_password_with_the_link(
 
     await users.complete_setup(token=token, password="chosen-password")
 
+    assert not any(isinstance(e, UserUpdated) for e in dispatcher.events)
     signed_in = await users.authenticate(
         email="ada@example.com",
         password="chosen-password",

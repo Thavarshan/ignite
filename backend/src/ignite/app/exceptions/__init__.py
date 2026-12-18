@@ -47,6 +47,7 @@ from ignite.app.exceptions.permission_not_found_error import (
     PermissionNotFoundError,
 )
 from ignite.app.exceptions.reply_not_found_error import ReplyNotFoundError
+from ignite.app.exceptions.reserved_channel_error import ReservedChannelError
 from ignite.app.exceptions.role_not_found_error import RoleNotFoundError
 from ignite.app.exceptions.role_slug_already_taken_error import (
     RoleSlugAlreadyTakenError,
@@ -89,6 +90,7 @@ __all__ = [
     "PermissionNameAlreadyTakenError",
     "PermissionNotFoundError",
     "ReplyNotFoundError",
+    "ReservedChannelError",
     "RoleNotFoundError",
     "RoleSlugAlreadyTakenError",
     "ThreadNotFoundError",

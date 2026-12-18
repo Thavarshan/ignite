@@ -17,6 +17,7 @@ from ignite.app.events import ChannelCreated, ChannelDeleted, ChannelUpdated
 from ignite.app.exceptions import (
     ChannelNotFoundError,
     ChannelSlugAlreadyTakenError,
+    ReservedChannelError,
 )
 from ignite.app.models.channel import Channel
 from ignite.app.pagination.page import Page
@@ -199,8 +200,13 @@ class ChannelService(DispatchesEvents, ChannelManager):
 
         Args:
             channel_id: Identifier of the channel.
+
+        Raises:
+            ReservedChannelError: The channel is the reserved support channel.
         """
         channel = await self.get(channel_id)
+        if channel.slug == SUPPORT_CHANNEL_SLUG:
+            raise ReservedChannelError
         await self.channels.delete(channel)
         await self.dispatch(
             ChannelDeleted(

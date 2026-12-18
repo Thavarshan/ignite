@@ -277,8 +277,11 @@ class UserService(DispatchesEvents, UserManager):
             raise InvalidSetupTokenError
         user.setup_token_hash = None
         user.setup_token_expires_at = None
-        await self.users.save(user)
-        return await self.update(user.id, password=password)
+        user.password = self.hasher.hash(password)
+        user.token_version = (user.token_version or 0) + 1
+        user = await self._persist(user)
+        await forget_user_snapshot(self.cache, user.id)
+        return user
 
     async def revoke_tokens(self, user_id: int) -> None:
         """Invalidate every outstanding token for the user.
