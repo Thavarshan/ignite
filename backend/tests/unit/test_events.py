@@ -11,7 +11,7 @@ from ignite.app.events import (
     UserUpdated,
 )
 from ignite.bootstrap import create_container
-from tests.unit.fakes import RecordingDispatcher
+from tests.unit.fakes import MemoryOutbox, RecordingDispatcher
 
 
 def test_event_exposes_name_and_timestamp() -> None:
@@ -92,17 +92,62 @@ async def test_dispatcher_isolates_failing_listeners() -> None:
 async def test_deferred_dispatcher_delivers_only_on_flush() -> None:
     """Hold events until the request's transaction has committed."""
     recorder = RecordingDispatcher()
-    deferred = DeferredEventDispatcher(recorder)
+    outbox = MemoryOutbox()
+    deferred = DeferredEventDispatcher(recorder, outbox)
     event = UserUpdated(user_id=1, name="Ada", email="ada@example.com")
 
     await deferred.dispatch(event)
     assert recorder.events == []
+    assert [record.name for record in outbox.records] == ["UserUpdated"]
+    assert outbox.records[0].delivered_at is None
+
+    await deferred.flush()
+    assert recorder.events == [event]
+    assert outbox.records[0].delivered_at is not None
 
     await deferred.flush()
     assert recorder.events == [event]
 
+
+async def test_deferred_dispatcher_leaves_failed_deliveries_for_the_relay() -> (
+    None
+):
+    """Keep an event undelivered when delivery fails, and deliver the rest."""
+
+    class FailsOnce(RecordingDispatcher):
+        async def dispatch(self, event: Event) -> None:
+            if not isinstance(event, UserUpdated):
+                await super().dispatch(event)
+                return
+            message = "listener bus down"
+            raise RuntimeError(message)
+
+    recorder = FailsOnce()
+    outbox = MemoryOutbox()
+    deferred = DeferredEventDispatcher(recorder, outbox)
+    failing = UserUpdated(user_id=1, name="Ada", email="ada@example.com")
+    fine = UserRegistered(user_id=2, name="Grace", email="grace@example.com")
+    await deferred.dispatch(failing)
+    await deferred.dispatch(fine)
+
     await deferred.flush()
-    assert recorder.events == [event]
+
+    assert recorder.events == [fine]
+    assert [r.delivered_at is None for r in outbox.records] == [True, False]
+
+
+async def test_deferred_dispatcher_discards_held_events() -> None:
+    """Drop events whose transaction was rolled back."""
+    recorder = RecordingDispatcher()
+    deferred = DeferredEventDispatcher(recorder, MemoryOutbox())
+    await deferred.dispatch(
+        UserUpdated(user_id=1, name="Ada", email="ada@example.com"),
+    )
+
+    deferred.discard()
+    await deferred.flush()
+
+    assert recorder.events == []
 
 
 async def test_every_domain_event_has_listeners() -> None:

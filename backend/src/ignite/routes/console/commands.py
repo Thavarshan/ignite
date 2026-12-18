@@ -262,6 +262,26 @@ async def clear_throttle() -> None:
         print(f"Cleared {result.rowcount} rate limit counter(s).")
 
 
+def outbox_relay() -> None:
+    """Deliver domain events that were stored but never delivered.
+
+    The queue worker does this on an interval; the command runs one pass, for
+    example after an outage. Events younger than the grace period are left to
+    the request that stored them.
+    """
+    asyncio.run(_outbox_relay())
+
+
+async def _outbox_relay() -> None:
+    """Run one relay pass and print how many events were delivered."""
+    from ignite.app.events import OutboxRelay
+
+    async with console_container() as container, container() as request:
+        relay = await request.get(OutboxRelay)
+        delivered = await relay.relay()
+    print(f"Delivered {delivered} event(s).")
+
+
 def retry_failed_jobs(*, job_id: UUID | None, queue: str | None) -> None:
     """Requeue failed jobs, optionally one job or one queue.
 

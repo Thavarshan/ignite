@@ -1,5 +1,7 @@
 default: "${DB_CONNECTION:-postgres}"
 echo: "${DB_ECHO:-false}"
+# Connections reserved for rate limit counters, which commit on their own.
+rate_limit_pool_size: "${DB_RATE_LIMIT_POOL_SIZE:-5}"
 connections:
   postgres:
     driver: "${DB_DRIVER:-postgresql+psycopg}"

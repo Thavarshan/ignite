@@ -8,6 +8,7 @@ from ignite.routes.console.commands import (
     key_generate,
     migrate,
     migrate_rollback,
+    outbox_relay,
     queue_clear,
     queue_status,
     rbac_seed,
@@ -25,4 +26,5 @@ COMMANDS = {
     "queue:status": queue_status,
     "queue:clear": queue_clear,
     "throttle:clear": throttle_clear,
+    "outbox:relay": outbox_relay,
 }

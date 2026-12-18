@@ -39,6 +39,7 @@ from tests.unit.fakes.fake_request import FakeRequest
 from tests.unit.fakes.fake_transaction import FakeTransaction
 from tests.unit.fakes.flaky_queue import FlakyQueue
 from tests.unit.fakes.guard_container import GuardContainer
+from tests.unit.fakes.memory_outbox import MemoryOutbox
 from tests.unit.fakes.memory_rate_limiter import MemoryRateLimiter
 from tests.unit.fakes.middleware_container import MiddlewareContainer
 from tests.unit.fakes.migration_connection import MigrationConnection
@@ -89,6 +90,7 @@ __all__ = [
     "FakeTransaction",
     "FlakyQueue",
     "GuardContainer",
+    "MemoryOutbox",
     "MemoryRateLimiter",
     "MiddlewareContainer",
     "MigrationConnection",

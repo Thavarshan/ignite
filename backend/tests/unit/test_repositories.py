@@ -8,7 +8,10 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from ignite.app.models.rate_limit import RateLimitRecord
 from ignite.app.models.user import User
-from ignite.app.repositories.rate_limit import SqlRateLimitRepository
+from ignite.app.repositories.rate_limit import (
+    SqlRateLimiter,
+    SqlRateLimitRepository,
+)
 from ignite.app.repositories.user import SqlUserRepository
 
 
@@ -194,3 +197,29 @@ async def test_rate_limit_hit_never_exceeds_the_limit_concurrently(
     results = await asyncio.gather(*(attempt() for _ in range(40)))
 
     assert sum(results) == 5
+
+
+async def test_autonomous_rate_limiter_counts_survive_a_rollback(
+    engine: AsyncEngine,
+) -> None:
+    """Keep a counter even when the request that recorded it is rolled back."""
+    limiter = SqlRateLimiter(async_sessionmaker(engine))
+
+    async with AsyncSession(engine) as request:
+        assert await limiter.hit("login", 1, 60.0)
+        await request.rollback()
+
+    assert not await limiter.hit("login", 1, 60.0)
+
+
+async def test_autonomous_rate_limiter_clear_forgets_the_counter(
+    engine: AsyncEngine,
+) -> None:
+    """Start counting again once a counter has been cleared."""
+    limiter = SqlRateLimiter(async_sessionmaker(engine))
+    assert await limiter.hit("login", 1, 60.0)
+    assert not await limiter.hit("login", 1, 60.0)
+
+    await limiter.clear("login")
+
+    assert await limiter.hit("login", 1, 60.0)

@@ -11,6 +11,7 @@ from dishka import make_async_container
 from sqlalchemy.ext.asyncio import AsyncSession
 from structlog.testing import capture_logs
 
+from ignite.app.events import OutboxRelay
 from ignite.app.models.job import JobRecord
 from ignite.app.queue.drivers import DatabaseQueue
 from ignite.app.queue.job_repository import JobRepository
@@ -276,3 +277,84 @@ async def test_worker_fails_permanently_when_a_dependency_is_missing(
 
     assert await queue.size() == 0
     assert await queue.failed_size() == 1
+
+
+async def test_worker_relays_stored_events_while_it_runs(
+    engine: AsyncEngine,
+) -> None:
+    """Deliver events no request delivered, on the configured interval."""
+
+    class CountingRelay:
+        passes = 0
+
+        async def relay(self) -> int:
+            CountingRelay.passes += 1
+            return 1
+
+    worker = QueueWorker(
+        DatabaseQueue(engine),
+        cast("AsyncContainer", WorkerContainer({OutboxRelay: CountingRelay()})),
+        concurrency=1,
+        poll_interval=0.01,
+    )
+
+    task = asyncio.create_task(worker.work())
+    for _ in range(100):
+        if CountingRelay.passes >= 2:
+            break
+        await asyncio.sleep(0.01)
+    task.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await task
+
+    assert CountingRelay.passes >= 2
+
+
+async def test_worker_relay_survives_a_failed_pass(engine: AsyncEngine) -> None:
+    """Keep relaying after a pass raises."""
+
+    class FlakyRelay:
+        passes = 0
+
+        async def relay(self) -> int:
+            FlakyRelay.passes += 1
+            if FlakyRelay.passes == 1:
+                message = "database down"
+                raise RuntimeError(message)
+            return 0
+
+    worker = QueueWorker(
+        DatabaseQueue(engine),
+        cast("AsyncContainer", WorkerContainer({OutboxRelay: FlakyRelay()})),
+        concurrency=1,
+        poll_interval=0.01,
+    )
+
+    task = asyncio.create_task(worker.work())
+    for _ in range(100):
+        if FlakyRelay.passes >= 2:
+            break
+        await asyncio.sleep(0.01)
+    task.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await task
+
+    assert FlakyRelay.passes >= 2
+
+
+async def test_worker_does_not_relay_in_once_mode(engine: AsyncEngine) -> None:
+    """Leave the relay to long-running workers."""
+
+    class NeverRelay:
+        async def relay(self) -> int:
+            message = "relay must not run"
+            raise AssertionError(message)
+
+    worker = QueueWorker(
+        DatabaseQueue(engine),
+        cast("AsyncContainer", WorkerContainer({OutboxRelay: NeverRelay()})),
+        concurrency=1,
+        poll_interval=0.01,
+    )
+
+    await worker.work(once=True)

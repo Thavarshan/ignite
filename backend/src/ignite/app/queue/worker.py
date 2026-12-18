@@ -18,12 +18,14 @@ from dishka.exceptions import (
 )
 from pydantic import ValidationError
 
+from ignite.app.events import OutboxRelay
 from ignite.app.exceptions import InvalidJobError, InvalidModelError
 from ignite.app.jobs.registry import resolve_job
 from ignite.app.observability.error_reporting import report_error
 from ignite.app.observability.metrics import JOBS
 from ignite.app.queue.job_resolver import JobResolver
 from ignite.app.support.garbage import collect_garbage_async
+from ignite.app.support.repository import Config
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -102,12 +104,33 @@ class QueueWorker:
             asyncio.create_task(self._consume(queues, once))
             for _ in range(workers)
         ]
+        if not once:
+            tasks.append(asyncio.create_task(self._relay_outbox()))
         try:
             await asyncio.gather(*tasks)
         finally:
             for task in tasks:
                 task.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
+
+    async def _relay_outbox(self) -> None:
+        """Deliver stored events that no request delivered, on an interval.
+
+        A failed pass is logged and the loop keeps running, so one database
+        error cannot stop the relay.
+        """
+        config = await self._container.get(Config)
+        interval = config.require_float("events.outbox.interval_seconds")
+        while True:
+            try:
+                async with self._container() as request:
+                    relay = await request.get(OutboxRelay)
+                    delivered = await relay.relay()
+                if delivered:
+                    logger.info("outbox_relayed", delivered=delivered)
+            except Exception:
+                logger.exception("outbox_relay_pass_failed")
+            await asyncio.sleep(interval)
 
     async def _consume(self, queues: Sequence[str] | None, once: bool) -> None:
         """Reserve and process jobs for one worker slot.

@@ -57,6 +57,7 @@ def test_commands_are_registered() -> None:
         "queue:status",
         "queue:clear",
         "throttle:clear",
+        "outbox:relay",
     }
 
 

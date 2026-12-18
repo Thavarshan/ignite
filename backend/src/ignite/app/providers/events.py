@@ -9,6 +9,7 @@ from ignite.app.contracts.broadcaster import Broadcaster
 from ignite.app.contracts.event_dispatcher import EventDispatcher
 from ignite.app.contracts.job_dispatcher import JobDispatcher
 from ignite.app.contracts.notifier import Notifier
+from ignite.app.contracts.outbox_store import OutboxStore
 from ignite.app.contracts.role_repository import RoleRepository
 from ignite.app.contracts.thread_repository import ThreadRepository
 from ignite.app.contracts.user_repository import UserRepository
@@ -17,6 +18,7 @@ from ignite.app.events import (
     ChannelDeleted,
     ChannelUpdated,
     DeferredEventDispatcher,
+    OutboxRelay,
     PermissionAssigned,
     PermissionCreated,
     PermissionDeleted,
@@ -64,6 +66,8 @@ from ignite.app.listeners import (
 )
 from ignite.app.listeners.notification_listeners import NotificationListeners
 from ignite.app.listeners.send_invitation_email import SendInvitationEmail
+from ignite.app.repositories.outbox import SqlOutboxRepository
+from ignite.app.support.repository import Config
 
 
 class EventServiceProvider(Provider):
@@ -85,7 +89,13 @@ class EventServiceProvider(Provider):
         self.provide(NotifyAccountChange, scope=Scope.APP)
         self.provide(self.notification_listeners, scope=Scope.REQUEST)
         self.provide(self.sync_dispatcher, scope=Scope.REQUEST)
+        self.provide(
+            SqlOutboxRepository,
+            scope=Scope.REQUEST,
+            provides=OutboxStore,
+        )
         self.provide(self.deferred_dispatcher, scope=Scope.REQUEST)
+        self.provide(self.outbox_relay, scope=Scope.REQUEST)
         self.provide(self.dispatcher, scope=Scope.REQUEST)
 
     def notification_listeners(
@@ -194,16 +204,36 @@ class EventServiceProvider(Provider):
     def deferred_dispatcher(
         self,
         sync: SyncEventDispatcher,
+        outbox: OutboxStore,
     ) -> DeferredEventDispatcher:
-        """Hold events until the request's transaction commits.
+        """Store events with the request's transaction, then deliver them.
 
         Args:
             sync: Synchronous dispatcher supplied by the caller.
+            outbox: Store the events are written to.
 
         Returns:
             A deferred dispatcher delivering through ``sync``.
         """
-        return DeferredEventDispatcher(sync)
+        return DeferredEventDispatcher(sync, outbox)
+
+    def outbox_relay(
+        self,
+        sync: SyncEventDispatcher,
+        outbox: OutboxStore,
+        config: Config,
+    ) -> OutboxRelay:
+        """Build the relay that delivers events no request delivered.
+
+        Args:
+            sync: Synchronous dispatcher that runs the listeners.
+            outbox: Store holding the events.
+            config: Application configuration.
+
+        Returns:
+            The outbox relay.
+        """
+        return OutboxRelay(outbox, sync, config)
 
     def dispatcher(self, deferred: DeferredEventDispatcher) -> EventDispatcher:
         """Expose the deferred dispatcher through its contract.

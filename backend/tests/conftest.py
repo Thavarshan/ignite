@@ -40,7 +40,10 @@ from ignite.app.models import (
     User,
     WorkflowRunRecord,
 )
-from ignite.app.providers.database import DatabaseServiceProvider
+from ignite.app.providers.database import (
+    DatabaseServiceProvider,
+    RateLimitEngine,
+)
 from ignite.app.repositories.user import SqlUserRepository
 from ignite.app.support.repository import Config
 from ignite.bootstrap import create_container
@@ -121,6 +124,21 @@ class TestDatabaseProvider(DatabaseServiceProvider):
         """
         del config
         return self._engine
+
+    async def rate_limit_engine(
+        self,
+        config: Config,
+    ) -> AsyncIterator[RateLimitEngine]:
+        """Yield the shared test engine for rate limit counters too.
+
+        Args:
+            config: Application configuration, unused by the test engine.
+
+        Yields:
+            The shared test engine, which the suite disposes itself.
+        """
+        del config
+        yield RateLimitEngine(self._engine)
 
 
 MIGRATIONS_DIR = Path(__file__).resolve().parents[1] / (

@@ -3,7 +3,8 @@
 This module implements the database service provider.
 """
 
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, AsyncIterator
+from typing import NewType
 
 from dishka import (
     AsyncContainer,
@@ -13,6 +14,7 @@ from dishka import (
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
+    async_sessionmaker,
     create_async_engine,
 )
 
@@ -22,7 +24,7 @@ from ignite.app.contracts.rate_limit import (
 )
 from ignite.app.events import DeferredEventDispatcher
 from ignite.app.repositories.database_health import SqlDatabaseHealth
-from ignite.app.repositories.rate_limit import SqlRateLimitRepository
+from ignite.app.repositories.rate_limit import SqlRateLimiter
 from ignite.app.support.repository import Config
 from ignite.database import build_database_url
 from ignite.database.factories.channel import ChannelFactory
@@ -35,6 +37,9 @@ from ignite.database.seeders.database_seeder import DatabaseSeeder
 from ignite.database.seeders.forums import ForumSeeder
 from ignite.database.seeders.rbac import RbacSeeder
 from ignite.database.seeders.users import UserSeeder
+
+RateLimitEngine = NewType("RateLimitEngine", AsyncEngine)
+"""Engine with its own small pool, used only for rate limit counters."""
 
 
 class DatabaseServiceProvider(Provider):
@@ -50,6 +55,8 @@ class DatabaseServiceProvider(Provider):
         """
         super().__init__()
         self.provide(self.engine, scope=Scope.APP)
+        self.provide(self.rate_limit_engine, scope=Scope.APP)
+        self.provide(self.rate_limiter, scope=Scope.APP)
         self.provide(self.database_health, scope=Scope.APP)
         self.provide(PermissionFactory, scope=Scope.REQUEST)
         self.provide(UserFactory, scope=Scope.REQUEST)
@@ -61,8 +68,6 @@ class DatabaseServiceProvider(Provider):
         self.provide(ForumSeeder, scope=Scope.REQUEST)
         self.provide(DatabaseSeeder, scope=Scope.REQUEST)
         self.provide(RbacSeeder, scope=Scope.REQUEST)
-        self.provide(SqlRateLimitRepository, scope=Scope.REQUEST)
-        self.provide(self.rate_limiter, scope=Scope.REQUEST)
         self.provide(self.session, scope=Scope.REQUEST)
 
     def database_health(self, engine: AsyncEngine) -> DatabaseHealth:
@@ -99,42 +104,99 @@ class DatabaseServiceProvider(Provider):
         self,
         engine: AsyncEngine,
         container: AsyncContainer,
-    ) -> AsyncGenerator[AsyncSession, None]:
-        """Open a request-scoped session, committing on success.
+    ) -> AsyncGenerator[AsyncSession, BaseException | None]:
+        """Open a request-scoped session, committing only on success.
 
-        Events are delivered only after the commit, so listeners never see
-        changes that were rolled back. The deferred dispatcher is resolved
-        from the request container at flush time rather than injected, since
-        listeners that enqueue jobs depend on this session.
+        The transaction begins at once, so every write in the request belongs
+        to it. The container hands the session the exception that ended the
+        request, as the value of ``yield``, and a failed request is rolled
+        back with its events discarded. Events are delivered only after the
+        commit, so listeners never see changes that were rolled back. The
+        deferred dispatcher is resolved from the request container at flush
+        time rather than injected, since listeners that enqueue jobs depend
+        on this session.
 
         Args:
             engine: Async database engine.
             container: Request-scoped container resolving the deferred events.
 
         Returns:
-            A request-scoped session, committing on success.
+            A request-scoped session, committing on success and rolling back
+            when the request fails.
         """
         async with AsyncSession(engine, expire_on_commit=False) as session:
+            await session.begin()
             try:
-                yield session
+                outcome = yield session
+            except BaseException:
+                await self._abandon(session, container)
+                raise
+            if isinstance(outcome, BaseException):
+                await self._abandon(session, container)
+                return
+            try:
                 await session.commit()
             except Exception:
-                await session.rollback()
+                await self._abandon(session, container)
                 raise
             events = await container.get(DeferredEventDispatcher)
             await events.flush()
             await session.commit()
 
-    def rate_limiter(
-        self,
-        repository: SqlRateLimitRepository,
-    ) -> RateLimiter:
-        """Expose the SQL rate limiter through its contract.
+    @staticmethod
+    async def _abandon(
+        session: AsyncSession,
+        container: AsyncContainer,
+    ) -> None:
+        """Roll back ``session`` and drop the events its request held.
+
+        The dispatcher is resolved here, not when the session is built,
+        because it depends on the session.
 
         Args:
-            repository: Repository dependency.
+            session: Session of the failed request.
+            container: Request-scoped container resolving the deferred events.
+        """
+        await session.rollback()
+        events = await container.get(DeferredEventDispatcher)
+        events.discard()
+
+    async def rate_limit_engine(
+        self,
+        config: Config,
+    ) -> AsyncIterator[RateLimitEngine]:
+        """Create the engine that rate limit counters use.
+
+        Counters commit on their own, so they survive a request that fails and
+        is rolled back. A separate small pool keeps that from competing with
+        requests for connections, which could deadlock a busy server.
+
+        Args:
+            config: Application configuration.
+
+        Yields:
+            The rate limit engine, disposed when the container closes.
+        """
+        name = config.require_str("database.default")
+        connection = config.get(f"database.connections.{name}")
+        engine = create_async_engine(
+            build_database_url(connection),
+            pool_size=config.require_int("database.rate_limit_pool_size"),
+            max_overflow=0,
+            pool_pre_ping=True,
+        )
+        yield RateLimitEngine(engine)
+        await engine.dispose()
+
+    def rate_limiter(self, engine: RateLimitEngine) -> RateLimiter:
+        """Build the rate limiter on the rate limit engine.
+
+        Args:
+            engine: Engine used only for rate limit counters.
 
         Returns:
             The SQL rate limiter through its contract.
         """
-        return repository
+        return SqlRateLimiter(
+            async_sessionmaker(engine, expire_on_commit=False)
+        )

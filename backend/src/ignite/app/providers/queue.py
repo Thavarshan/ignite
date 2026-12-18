@@ -7,6 +7,8 @@ from dishka import AsyncContainer, Provider, Scope
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ignite.app.contracts.job_dispatcher import JobDispatcher
+from ignite.app.exceptions.invalid_config_error import InvalidConfigError
+from ignite.app.jobs.registry import longest_job_timeout
 from ignite.app.queue.dispatcher import QueueDispatcher
 from ignite.app.queue.drivers import DatabaseQueue
 from ignite.app.queue.job_repository import JobRepository
@@ -52,11 +54,23 @@ class QueueServiceProvider(Provider):
 
         Returns:
             The worker-side database queue.
+
+        Raises:
+            InvalidConfigError: When ``queue.retry_after`` is not longer than
+                the longest job timeout.
         """
-        return DatabaseQueue(
-            engine,
-            retry_after=config.require_float("queue.retry_after"),
-        )
+        retry_after = config.require_float("queue.retry_after")
+        longest = longest_job_timeout()
+        if retry_after <= longest:
+            raise InvalidConfigError(
+                key="queue.retry_after",
+                reason=(
+                    f"must be longer than the longest job timeout "
+                    f"({longest:g}s), or a job still running is reclaimed "
+                    "and runs twice."
+                ),
+            )
+        return DatabaseQueue(engine, retry_after=retry_after)
 
     def worker(
         self,

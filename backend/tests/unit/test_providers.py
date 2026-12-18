@@ -39,8 +39,11 @@ from ignite.app.events import (
     UserAuthenticated,
     UserInvited,
     UserRegistered,
+    UserUpdated,
 )
+from ignite.app.exceptions.invalid_config_error import InvalidConfigError
 from ignite.app.foundation.loader import load_config
+from ignite.app.jobs.registry import longest_job_timeout
 from ignite.app.listeners import (
     NotifyAccountChange,
     SendAccountDeletedEmail,
@@ -63,7 +66,7 @@ from ignite.app.queue.dispatcher import QueueDispatcher
 from ignite.app.queue.drivers import DatabaseQueue
 from ignite.app.queue.job_repository import JobRepository
 from ignite.app.queue.worker import QueueWorker
-from ignite.app.repositories.rate_limit import SqlRateLimitRepository
+from ignite.app.repositories.rate_limit import SqlRateLimiter
 from ignite.app.repositories.role import SqlRoleRepository
 from ignite.app.repositories.thread import SqlThreadRepository
 from ignite.app.repositories.user import SqlUserRepository
@@ -80,6 +83,7 @@ from ignite.bootstrap import create_container
 from ignite.database.factories.user import UserFactory
 from ignite.database.seeders.database_seeder import DatabaseSeeder
 from tests.unit.fakes import (
+    MemoryOutbox,
     RecordingBroadcaster,
     RecordingDispatcher,
     RecordingJobDispatcher,
@@ -132,7 +136,11 @@ class _RequestContainer:
 
     def __init__(self) -> None:
         """Hold the deferred dispatcher returned for every lookup."""
-        self.events = DeferredEventDispatcher(SyncEventDispatcher({}))
+        self.outbox = MemoryOutbox()
+        self.events = DeferredEventDispatcher(
+            SyncEventDispatcher({}),
+            self.outbox,
+        )
 
     async def get(self, _contract: type[object]) -> DeferredEventDispatcher:
         """Return the deferred dispatcher."""
@@ -184,6 +192,56 @@ async def test_database_session_rolls_back(engine: AsyncEngine) -> None:
 
     async with AsyncSession(engine) as check:
         assert await check.get(User, 101) is None
+
+
+async def test_database_session_rolls_back_when_the_container_sends_the_error(
+    engine: AsyncEngine,
+) -> None:
+    """Roll back, and drop held events, when the request ends in an error.
+
+    The container hands a failure to the session as the value of ``yield``
+    instead of raising it, so a failed request must not be committed.
+    """
+    provider = DatabaseServiceProvider()
+    container = _RequestContainer()
+    generator = provider.session(engine, cast("AsyncContainer", container))
+    session = await anext(generator)
+    session.add(
+        User(
+            id=102,
+            name="Linus",
+            username="linus",
+            email="linus@example.com",
+            password="hash",
+        ),
+    )
+    await container.events.dispatch(
+        UserUpdated(user_id=102, name="Linus", email="linus@example.com"),
+    )
+
+    with pytest.raises(StopAsyncIteration):
+        await generator.asend(RuntimeError("boom"))
+
+    async with AsyncSession(engine) as check:
+        assert await check.get(User, 102) is None
+    await container.events.flush()
+    assert [r.delivered_at for r in container.outbox.records] == [None]
+
+
+async def test_database_session_begins_its_transaction_up_front(
+    engine: AsyncEngine,
+) -> None:
+    """Start the transaction at once, so a first write can still roll back."""
+    provider = DatabaseServiceProvider()
+    generator = provider.session(
+        engine, cast("AsyncContainer", _RequestContainer())
+    )
+
+    session = await anext(generator)
+
+    assert session.in_transaction()
+    with pytest.raises(StopAsyncIteration):
+        await generator.asend(None)
 
 
 async def test_auth_provider_exposes_contracts(
@@ -393,7 +451,7 @@ async def test_container_resolves_contracts() -> None:
             )
             assert isinstance(
                 await request_container.get(RateLimiter),
-                SqlRateLimitRepository,
+                SqlRateLimiter,
             )
     finally:
         await container.close()
@@ -440,11 +498,11 @@ def test_queue_provider_builds_queue(engine: AsyncEngine) -> None:
 
     queue = provider.queue(
         engine,
-        Config({"queue": {"retry_after": 15}}),
+        Config({"queue": {"retry_after": 150}}),
     )
 
     assert isinstance(queue, DatabaseQueue)
-    assert queue.retry_after == 15
+    assert queue.retry_after == 150
 
 
 def test_queue_provider_builds_worker(engine: AsyncEngine) -> None:
@@ -477,3 +535,28 @@ def test_queue_provider_builds_dispatcher(session: AsyncSession) -> None:
 
     assert isinstance(dispatcher, QueueDispatcher)
     assert isinstance(dispatcher, JobDispatcher)
+
+
+async def test_queue_provider_rejects_a_reclaim_window_shorter_than_a_job(
+    engine: AsyncEngine,
+) -> None:
+    """Refuse to start when a running job could be reclaimed and run twice."""
+    provider = QueueServiceProvider()
+    longest = longest_job_timeout()
+    assert longest > 0
+
+    with pytest.raises(InvalidConfigError, match=r"queue\.retry_after"):
+        provider.queue(engine, Config({"queue": {"retry_after": longest}}))
+
+    queue = provider.queue(
+        engine,
+        Config({"queue": {"retry_after": longest + 1}}),
+    )
+    assert queue.retry_after == longest + 1
+
+
+def test_the_shipped_reclaim_window_outlasts_every_job() -> None:
+    """Keep the default configuration valid."""
+    assert load_config().require_float("queue.retry_after") > (
+        longest_job_timeout()
+    )

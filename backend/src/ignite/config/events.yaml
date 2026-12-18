@@ -1,0 +1,13 @@
+# Domain events are stored with the transaction that raised them (the outbox)
+# and delivered right after it commits. The relay delivers any that were not,
+# for example because the process stopped in between.
+outbox:
+  # Only events stored at least this long ago are relayed, so the request that
+  # stored one has time to deliver it first.
+  grace_seconds: "${EVENTS_OUTBOX_GRACE_SECONDS:-60}"
+  # How often the queue worker looks for undelivered events.
+  interval_seconds: "${EVENTS_OUTBOX_INTERVAL_SECONDS:-30}"
+  # Most events delivered in one pass.
+  batch_size: 100
+  # Delivered events are kept this long before they are deleted.
+  retention_seconds: "${EVENTS_OUTBOX_RETENTION_SECONDS:-86400}"

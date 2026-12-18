@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import case, delete, select
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from ignite.app.contracts.rate_limit import RateLimiter
 from ignite.app.models.rate_limit import RateLimitRecord
@@ -111,3 +112,50 @@ class SqlRateLimitRepository(Repository[RateLimitRecord], RateLimiter):
             ),
         )
         return int(getattr(result, "rowcount", 0) or 0)
+
+
+class SqlRateLimiter(RateLimiter):
+    """Count hits in transactions of their own.
+
+    A counter commits as soon as it is recorded, so it survives the request
+    that recorded it failing and being rolled back. A failed login must still
+    count against the limit.
+
+    Attributes:
+        sessions: Factory of short-lived sessions on the rate limit engine.
+    """
+
+    def __init__(self, sessions: async_sessionmaker[AsyncSession]) -> None:
+        """Store the session factory.
+
+        Args:
+            sessions: Factory of short-lived sessions on the rate limit engine.
+        """
+        self.sessions: async_sessionmaker[AsyncSession] = sessions
+
+    async def hit(self, key: str, limit: int, window: float) -> bool:
+        """Record a hit in its own transaction.
+
+        Args:
+            key: Lookup key.
+            limit: Maximum number of records allowed.
+            window: Window size in seconds.
+
+        Returns:
+            A hit, returning whether it is within ``limit``.
+        """
+        async with self.sessions() as session, session.begin():
+            return await SqlRateLimitRepository(session).hit(
+                key,
+                limit,
+                window,
+            )
+
+    async def clear(self, key: str) -> None:
+        """Forget the counter for ``key`` in its own transaction.
+
+        Args:
+            key: Lookup key.
+        """
+        async with self.sessions() as session, session.begin():
+            await SqlRateLimitRepository(session).clear(key)
