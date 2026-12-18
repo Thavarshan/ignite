@@ -1,5 +1,5 @@
-import { apiRequest } from "./client";
-import type { ModelCatalog, WorkflowRun } from "./types";
+import { apiRequest, withQuery } from "./client";
+import type { Collection, ModelCatalog, Page, WorkflowRun } from "./types";
 
 interface RunWorkflowInput {
   prompt: string;
@@ -9,6 +9,13 @@ interface RunWorkflowInput {
 export const workflowsApi = {
   models(token: string): Promise<ModelCatalog> {
     return apiRequest<ModelCatalog>("/v1/models", { token });
+  },
+
+  list(token: string, page: Page = {}): Promise<Collection<WorkflowRun>> {
+    return apiRequest<Collection<WorkflowRun>>(
+      withQuery("/v1/workflows/runs", page),
+      { token },
+    );
   },
 
   start(

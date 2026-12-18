@@ -74,7 +74,9 @@ Authorization: Bearer <token>
 
 ### Response `200 OK`
 
-A `UserResource`.
+A `UserResource` when the caller is the user or an administrator. For any
+other signed-in caller, a public profile with only `name`, `username`, and
+`created_at`, so email addresses are not exposed.
 
 ### Errors
 
@@ -82,7 +84,6 @@ A `UserResource`.
 | --- | --- | --- |
 | `401` | `unauthenticated` | Missing or invalid token |
 | `404` | `user_not_found` | No user with that username |
-| `403` | `forbidden` | The record belongs to another user |
 
 ```json
 {

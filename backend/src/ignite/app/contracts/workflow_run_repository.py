@@ -8,9 +8,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from uuid import UUID
 
     from ignite.app.models.workflow_run import WorkflowRunRecord
+    from ignite.app.pagination.page import Page
 
 
 @runtime_checkable
@@ -28,6 +30,22 @@ class WorkflowRunRepository(Protocol):
 
         Returns:
             The run with ``identifier`` or ``None``.
+        """
+        ...
+
+    async def for_user(
+        self,
+        user_id: int,
+        page: Page | None = None,
+    ) -> Sequence[WorkflowRunRecord]:
+        """Return the runs that ``user_id`` started, newest first.
+
+        Args:
+            user_id: Identifier of the user who owns the runs.
+            page: Window to return, or ``None`` for every run.
+
+        Returns:
+            The runs started by ``user_id``, newest first.
         """
         ...
 

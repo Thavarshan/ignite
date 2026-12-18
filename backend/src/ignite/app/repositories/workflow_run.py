@@ -3,6 +3,8 @@
 This module implements the sQLAlchemy workflow run repository.
 """
 
+from collections.abc import Sequence
+
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
@@ -10,6 +12,8 @@ from ignite.app.contracts.workflow_run_repository import (
     WorkflowRunRepository,
 )
 from ignite.app.models.workflow_run import WorkflowRunRecord
+from ignite.app.pagination.page import Page
+from ignite.app.repositories.pagination import paginate
 from ignite.app.repositories.repository import Repository
 
 
@@ -24,6 +28,33 @@ class SqlWorkflowRunRepository(
     """
 
     model = WorkflowRunRecord
+
+    async def for_user(
+        self,
+        user_id: int,
+        page: Page | None = None,
+    ) -> Sequence[WorkflowRunRecord]:
+        """Return the runs that ``user_id`` started, newest first.
+
+        Args:
+            user_id: Identifier of the user who owns the runs.
+            page: Window to return, or ``None`` for every run.
+
+        Returns:
+            The runs started by ``user_id``, newest first.
+        """
+        result = await self.session.scalars(
+            paginate(
+                select(WorkflowRunRecord)
+                .where(WorkflowRunRecord.user_id == user_id)
+                .order_by(
+                    WorkflowRunRecord.created_at.desc(),
+                    WorkflowRunRecord.id.desc(),
+                ),
+                page,
+            ),
+        )
+        return list(result.all())
 
     async def find_by_idempotency_key(
         self,

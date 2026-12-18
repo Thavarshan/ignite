@@ -39,6 +39,31 @@ async def test_show_returns_user(client: httpx.AsyncClient) -> None:
     assert response.json()["email"] == "ada@example.com"
 
 
+async def test_show_another_user_returns_public_profile(
+    client: httpx.AsyncClient,
+) -> None:
+    """Show another user's profile without their email address."""
+    registered = await register_user(client)
+    other = await register_user(
+        client,
+        name="Grace",
+        email="grace@example.com",
+    )
+    username = other["user"]["username"]
+
+    response = await client.get(
+        f"/v1/users/{username}",
+        headers=auth_header(registered["token"]),
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "name": "Grace",
+        "username": username,
+        "created_at": other["user"]["created_at"],
+    }
+
+
 async def test_show_missing_user(client: httpx.AsyncClient) -> None:
     """Return 404 for an unknown user."""
     registered = await register_user(client)

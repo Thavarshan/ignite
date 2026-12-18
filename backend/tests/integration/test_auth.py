@@ -225,7 +225,7 @@ async def test_user_list_contains_only_the_current_user(
 async def test_user_cannot_access_another_user(
     client: httpx.AsyncClient,
 ) -> None:
-    """Forbid showing, updating and deleting another user's record."""
+    """Show only a public profile of another user, and forbid changes."""
     first = await register_user(client)
     second = await register_user(client, email="grace@example.com")
     headers = auth_header(first["token"])
@@ -242,8 +242,8 @@ async def test_user_cannot_access_another_user(
         headers=headers,
     )
 
-    assert shown.status_code == 403
-    assert shown.json()["code"] == "forbidden"
+    assert shown.status_code == 200
+    assert "email" not in shown.json()
     assert updated.status_code == 403
     assert deleted.status_code == 403
 

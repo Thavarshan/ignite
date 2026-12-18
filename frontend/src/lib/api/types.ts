@@ -6,6 +6,8 @@ export interface User {
   created_at: string;
 }
 
+export type UserProfile = Pick<User, "name" | "username" | "created_at">;
+
 export interface AuthResponse {
   token: string;
   token_type: string;

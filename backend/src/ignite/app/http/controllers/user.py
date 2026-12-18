@@ -13,6 +13,7 @@ from ignite.app.contracts.user_manager import (
 from ignite.app.http.controllers.controller import Controller
 from ignite.app.http.requests.update_user import UpdateUserRequest
 from ignite.app.http.resources.user import UserResource
+from ignite.app.http.resources.user_profile import UserProfileResource
 from ignite.app.http.resources.users import UsersResource
 from ignite.app.models.user import User
 from ignite.app.policies import UserPolicy
@@ -49,8 +50,8 @@ class UserController(Controller):
         current: FromDishka[User],
         users: FromDishka[UserManager],
         policy: FromDishka[UserPolicy],
-    ) -> UserResource:
-        """Show the authenticated user.
+    ) -> UserResource | UserProfileResource:
+        """Show a user's record, or only the public profile of others.
 
         Args:
             username: Username of the user.
@@ -59,11 +60,14 @@ class UserController(Controller):
             policy: UserPolicy used for authorization.
 
         Returns:
-            The authenticated user.
+            The full record when the caller may view it, otherwise the public
+            profile.
         """
         record = await users.get_by_username(username)
-        self.authorize(policy.view(current, record))
-        return UserResource.model_validate(record)
+        if policy.view(current, record):
+            return UserResource.model_validate(record)
+        self.authorize(policy.view_profile(current, record))
+        return UserProfileResource.model_validate(record)
 
     async def update(
         self,

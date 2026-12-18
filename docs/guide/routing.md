@@ -215,6 +215,7 @@ additional orchestration is needed (`me`, `models`, `users.index`,
 | `GET` | `/v1/me` | `AuthController.me` | authenticate |
 | `POST` | `/v1/logout` | `AuthController.logout` | authenticate |
 | `GET` | `/v1/models` | `ModelController.index` | authenticate |
+| `GET` | `/v1/workflows/runs` | `WorkflowController.index` | authenticate |
 | `POST` | `/v1/workflows/runs` | `WorkflowController.store` | throttle, authenticate |
 | `GET` | `/v1/workflows/runs/{run_id}` | `WorkflowController.show` | authenticate |
 | `GET` | `/v1/users` | `UserController.index` | authenticate |

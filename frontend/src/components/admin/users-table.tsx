@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Pencil, ShieldCheck } from "lucide-react";
 import { UserDialog } from "@/components/admin/user-dialog";
 import { UserRolesDialog } from "@/components/admin/user-roles-dialog";
@@ -51,7 +52,12 @@ export function UsersTable({
           {users.map((user) => (
             <TableRow key={user.id}>
               <TableCell>
-                <p className="font-medium">{user.name}</p>
+                <Link
+                  href={`/users/${user.username}`}
+                  className="font-medium hover:underline"
+                >
+                  {user.name}
+                </Link>
                 <p className="text-xs text-muted-foreground">
                   @{user.username}
                 </p>

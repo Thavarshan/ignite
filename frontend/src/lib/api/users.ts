@@ -6,6 +6,7 @@ import type {
   Role,
   UpdateUserInput,
   User,
+  UserProfile,
 } from "./types";
 
 export const usersApi = {
@@ -15,8 +16,8 @@ export const usersApi = {
     });
   },
 
-  get(token: string, username: string): Promise<User> {
-    return apiRequest<User>(`/v1/users/${username}`, { token });
+  get(token: string, username: string): Promise<UserProfile> {
+    return apiRequest<UserProfile>(`/v1/users/${username}`, { token });
   },
 
   update(

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { useState, type SubmitEvent } from "react";
 import { Pencil, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -190,7 +191,12 @@ function ReplyItem({
             <div className="flex items-center gap-2">
               <UserAvatar name={reply.author.name} className="size-7" />
               <span className="text-sm font-medium">
-                {reply.author.name}
+                <Link
+                  href={`/users/${reply.author.username}`}
+                  className="hover:underline"
+                >
+                  {reply.author.name}
+                </Link>
                 <span className="ml-1 text-xs font-normal text-muted-foreground">
                   @{reply.author.username}
                 </span>

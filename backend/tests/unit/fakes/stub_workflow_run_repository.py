@@ -12,9 +12,11 @@ from ignite.app.contracts.workflow_run_repository import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from uuid import UUID
 
     from ignite.app.models.workflow_run import WorkflowRunRecord
+    from ignite.app.pagination.page import Page
 
 
 class StubWorkflowRunRepository(WorkflowRunRepository):
@@ -37,6 +39,18 @@ class StubWorkflowRunRepository(WorkflowRunRepository):
     async def save(self, instance: WorkflowRunRecord) -> WorkflowRunRecord:
         """Return ``instance`` unchanged."""
         return instance
+
+    async def for_user(
+        self,
+        user_id: int,
+        page: Page | None = None,
+    ) -> Sequence[WorkflowRunRecord]:
+        """Return the recorded runs of ``user_id``, newest first."""
+        runs = [record for record in self.records if record.user_id == user_id]
+        runs.reverse()
+        if page is None:
+            return runs
+        return runs[page.offset : page.offset + page.limit]
 
     async def find_by_idempotency_key(
         self,

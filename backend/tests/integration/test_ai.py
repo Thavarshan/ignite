@@ -35,6 +35,51 @@ async def test_workflow_run_is_queued(
     assert shown.json()["prompt"] == "Summarize Ignite"
 
 
+async def test_workflow_runs_lists_only_own_runs(
+    client: httpx.AsyncClient,
+) -> None:
+    """List the authenticated user's runs, newest first, without others'."""
+    registered = await register_user(client)
+    headers = auth_header(registered["token"])
+    first = await client.post(
+        "/v1/workflows/runs",
+        headers=headers,
+        json={"prompt": "First"},
+    )
+    second = await client.post(
+        "/v1/workflows/runs",
+        headers=headers,
+        json={"prompt": "Second"},
+    )
+    other = await register_user(
+        client,
+        name="Grace",
+        email="grace@example.com",
+    )
+    await client.post(
+        "/v1/workflows/runs",
+        headers=auth_header(other["token"]),
+        json={"prompt": "Not mine"},
+    )
+
+    response = await client.get("/v1/workflows/runs", headers=headers)
+
+    assert response.status_code == 200
+    prompts = [run["prompt"] for run in response.json()["data"]]
+    assert prompts == ["Second", "First"]
+    assert response.json()["data"][0]["run_id"] == second.json()["run_id"]
+    assert response.json()["data"][1]["run_id"] == first.json()["run_id"]
+
+
+async def test_workflow_runs_requires_authentication(
+    client: httpx.AsyncClient,
+) -> None:
+    """Reject workflow run listings without a bearer token."""
+    response = await client.get("/v1/workflows/runs")
+
+    assert response.status_code == 401
+
+
 async def test_workflow_run_requires_ownership(
     client: httpx.AsyncClient,
 ) -> None:

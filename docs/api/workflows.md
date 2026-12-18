@@ -112,6 +112,34 @@ later in the worker with `InvalidModelError`:
   transaction is already active (for example after the throttle check's
   read), both are committed together at the end of the request.
 
+## List runs
+
+```http
+GET /v1/workflows/runs?limit=20&offset=0
+Authorization: Bearer <token>
+```
+
+Return one page of the runs the authenticated user started, newest first.
+Other users' runs are never included.
+
+### Query parameters
+
+| Parameter | Type | Meaning |
+| --- | --- | --- |
+| `limit` | integer | Maximum number of runs to return |
+| `offset` | integer | Number of runs to skip |
+
+### Response `200 OK`
+
+A collection: `{"data": [WorkflowRunResource, ...]}`.
+
+### Errors
+
+| Status | Code | Cause |
+| --- | --- | --- |
+| `401` | `unauthenticated` | Missing or invalid token |
+| `422` | `validation_error` | Invalid paging parameters |
+
 ## Show a run
 
 ```http

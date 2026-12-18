@@ -103,7 +103,12 @@ export function ChannelThreadList({
                   <div className="flex items-center gap-2">
                     <UserAvatar name={thread.author.name} className="size-6" />
                     <span className="text-sm">
-                      {thread.author.name}
+                      <Link
+                        href={`/users/${thread.author.username}`}
+                        className="hover:underline"
+                      >
+                        {thread.author.name}
+                      </Link>
                       <span className="ml-1 text-xs text-muted-foreground">
                         @{thread.author.username}
                       </span>

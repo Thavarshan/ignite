@@ -57,6 +57,20 @@ class UserPolicy:
             record.id,
         )
 
+    def view_profile(self, _user: User, _record: User) -> bool:
+        """Allow any signed-in user to see another user's public profile.
+
+        The public profile omits the email address.
+
+        Args:
+            _user: User record.
+            _record: Record to inspect.
+
+        Returns:
+            Whether the condition holds.
+        """
+        return True
+
     def update(self, user: User, record: User) -> bool:
         """Allow updating only one's own record with the update permission.
 

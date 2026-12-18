@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { UserAvatar } from "@/components/common/user-avatar";
@@ -31,7 +32,14 @@ export function ThreadPost({
           <div className="flex items-center gap-3">
             <UserAvatar name={thread.author.name} />
             <div className="leading-tight">
-              <p className="text-sm font-medium">{thread.author.name}</p>
+              <p className="text-sm font-medium">
+                <Link
+                  href={`/users/${thread.author.username}`}
+                  className="hover:underline"
+                >
+                  {thread.author.name}
+                </Link>
+              </p>
               <p className="text-xs text-muted-foreground">
                 @{thread.author.username}
               </p>

@@ -36,6 +36,9 @@ routes.post(
 routes.post("/login", (AuthController, "login")).middleware(throttle)
 routes.get("/me", (AuthController, "me")).middleware(authenticate)
 routes.get("/models", (ModelController, "index")).middleware(authenticate)
+routes.get("/workflows/runs", (WorkflowController, "index")).middleware(
+    authenticate,
+)
 routes.post(
     "/workflows/runs",
     (WorkflowController, "store"),

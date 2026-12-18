@@ -20,6 +20,7 @@ and documentation endpoints.
 | `POST` | `/v1/logout` | Yes | No | Revoke the user's tokens |
 | `GET` | `/v1/models` | Yes | No | List the configured model catalog |
 | `POST` | `/v1/workflows/runs` | Yes | Yes | Queue an AI workflow run |
+| `GET` | `/v1/workflows/runs` | Yes | No | List the caller's runs, newest first |
 | `GET` | `/v1/workflows/runs/{run_id}` | Yes | No | Read a run owned by the caller |
 | `GET` | `/v1/users` | Yes | No | List the caller's own record |
 | `GET` | `/v1/users/{username}` | Yes | No | Read the caller's own record |

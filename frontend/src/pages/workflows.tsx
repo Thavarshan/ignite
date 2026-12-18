@@ -2,12 +2,14 @@ import Head from "next/head";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { PageLoader } from "@/components/auth/page-loader";
+import { PAGE_SIZE } from "@/components/common/page-size";
 import { AppShell } from "@/components/layout/app-shell";
 import {
   DEFAULT_MODEL,
   NewRunCard,
   type WorkflowDraft,
 } from "@/components/workflows/new-run-card";
+import { RunHistoryCard } from "@/components/workflows/run-history-card";
 import { RunPanel } from "@/components/workflows/run-panel";
 import { useApiResource } from "@/hooks/use-api-resource";
 import { useRequireAuth } from "@/hooks/use-require-auth";
@@ -25,6 +27,9 @@ export default function WorkflowsPage() {
   const { status, token } = useRequireAuth();
   const models = useApiResource(token ? `models:${token}` : null, () =>
     workflowsApi.models(token ?? ""),
+  );
+  const history = useApiResource(token ? `workflow-runs:${token}` : null, () =>
+    workflowsApi.list(token ?? "", { limit: PAGE_SIZE }),
   );
   const [submitting, setSubmitting] = useState(false);
   const [runId, setRunId] = useState<string | null>(null);
@@ -83,6 +88,7 @@ export default function WorkflowsPage() {
       );
       setRun(started);
       setRunId(started.run_id);
+      history.reload();
       toast.success("Workflow queued");
     } catch (error) {
       toast.error(errorMessage(error));
@@ -94,6 +100,12 @@ export default function WorkflowsPage() {
   function handleRetry(nextRunId: string) {
     setPollError(null);
     setRunId(nextRunId);
+  }
+
+  function handleSelect(selected: WorkflowRun) {
+    setPollError(null);
+    setRun(selected);
+    setRunId(selected.run_id);
   }
 
   return (
@@ -112,6 +124,11 @@ export default function WorkflowsPage() {
             onSubmit={handleSubmit}
           />
           <RunPanel run={run} pollError={pollError} onRetry={handleRetry} />
+          <RunHistoryCard
+            runs={history.data?.data ?? []}
+            selectedRunId={runId}
+            onSelect={handleSelect}
+          />
         </div>
       </AppShell>
     </>

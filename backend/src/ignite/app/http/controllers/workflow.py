@@ -7,7 +7,7 @@ from typing import Annotated
 from uuid import UUID
 
 from dishka import FromDishka
-from fastapi import Header
+from fastapi import Header, Query
 
 from ignite.app.actions.run_workflow import RunWorkflowAction
 from ignite.app.contracts.workflow_run_repository import (
@@ -17,8 +17,10 @@ from ignite.app.exceptions.workflow_run_not_found_error import (
     WorkflowRunNotFoundError,
 )
 from ignite.app.http.controllers.controller import Controller
+from ignite.app.http.requests.paginate import PaginateRequest
 from ignite.app.http.requests.run_workflow import RunWorkflowRequest
 from ignite.app.http.resources.workflow_run import WorkflowRunResource
+from ignite.app.http.resources.workflow_runs import WorkflowRunsResource
 from ignite.app.models.user import User
 from ignite.app.policies.workflow_run import WorkflowRunPolicy
 from ignite.app.support.lookup import require_found
@@ -29,6 +31,29 @@ class WorkflowController(Controller):
 
     The AI workflow run requests is handled.
     """
+
+    async def index(
+        self,
+        current: FromDishka[User],
+        runs: FromDishka[WorkflowRunRepository],
+        page: Annotated[PaginateRequest, Query()],
+    ) -> WorkflowRunsResource:
+        """List one page of the authenticated user's workflow runs.
+
+        Args:
+            current: Authenticated user.
+            runs: Workflow run repository.
+            page: Pagination query parameters.
+
+        Returns:
+            The requested page of the user's runs, newest first.
+        """
+        return WorkflowRunsResource(
+            data=[
+                WorkflowRunResource.from_record(record)
+                for record in await runs.for_user(current.id, page.page())
+            ],
+        )
 
     async def store(
         self,
