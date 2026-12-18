@@ -13,6 +13,7 @@ existing process variables.
 | `app.env` | `APP_ENV` | `production` | Environment label; `local` enables development-only behaviour |
 | `app.debug` | `APP_DEBUG` | `false` | FastAPI debug mode |
 | `app.key` | `APP_KEY` | empty | Application key; JWT fallback secret |
+| `app.url` | `APP_URL` | `http://localhost:8000` | Base URL of the API; public disk URLs are built from it |
 | `app.web_url` | `APP_WEB_URL` | `http://localhost:3000` | Address of the web app; invitation links point here |
 
 ## `auth.yaml`
@@ -81,6 +82,15 @@ Tests use the same connection with the database name suffixed by `_test`.
 
 CORS origins come from `CORS_ALLOW_ORIGINS`; the other CORS settings are edited in YAML.
 
+## `filesystems.yaml`
+
+| Key | Env | Default | Meaning |
+| --- | --- | --- | --- |
+| `filesystems.default` | `FILESYSTEM_DISK` | `local` | Disk used when none is named |
+| `filesystems.disks.<name>.driver` | - | `local` | Only `local` is supported |
+| `filesystems.disks.<name>.root` | - | `storage/app/...` | Root folder, relative to `backend/` |
+| `filesystems.disks.<name>.url` | - | empty | Public base URL; omit for a private disk |
+
 ## `logging.yaml`
 
 | Key | Environment | Default | Description |
@@ -139,7 +149,7 @@ No environment placeholders are used in this file. Edit it to add models.
 ## Environment variable index
 
 ```text
-APP_NAME APP_ENV APP_DEBUG APP_KEY APP_WEB_URL ADMIN_NAME ADMIN_EMAIL ADMIN_PASSWORD
+APP_NAME APP_ENV APP_DEBUG APP_KEY APP_URL APP_WEB_URL ADMIN_NAME ADMIN_EMAIL ADMIN_PASSWORD
 AUTH_GUARD JWT_ALGORITHM JWT_TTL JWT_ISSUER
 CACHE_DRIVER REDIS_URL CACHE_USER_TTL
 DB_CONNECTION DB_DRIVER DB_HOST DB_PORT DB_DATABASE DB_USERNAME

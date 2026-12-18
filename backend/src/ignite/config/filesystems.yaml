@@ -1,0 +1,15 @@
+# Filesystem disks, like Laravel's config/filesystems.php. Relative roots are
+# resolved from the backend directory.
+default: "${FILESYSTEM_DISK:-local}"
+
+disks:
+  # Private files, never served directly.
+  local:
+    driver: local
+    root: "storage/app/private"
+
+  # Files that may be served publicly, at the URL below.
+  public:
+    driver: local
+    root: "storage/app/public"
+    url: "${APP_URL:-http://localhost:8000}/storage"

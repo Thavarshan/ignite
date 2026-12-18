@@ -27,6 +27,7 @@ nav = [
     { "Mail and notifications" = "guide/mail-notifications.md" },
     { "Broadcasting" = "guide/broadcasting.md" },
     { "Caching" = "guide/caching.md" },
+    { "Filesystem" = "guide/filesystem.md" },
     { "AI workflows" = "guide/ai-workflows.md" },
     { "Database" = "guide/database.md" },
     { "Support utilities" = "guide/support.md" },

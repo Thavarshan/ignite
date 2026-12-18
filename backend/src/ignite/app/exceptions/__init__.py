@@ -12,6 +12,9 @@ from ignite.app.exceptions.channel_not_found_error import (
 from ignite.app.exceptions.channel_slug_already_taken_error import (
     ChannelSlugAlreadyTakenError,
 )
+from ignite.app.exceptions.disk_url_unavailable_error import (
+    DiskUrlUnavailableError,
+)
 from ignite.app.exceptions.email_already_registered_error import (
     EmailAlreadyRegisteredError,
 )
@@ -22,6 +25,7 @@ from ignite.app.exceptions.invalid_credentials_error import (
 )
 from ignite.app.exceptions.invalid_job_error import InvalidJobError
 from ignite.app.exceptions.invalid_model_error import InvalidModelError
+from ignite.app.exceptions.invalid_path_error import InvalidPathError
 from ignite.app.exceptions.invalid_permission_name_error import (
     InvalidPermissionNameError,
 )
@@ -65,12 +69,14 @@ __all__ = [
     "BuiltInRoleError",
     "ChannelNotFoundError",
     "ChannelSlugAlreadyTakenError",
+    "DiskUrlUnavailableError",
     "EmailAlreadyRegisteredError",
     "ForbiddenError",
     "InvalidConfigError",
     "InvalidCredentialsError",
     "InvalidJobError",
     "InvalidModelError",
+    "InvalidPathError",
     "InvalidPermissionNameError",
     "InvalidSetupTokenError",
     "InvalidTokenError",

@@ -154,6 +154,7 @@ def test_providers_are_registered() -> None:
         "CacheServiceProvider",
         "DatabaseServiceProvider",
         "EventServiceProvider",
+        "FilesystemServiceProvider",
         "LoggingServiceProvider",
         "MailServiceProvider",
         "NotificationServiceProvider",
