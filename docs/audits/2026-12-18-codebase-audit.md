@@ -193,7 +193,22 @@ parallel and at most `max_attempts` succeed.
 
 ### SEC-05: No per-user budget on the LLM endpoint (Medium)
 
-- [ ] Open
+- [x] Fixed on 2026-12-18.
+  - **Allowance:** `RunWorkflowAction` enforces a per-user allowance for a
+    rolling window before it records or queues a run: 100 runs and 200,000
+    tokens per 24 hours by default (`AI_QUOTA_MAX_RUNS`,
+    `AI_QUOTA_MAX_TOKENS`, `0` for unlimited). Over either limit the API
+    returns `429 quota_exceeded` with `Retry-After`. Runs are counted by the
+    now-atomic rate limiter.
+  - **Idempotent replays:** a repeated `Idempotency-Key` returns the original
+    run and does not count.
+  - **Usage recording:** token usage is captured through LangChain's usage
+    callback and stored on the run (`input_tokens`, `output_tokens`, migration
+    0021, exposed in the API). The token allowance is the sum over the window.
+  - **Known limits:** the token total comes from finished runs, so a user can
+    overshoot by the tokens of runs still in flight, and the run limit is a
+    fixed window rather than a sliding one. Per-model cost weighting is not
+    implemented.
 
 **Evidence (code).** `POST /v1/workflows/runs` is throttled per IP only. There
 is no per-user or per-day quota, no token or cost accounting, and no prompt
@@ -470,3 +485,4 @@ touch development data.
 | 2026-12-18 | SEC-06 fixed. |
 | 2026-12-18 | SEC-04 fixed. |
 | 2026-12-18 | SEC-03 fixed. DES-05 added. |
+| 2026-12-18 | SEC-05 fixed. |

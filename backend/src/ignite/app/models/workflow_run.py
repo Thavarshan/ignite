@@ -5,7 +5,15 @@ This module implements the workflow run model.
 
 from uuid import UUID, uuid4
 
-from sqlalchemy import ForeignKey, Integer, String, Text, UniqueConstraint, Uuid
+from sqlalchemy import (
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    Uuid,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ignite.app.concerns import HasTimestamps
@@ -25,6 +33,8 @@ class WorkflowRunRecord(HasTimestamps, Base):
         response: Mapped supplied by the caller.
         error: Error factory or exception instance.
         idempotency_key: Client key that makes retries return this run.
+        input_tokens: Prompt tokens the model billed for this run.
+        output_tokens: Completion tokens the model billed for this run.
     """
 
     __tablename__ = "workflow_runs"
@@ -34,6 +44,7 @@ class WorkflowRunRecord(HasTimestamps, Base):
             "idempotency_key",
             name="uq_workflow_runs_user_id_idempotency_key",
         ),
+        Index("ix_workflow_runs_user_id_created_at", "user_id", "created_at"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
@@ -54,3 +65,5 @@ class WorkflowRunRecord(HasTimestamps, Base):
         String(255),
         default=None,
     )
+    input_tokens: Mapped[int | None] = mapped_column(Integer, default=None)
+    output_tokens: Mapped[int | None] = mapped_column(Integer, default=None)

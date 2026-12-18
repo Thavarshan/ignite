@@ -1,10 +1,13 @@
 """Integration tests for AI workflow runs."""
 
+from collections.abc import Iterator
 from uuid import uuid4
 
 import httpx
+import pytest
 from fastapi import FastAPI
 
+from ignite.app.foundation.loader import load_config
 from ignite.app.queue.drivers import DatabaseQueue
 from tests.integration.helpers import auth_header, register_user
 
@@ -123,3 +126,71 @@ async def test_workflow_run_requires_authentication(
     )
 
     assert response.status_code == 401
+
+
+@pytest.fixture
+def two_runs_a_day(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Allow each user two workflow runs per window."""
+    monkeypatch.setenv("AI_QUOTA_MAX_RUNS", "2")
+    load_config.cache_clear()
+    yield
+    monkeypatch.undo()
+    load_config.cache_clear()
+
+
+async def test_workflow_runs_stop_at_the_users_allowance(
+    two_runs_a_day: None,
+    client: httpx.AsyncClient,
+) -> None:
+    """Answer 429 with Retry-After once a user has used their runs."""
+    mine = auth_header((await register_user(client))["token"])
+    theirs = auth_header(
+        (
+            await register_user(
+                client,
+                name="Grace",
+                email="grace@example.com",
+            )
+        )["token"],
+    )
+
+    async def start(headers: dict[str, str], key: str) -> httpx.Response:
+        return await client.post(
+            "/v1/workflows/runs",
+            headers={**headers, "Idempotency-Key": key},
+            json={"prompt": "Summarize"},
+        )
+
+    first = await start(mine, "a")
+    second = await start(mine, "b")
+    replay = await start(mine, "a")
+    refused = await start(mine, "c")
+    other_user = await start(theirs, "a")
+
+    assert [first.status_code, second.status_code] == [202, 202]
+    assert replay.status_code == 202
+    assert replay.json()["run_id"] == first.json()["run_id"]
+    assert refused.status_code == 429
+    assert refused.json()["code"] == "quota_exceeded"
+    assert refused.headers["Retry-After"] == "86400"
+    assert other_user.status_code == 202
+
+
+async def test_workflow_run_reports_token_usage(
+    client: httpx.AsyncClient,
+) -> None:
+    """Include the token counts, empty until the run has finished."""
+    headers = auth_header((await register_user(client))["token"])
+    started = await client.post(
+        "/v1/workflows/runs",
+        headers=headers,
+        json={"prompt": "Summarize"},
+    )
+
+    shown = await client.get(
+        f"/v1/workflows/runs/{started.json()['run_id']}",
+        headers=headers,
+    )
+
+    assert shown.json()["input_tokens"] is None
+    assert shown.json()["output_tokens"] is None

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from datetime import datetime
     from uuid import UUID
 
     from ignite.app.models.workflow_run import WorkflowRunRecord
@@ -67,5 +68,33 @@ class WorkflowManager(Protocol):
 
         Returns:
             The recorded run, and whether this call created it.
+        """
+        ...
+
+    async def find_by_idempotency_key(
+        self,
+        user_id: int,
+        key: str,
+    ) -> WorkflowRunRecord | None:
+        """Return the run that ``user_id`` stored under ``key``, or ``None``.
+
+        Args:
+            user_id: Identifier of the user who owns the run.
+            key: Idempotency key supplied with the request.
+
+        Returns:
+            The run stored under ``key``, or ``None``.
+        """
+        ...
+
+    async def tokens_since(self, user_id: int, since: datetime) -> int:
+        """Return the tokens ``user_id``'s runs used since ``since``.
+
+        Args:
+            user_id: Identifier of the user who owns the runs.
+            since: Only runs created at or after this moment are counted.
+
+        Returns:
+            The input and output tokens recorded on those runs.
         """
         ...

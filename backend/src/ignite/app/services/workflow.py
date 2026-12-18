@@ -6,8 +6,11 @@ This module implements the AI workflow service.
 # LangGraph compiled-graph types are partially unknown under strict mode.
 
 from collections.abc import Sequence
+from datetime import datetime
 from typing import Any
 from uuid import UUID, uuid4
+
+from langchain_core.callbacks import UsageMetadataCallbackHandler
 
 from ignite.app.ai.graph import build_workflow_graph
 from ignite.app.contracts.chat_model_factory import (
@@ -75,6 +78,34 @@ class WorkflowService(WorkflowRunner, WorkflowManager):
             The runs started by ``user_id``, newest first.
         """
         return await self._runs.for_user(user_id, page)
+
+    async def find_by_idempotency_key(
+        self,
+        user_id: int,
+        key: str,
+    ) -> WorkflowRunRecord | None:
+        """Return the run that ``user_id`` stored under ``key``, or ``None``.
+
+        Args:
+            user_id: Identifier of the user who owns the run.
+            key: Idempotency key supplied with the request.
+
+        Returns:
+            The run stored under ``key``, or ``None``.
+        """
+        return await self._runs.find_by_idempotency_key(user_id, key)
+
+    async def tokens_since(self, user_id: int, since: datetime) -> int:
+        """Return the tokens ``user_id``'s runs used since ``since``.
+
+        Args:
+            user_id: Identifier of the user who owns the runs.
+            since: Only runs created at or after this moment are counted.
+
+        Returns:
+            The input and output tokens recorded on those runs.
+        """
+        return await self._runs.tokens_since(user_id, since)
 
     async def reserve(
         self,
@@ -148,21 +179,42 @@ class WorkflowService(WorkflowRunner, WorkflowManager):
         record.status = WorkflowRunStatus.RUNNING
         record.error = None
         await self._runs.save(record)
+        usage = UsageMetadataCallbackHandler()
         try:
             graph: Any = build_workflow_graph(
                 self._models.create(model, owner=record.user_id),
             )
             result: dict[str, Any] = await graph.ainvoke(
                 {"prompt": prompt, "response": ""},
+                config={"callbacks": [usage]},
             )
         except BaseException as exc:
             record.status = WorkflowRunStatus.FAILED
             record.error = f"{type(exc).__name__}: {exc}"
+            _record_usage(record, usage)
             await self._runs.save(record)
             raise
 
         response = str(result["response"])
         record.response = response
+        _record_usage(record, usage)
         record.status = WorkflowRunStatus.COMPLETED
         await self._runs.save(record)
         return response
+
+
+def _record_usage(
+    record: WorkflowRunRecord,
+    usage: UsageMetadataCallbackHandler,
+) -> None:
+    """Store the tokens the model reported for the run on ``record``.
+
+    A run answered from the cache never calls the model, so it records zero.
+
+    Args:
+        record: Workflow run being recorded.
+        usage: Callback handler that collected the model's usage.
+    """
+    totals = usage.usage_metadata.values()
+    record.input_tokens = sum(item.get("input_tokens", 0) for item in totals)
+    record.output_tokens = sum(item.get("output_tokens", 0) for item in totals)

@@ -13,6 +13,7 @@ from ignite.app.contracts.workflow_run_repository import (
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from datetime import datetime
     from uuid import UUID
 
     from ignite.app.models.workflow_run import WorkflowRunRecord
@@ -80,3 +81,11 @@ class StubWorkflowRunRepository(WorkflowRunRepository):
             if existing is not None:
                 return existing, False
         return await self.add(instance), True
+
+    async def tokens_since(self, user_id: int, since: datetime) -> int:
+        """Return the tokens recorded on the runs of ``user_id``."""
+        return sum(
+            (record.input_tokens or 0) + (record.output_tokens or 0)
+            for record in self.records
+            if record.user_id == user_id
+        )

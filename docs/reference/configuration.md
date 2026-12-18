@@ -158,6 +158,9 @@ No environment placeholders are used in this file. Edit it to add models.
 | `ai.openai.api_key` | `OPENAI_API_KEY` | empty | OpenAI API key |
 | `ai.openai.base_url` | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | OpenAI-compatible endpoint |
 | `ai.openai.temperature` | `AI_TEMPERATURE` | `0` | Sampling temperature |
+| `ai.quota.window_seconds` | - | `86400` | Rolling window for the per-user AI allowance |
+| `ai.quota.max_runs` | `AI_QUOTA_MAX_RUNS` | `100` | Workflow runs per user per window; `0` is unlimited |
+| `ai.quota.max_tokens` | `AI_QUOTA_MAX_TOKENS` | `200000` | Tokens per user per window; `0` is unlimited |
 
 ## Environment variable index
 

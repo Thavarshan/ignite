@@ -2,3 +2,9 @@ openai:
   api_key: "${OPENAI_API_KEY:-}"
   base_url: "${OPENAI_BASE_URL:-https://api.openai.com/v1}"
   temperature: "${AI_TEMPERATURE:-0}"
+
+# What one user may run in a rolling window. A limit of 0 switches it off.
+quota:
+  window_seconds: 86400
+  max_runs: "${AI_QUOTA_MAX_RUNS:-100}"
+  max_tokens: "${AI_QUOTA_MAX_TOKENS:-200000}"

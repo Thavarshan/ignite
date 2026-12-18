@@ -13,7 +13,9 @@ updates the persisted record.
   "prompt": "Summarize Ignite in one sentence.",
   "model": "gpt-4o-mini",
   "response": "Ignite is building an AI-powered customer support platform.",
-  "error": null
+  "error": null,
+  "input_tokens": 21,
+  "output_tokens": 12
 }
 ```
 
@@ -25,6 +27,8 @@ updates the persisted record.
 | `model` | string or null | Model identifier supplied at queue time |
 | `response` | string or null | Model response after completion |
 | `error` | string or null | Failure summary after a failed run |
+| `input_tokens` | integer or null | Prompt tokens the model billed; `null` until the run has finished, `0` when the answer came from the cache |
+| `output_tokens` | integer or null | Completion tokens the model billed; same rules |
 
 ## Create a run
 
@@ -88,6 +92,7 @@ endpoint.
 | `401` | `unauthenticated` | Missing or invalid token |
 | `422` | `validation_error` | Prompt missing, empty, or too long; model too long |
 | `429` | `too_many_requests` | Throttle exceeded |
+| `429` | `quota_exceeded` | The user has used their runs or tokens for the current window; `Retry-After` gives the window length in seconds |
 
 An unknown model is **not** rejected here. The run is accepted and fails
 later in the worker with `InvalidModelError`:
@@ -102,6 +107,17 @@ later in the worker with `InvalidModelError`:
   "error": "InvalidModelError: The model [unknown-model] is not available."
 }
 ```
+
+### Usage allowance
+
+Each user has an allowance for a rolling window (24 hours by default): a
+number of runs (`AI_QUOTA_MAX_RUNS`, default 100) and a number of tokens
+(`AI_QUOTA_MAX_TOKENS`, default 200,000, counting input and output). A request
+over either limit is refused with `429 quota_exceeded` before anything is
+recorded or queued. A limit of `0` switches that limit off. A repeated
+`Idempotency-Key` returns the original run without counting against the
+allowance. The token total comes from runs that have already finished, so a
+user can overshoot by the tokens of the runs still in flight.
 
 ### Side effects
 

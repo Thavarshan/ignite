@@ -5,10 +5,15 @@
 from __future__ import annotations
 
 from asyncio import CancelledError
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, cast
 from uuid import UUID, uuid4
 
 import pytest
+from langchain_core.language_models.fake_chat_models import (
+    GenericFakeChatModel,
+)
+from langchain_core.messages import AIMessage
 from langgraph.errors import NodeCancelledError
 
 from ignite.app.actions.run_workflow import RunWorkflowAction
@@ -21,7 +26,11 @@ from ignite.app.ai.cached_chat_model import CachedChatModel
 from ignite.app.ai.model_catalog import ModelCatalog
 from ignite.app.cache.drivers import MemoryCache
 from ignite.app.enums.workflow_run_status import WorkflowRunStatus
-from ignite.app.exceptions import InvalidModelError, WorkflowRunNotFoundError
+from ignite.app.exceptions import (
+    InvalidModelError,
+    QuotaExceededError,
+    WorkflowRunNotFoundError,
+)
 from ignite.app.http.controllers.workflow import WorkflowController
 from ignite.app.http.requests.run_workflow import RunWorkflowRequest
 from ignite.app.jobs import RunWorkflowJob
@@ -32,6 +41,7 @@ from ignite.app.repositories.workflow_run import SqlWorkflowRunRepository
 from ignite.app.services.workflow import WorkflowService
 from ignite.app.support.repository import Config
 from tests.unit.fakes import (
+    MemoryRateLimiter,
     RecordingDispatcher,
     RecordingJobDispatcher,
     StubWorkflowRunRepository,
@@ -51,7 +61,7 @@ if TYPE_CHECKING:
     )
 
 
-def ai_config() -> Config:
+def ai_config(*, max_runs: int = 100, max_tokens: int = 1000) -> Config:
     """Provide configuration with a test API key and one catalog model."""
     return Config(
         {
@@ -60,6 +70,11 @@ def ai_config() -> Config:
                     "api_key": "test-key",
                     "base_url": "https://api.openai.com/v1",
                     "temperature": 0,
+                },
+                "quota": {
+                    "window_seconds": 86400,
+                    "max_runs": max_runs,
+                    "max_tokens": max_tokens,
                 },
             },
             "models": {
@@ -261,15 +276,29 @@ def workflow_manager(runs: StubWorkflowRunRepository) -> WorkflowManager:
     )
 
 
+def workflow_action(
+    jobs: RecordingJobDispatcher,
+    runs: StubWorkflowRunRepository,
+    *,
+    max_runs: int = 100,
+    max_tokens: int = 1000,
+) -> RunWorkflowAction:
+    """Build the run action with the given allowance."""
+    config = ai_config(max_runs=max_runs, max_tokens=max_tokens)
+    return RunWorkflowAction(
+        jobs,
+        workflow_manager(runs),
+        ModelCatalog(config),
+        MemoryRateLimiter(),
+        config,
+    )
+
+
 async def test_run_workflow_action_dispatches_the_job() -> None:
     """Record the run, queue the job and return its identifier."""
     jobs = RecordingJobDispatcher()
     runs = StubWorkflowRunRepository()
-    action = RunWorkflowAction(
-        jobs,
-        workflow_manager(runs),
-        ModelCatalog(ai_config()),
-    )
+    action = workflow_action(jobs, runs)
 
     run_id = await action.execute(
         prompt="hello",
@@ -293,11 +322,7 @@ async def test_run_workflow_action_resolves_and_validates_the_model() -> None:
     """Store the default model and reject models missing from the catalog."""
     jobs = RecordingJobDispatcher()
     runs = StubWorkflowRunRepository()
-    action = RunWorkflowAction(
-        jobs,
-        workflow_manager(runs),
-        ModelCatalog(ai_config()),
-    )
+    action = workflow_action(jobs, runs)
 
     await action.execute(prompt="hello", user_id=1)
     assert runs.records[0].model == "gpt-4o-mini"
@@ -479,11 +504,7 @@ async def test_run_workflow_replays_the_run_for_a_repeated_key() -> None:
     """Return the first run and queue one job for a repeated idempotency key."""
     jobs = RecordingJobDispatcher()
     runs = StubWorkflowRunRepository()
-    action = RunWorkflowAction(
-        jobs,
-        workflow_manager(runs),
-        ModelCatalog(ai_config()),
-    )
+    action = workflow_action(jobs, runs)
 
     first = await action.execute(
         prompt="hello",
@@ -507,11 +528,7 @@ async def test_run_workflow_keys_are_scoped_to_the_user() -> None:
     """Treat the same key from two users as two independent runs."""
     jobs = RecordingJobDispatcher()
     runs = StubWorkflowRunRepository()
-    action = RunWorkflowAction(
-        jobs,
-        workflow_manager(runs),
-        ModelCatalog(ai_config()),
-    )
+    action = workflow_action(jobs, runs)
 
     first = await action.execute(
         prompt="hello",
@@ -589,3 +606,194 @@ async def test_workflow_service_marks_interrupted_runs_failed(
     assert run.status == WorkflowRunStatus.FAILED
     assert run.error is not None
     assert run.error.startswith("Interrupted")
+
+
+async def test_run_workflow_refuses_runs_over_the_allowance() -> None:
+    """Refuse a run once the user has used their runs for the window."""
+    jobs = RecordingJobDispatcher()
+    runs = StubWorkflowRunRepository()
+    action = workflow_action(jobs, runs, max_runs=2)
+
+    await action.execute(prompt="one", user_id=1)
+    await action.execute(prompt="two", user_id=1)
+    with pytest.raises(QuotaExceededError) as refused:
+        await action.execute(prompt="three", user_id=1)
+
+    assert refused.value.status_code == 429
+    assert refused.value.code == "quota_exceeded"
+    assert refused.value.headers == {"Retry-After": "86400"}
+    assert len(runs.records) == 2
+    assert len(jobs.jobs) == 2
+
+
+async def test_run_workflow_allowance_is_per_user() -> None:
+    """Count one user's runs apart from another's."""
+    runs = StubWorkflowRunRepository()
+    action = workflow_action(RecordingJobDispatcher(), runs, max_runs=1)
+
+    await action.execute(prompt="mine", user_id=1)
+    await action.execute(prompt="theirs", user_id=2)
+
+    with pytest.raises(QuotaExceededError):
+        await action.execute(prompt="again", user_id=1)
+
+
+async def test_run_workflow_replays_do_not_use_the_allowance() -> None:
+    """Answer a repeated idempotency key without counting another run."""
+    jobs = RecordingJobDispatcher()
+    runs = StubWorkflowRunRepository()
+    action = workflow_action(jobs, runs, max_runs=1)
+
+    first = await action.execute(prompt="hi", user_id=1, idempotency_key="k")
+    replay = await action.execute(prompt="hi", user_id=1, idempotency_key="k")
+
+    assert replay == first
+    with pytest.raises(QuotaExceededError):
+        await action.execute(prompt="new", user_id=1, idempotency_key="other")
+
+
+async def test_run_workflow_refuses_users_over_the_token_allowance() -> None:
+    """Refuse a run when the tokens used in the window reach the limit."""
+    runs = StubWorkflowRunRepository()
+    runs.records.append(
+        WorkflowRunRecord(
+            id=uuid4(),
+            user_id=1,
+            prompt="big",
+            input_tokens=600,
+            output_tokens=400,
+        ),
+    )
+    action = workflow_action(RecordingJobDispatcher(), runs, max_tokens=1000)
+
+    with pytest.raises(QuotaExceededError):
+        await action.execute(prompt="more", user_id=1)
+
+    await action.execute(prompt="fresh user", user_id=2)
+
+
+async def test_run_workflow_allowance_limits_of_zero_switch_off() -> None:
+    """Treat a limit of 0 as no limit."""
+    runs = StubWorkflowRunRepository()
+    runs.records.append(
+        WorkflowRunRecord(
+            id=uuid4(),
+            user_id=1,
+            prompt="big",
+            input_tokens=10**9,
+        ),
+    )
+    action = workflow_action(
+        RecordingJobDispatcher(),
+        runs,
+        max_runs=0,
+        max_tokens=0,
+    )
+
+    for _ in range(5):
+        await action.execute(prompt="go", user_id=1)
+
+    assert len(runs.records) == 6
+
+
+class UsageModelFactory:
+    """Chat model factory whose model reports token usage."""
+
+    def create(
+        self,
+        model: str | None = None,
+        *,
+        owner: int,
+    ) -> LangChainChatModel:
+        """Return a model answering with fixed token usage."""
+        message = AIMessage(
+            content="hello",
+            usage_metadata={
+                "input_tokens": 7,
+                "output_tokens": 3,
+                "total_tokens": 10,
+            },
+            response_metadata={"model_name": "fake-model"},
+        )
+        return LangChainChatModel(
+            GenericFakeChatModel(messages=iter([message])),
+        )
+
+
+async def test_workflow_service_records_token_usage(
+    session: AsyncSession,
+) -> None:
+    """Store the tokens the model reported on the run."""
+    runs = SqlWorkflowRunRepository(session)
+    run_id = uuid4()
+    await runs.add(
+        WorkflowRunRecord(
+            id=run_id,
+            user_id=await create_owner(session),
+            prompt="hi",
+        ),
+    )
+    service = WorkflowService(cast("Any", UsageModelFactory()), runs)
+
+    assert await service.run(prompt="hi", run_id=run_id) == "hello"
+
+    record = await runs.find(run_id)
+    assert record is not None
+    assert (record.input_tokens, record.output_tokens) == (7, 3)
+
+
+async def test_workflow_service_records_zero_usage_without_a_model_call(
+    session: AsyncSession,
+) -> None:
+    """Record no tokens for a run the model was never asked about."""
+    runs = SqlWorkflowRunRepository(session)
+    run_id = uuid4()
+    await runs.add(
+        WorkflowRunRecord(
+            id=run_id,
+            user_id=await create_owner(session),
+            prompt="hi",
+        ),
+    )
+    service = WorkflowService(cast("Any", FakeChatModelFactory()), runs)
+
+    await service.run(prompt="hi", run_id=run_id)
+
+    record = await runs.find(run_id)
+    assert record is not None
+    assert (record.input_tokens, record.output_tokens) == (0, 0)
+
+
+async def test_tokens_since_sums_one_users_recent_usage(
+    session: AsyncSession,
+) -> None:
+    """Total input and output tokens for a user inside the window only."""
+    owner = await create_owner(session)
+    other = await build_user_service(session, RecordingDispatcher()).create(
+        name="Grace",
+        email="grace@example.com",
+        password="password123",
+    )
+    runs = SqlWorkflowRunRepository(session)
+    now = datetime.now(UTC)
+    for user_id, created, tokens in (
+        (owner, now - timedelta(hours=1), (10, 5)),
+        (owner, now - timedelta(hours=2), (3, None)),
+        (owner, now - timedelta(days=3), (1000, 1000)),
+        (other.id, now - timedelta(hours=1), (50, 50)),
+    ):
+        run = WorkflowRunRecord(
+            id=uuid4(),
+            user_id=user_id,
+            prompt="hi",
+            input_tokens=tokens[0],
+            output_tokens=tokens[1],
+        )
+        run.created_at = created
+        await runs.add(run)
+
+    since = now - timedelta(days=1)
+
+    assert await runs.tokens_since(owner, since) == 18
+    assert await runs.tokens_since(other.id, since) == 100
+    assert await runs.tokens_since(owner + 999, since) == 0

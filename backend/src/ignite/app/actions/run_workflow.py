@@ -3,14 +3,19 @@
 This module implements the run workflow action.
 """
 
+import math
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from ignite.app.ai.model_catalog import ModelCatalog
 from ignite.app.contracts.job_dispatcher import (
     JobDispatcher,
 )
+from ignite.app.contracts.rate_limit import RateLimiter
 from ignite.app.contracts.workflow_manager import WorkflowManager
+from ignite.app.exceptions.quota_exceeded_error import QuotaExceededError
 from ignite.app.jobs.run_workflow import RunWorkflowJob
+from ignite.app.support.repository import Config
 
 
 class RunWorkflowAction:
@@ -20,6 +25,8 @@ class RunWorkflowAction:
         jobs: Jobs to dispatch.
         workflows: Workflow manager that records runs.
         catalog: Model catalog used to validate requested models.
+        limiter: Rate limiter counting each user's runs.
+        config: Application configuration holding the allowance.
     """
 
     def __init__(
@@ -27,6 +34,8 @@ class RunWorkflowAction:
         jobs: JobDispatcher,
         workflows: WorkflowManager,
         catalog: ModelCatalog,
+        limiter: RateLimiter,
+        config: Config,
     ) -> None:
         """Store the job dispatcher, workflow manager and model catalog.
 
@@ -34,10 +43,14 @@ class RunWorkflowAction:
             jobs: Jobs to dispatch.
             workflows: Workflow manager that records runs.
             catalog: Model catalog used to validate requested models.
+            limiter: Rate limiter counting each user's runs.
+            config: Application configuration holding the allowance.
         """
         self.jobs: JobDispatcher = jobs
         self.workflows: WorkflowManager = workflows
         self.catalog: ModelCatalog = catalog
+        self.limiter: RateLimiter = limiter
+        self.config: Config = config
 
     async def execute(
         self,
@@ -60,8 +73,21 @@ class RunWorkflowAction:
 
         Returns:
             The identifier of the new or previously created run.
+
+        Raises:
+            QuotaExceededError: When the user has used their runs or tokens
+                for the current window. A repeated ``idempotency_key`` is
+                answered without counting against either.
         """
         model_id = self.catalog.resolve(model)
+        if idempotency_key is not None:
+            replay = await self.workflows.find_by_idempotency_key(
+                user_id,
+                idempotency_key,
+            )
+            if replay is not None:
+                return replay.id
+        await self._enforce_quota(user_id)
         record, created = await self.workflows.reserve(
             user_id=user_id,
             prompt=prompt,
@@ -78,3 +104,32 @@ class RunWorkflowAction:
                 ),
             )
         return record.id
+
+    async def _enforce_quota(self, user_id: int) -> None:
+        """Count a run against ``user_id``'s allowance, or refuse it.
+
+        A limit of ``0`` switches that limit off.
+
+        Args:
+            user_id: Identifier of the user starting the run.
+
+        Raises:
+            QuotaExceededError: When the token or run allowance is used up.
+        """
+        window = self.config.require_float("ai.quota.window_seconds")
+        retry_after = math.ceil(window)
+        max_tokens = self.config.require_int("ai.quota.max_tokens")
+        if max_tokens > 0:
+            used = await self.workflows.tokens_since(
+                user_id,
+                datetime.now(UTC) - timedelta(seconds=window),
+            )
+            if used >= max_tokens:
+                raise QuotaExceededError(retry_after=retry_after)
+        max_runs = self.config.require_int("ai.quota.max_runs")
+        if max_runs > 0 and not await self.limiter.hit(
+            f"ai-runs:{user_id}",
+            max_runs,
+            window,
+        ):
+            raise QuotaExceededError(retry_after=retry_after)

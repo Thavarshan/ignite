@@ -23,6 +23,8 @@ class WorkflowRunResource(BaseModel):
         model: Model name.
         response: Response.
         error: Error factory or exception instance.
+        input_tokens: Prompt tokens the model billed for the run.
+        output_tokens: Completion tokens the model billed for the run.
     """
 
     run_id: str
@@ -31,6 +33,8 @@ class WorkflowRunResource(BaseModel):
     model: str | None = None
     response: str | None = None
     error: str | None = None
+    input_tokens: int | None = None
+    output_tokens: int | None = None
 
     @classmethod
     def from_record(cls, record: WorkflowRunRecord) -> WorkflowRunResource:
@@ -49,4 +53,6 @@ class WorkflowRunResource(BaseModel):
             model=record.model,
             response=record.response,
             error=record.error,
+            input_tokens=record.input_tokens,
+            output_tokens=record.output_tokens,
         )

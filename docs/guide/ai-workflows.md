@@ -174,6 +174,33 @@ The API reads the same record:
 `model` is the value supplied at queue time. When the request omits it, the
 record stays `null` even though the factory used the configured default.
 
+## Usage allowance and token accounting
+
+`RunWorkflowAction` enforces a per-user allowance before it records or queues
+a run, so a single account (or many accounts) cannot drive unlimited model
+spend through the per-client throttle alone. The allowance is configured under
+`ai.quota` in `ai.yaml`:
+
+| Key | Env | Default | Meaning |
+| --- | --- | --- | --- |
+| `ai.quota.window_seconds` | - | `86400` | Length of the rolling window |
+| `ai.quota.max_runs` | `AI_QUOTA_MAX_RUNS` | `100` | Runs per user per window; `0` is unlimited |
+| `ai.quota.max_tokens` | `AI_QUOTA_MAX_TOKENS` | `200000` | Input plus output tokens per user per window; `0` is unlimited |
+
+Runs are counted with the same atomic rate limiter used for throttling, so
+parallel requests cannot all pass the limit. A repeated idempotency key is
+answered without counting. When a limit is reached the action raises
+`QuotaExceededError` (`429`, code `quota_exceeded`, with `Retry-After` set to
+the window length).
+
+Token usage is recorded on the run. `WorkflowService.run` attaches LangChain's
+`UsageMetadataCallbackHandler` to the graph, then stores the summed input and
+output tokens in `workflow_runs.input_tokens` and `output_tokens` (also for
+failed runs). A run answered from the completion cache never calls the model
+and records `0`. The token allowance is the sum of those columns for the user
+since the start of the window, so runs from before the columns existed count as
+zero.
+
 ## Validation timing
 
 The request model validates only that `prompt` is 1–4000 characters and

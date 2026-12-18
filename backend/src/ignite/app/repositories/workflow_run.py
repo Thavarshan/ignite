@@ -4,8 +4,9 @@ This module implements the sQLAlchemy workflow run repository.
 """
 
 from collections.abc import Sequence
+from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from ignite.app.contracts.workflow_run_repository import (
@@ -110,3 +111,30 @@ class SqlWorkflowRunRepository(
             if existing is None:
                 raise
             return existing, False
+
+    async def tokens_since(self, user_id: int, since: datetime) -> int:
+        """Return the tokens ``user_id``'s runs used since ``since``.
+
+        Args:
+            user_id: Identifier of the user who owns the runs.
+            since: Only runs created at or after this moment are counted.
+
+        Returns:
+            The input and output tokens recorded on those runs. Runs that
+            recorded no usage count as zero.
+        """
+        result = await self.session.scalar(
+            select(
+                func.coalesce(
+                    func.sum(
+                        func.coalesce(WorkflowRunRecord.input_tokens, 0)
+                        + func.coalesce(WorkflowRunRecord.output_tokens, 0),
+                    ),
+                    0,
+                ),
+            ).where(
+                WorkflowRunRecord.user_id == user_id,
+                WorkflowRunRecord.created_at >= since,
+            ),
+        )
+        return int(result or 0)

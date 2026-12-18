@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from datetime import datetime
     from uuid import UUID
 
     from ignite.app.models.workflow_run import WorkflowRunRecord
@@ -98,5 +99,17 @@ class WorkflowRunRepository(Protocol):
 
         Returns:
             Changes to ``instance`` and return it.
+        """
+        ...
+
+    async def tokens_since(self, user_id: int, since: datetime) -> int:
+        """Return the tokens ``user_id``'s runs used since ``since``.
+
+        Args:
+            user_id: Identifier of the user who owns the runs.
+            since: Only runs created at or after this moment are counted.
+
+        Returns:
+            The input and output tokens recorded on those runs.
         """
         ...

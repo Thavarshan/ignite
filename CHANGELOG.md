@@ -111,6 +111,10 @@ All notable changes to this project will be documented here.
   as per client address.
 - Authenticated changes to users, roles, permissions, channels, threads, and
   replies are limited per user, and invitation emails per user.
+- AI workflow runs have a per-user allowance (100 runs and 200,000 tokens per
+  24 hours by default, `AI_QUOTA_MAX_RUNS` and `AI_QUOTA_MAX_TOKENS`, `0` for
+  unlimited). A user over either limit gets `429 quota_exceeded`. A repeated
+  idempotency key does not count.
 
 ### Fixed
 
@@ -120,6 +124,8 @@ All notable changes to this project will be documented here.
 - A database error while reserving a job no longer stops every worker slot.
 - Permanent job errors are not retried.
 - `Config.get_bool` parses strings such as `"false"` correctly.
+- Workflow runs record the tokens the model billed (`input_tokens` and
+  `output_tokens` on the run and in the API). Migration `0021` adds the columns.
 - Register, login, password setup, and user updates return `422` for a
   password over 72 bytes instead of failing with a `500`. bcrypt cannot hash
   more, and the limit counts bytes, so multi-byte characters reach it sooner.
