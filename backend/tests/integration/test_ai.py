@@ -138,8 +138,8 @@ def two_runs_a_day(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     load_config.cache_clear()
 
 
+@pytest.mark.usefixtures("two_runs_a_day")
 async def test_workflow_runs_stop_at_the_users_allowance(
-    two_runs_a_day: None,
     client: httpx.AsyncClient,
 ) -> None:
     """Answer 429 with Retry-After once a user has used their runs."""

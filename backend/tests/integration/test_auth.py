@@ -396,8 +396,8 @@ def closed_registration(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     load_config.cache_clear()
 
 
+@pytest.mark.usefixtures("closed_registration")
 async def test_closed_registration_refuses_anonymous_sign_up(
-    closed_registration: None,
     client: httpx.AsyncClient,
 ) -> None:
     """Answer 403 registration_closed when sign-up is closed."""
@@ -414,8 +414,8 @@ async def test_closed_registration_refuses_anonymous_sign_up(
     assert response.json()["code"] == "registration_closed"
 
 
+@pytest.mark.usefixtures("closed_registration")
 async def test_closed_registration_still_lets_an_admin_create_users(
-    closed_registration: None,
     client: httpx.AsyncClient,
 ) -> None:
     """Let an authenticated administrator register users."""

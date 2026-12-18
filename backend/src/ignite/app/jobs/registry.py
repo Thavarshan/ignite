@@ -41,11 +41,10 @@ def longest_job_timeout() -> float:
         The longest timeout in seconds, or ``0.0`` when no job has one.
     """
     longest = 0.0
-    pending: list[type[Job]] = [Job]
+    pending: list[type[Job]] = list(Job.__subclasses__())
     while pending:
         current = pending.pop()
-        for subclass in current.__subclasses__():
-            pending.append(subclass)
-            if subclass.timeout is not None:
-                longest = max(longest, subclass.timeout)
+        pending.extend(current.__subclasses__())
+        if current.timeout is not None:
+            longest = max(longest, current.timeout)
     return longest

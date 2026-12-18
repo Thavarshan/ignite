@@ -41,8 +41,8 @@ def registration_open(config: Config) -> bool:
     """
     setting = str(config.get("auth.registration", "") or "").strip().lower()
     if not setting:
-        return config.get("app.env") == "local"
-    return setting == "open"
+        return bool(config.get("app.env") == "local")
+    return bool(setting == "open")
 
 
 class AuthController(Controller):

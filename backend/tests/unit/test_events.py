@@ -99,11 +99,11 @@ async def test_deferred_dispatcher_delivers_only_on_flush() -> None:
     await deferred.dispatch(event)
     assert recorder.events == []
     assert [record.name for record in outbox.records] == ["UserUpdated"]
-    assert outbox.records[0].delivered_at is None
+    assert [r.delivered_at for r in outbox.records] == [None]
 
     await deferred.flush()
     assert recorder.events == [event]
-    assert outbox.records[0].delivered_at is not None
+    assert [r.delivered_at is not None for r in outbox.records] == [True]
 
     await deferred.flush()
     assert recorder.events == [event]

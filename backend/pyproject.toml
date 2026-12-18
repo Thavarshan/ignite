@@ -263,7 +263,9 @@ known_first_party = ["ignite"]
 package_module_name_map = { "pyyaml" = "yaml", "python-dotenv" = "dotenv", "pyjwt" = "jwt", "langchain-core" = "langchain_core" }
 # psycopg is loaded by SQLAlchemy through the driver URL, never imported.
 # langchain-core is imported only under TYPE_CHECKING in production code.
-per_rule_ignores = { "DEP002" = ["psycopg", "langchain-core"] }
+# pydantic_core is pydantic's own engine, pinned by pydantic; validation rules
+# raise its PydanticCustomError.
+per_rule_ignores = { "DEP002" = ["psycopg", "langchain-core"], "DEP003" = ["pydantic_core"] }
 
 # ---------------------------------------------------------------------------
 # Architecture (Import Linter)
