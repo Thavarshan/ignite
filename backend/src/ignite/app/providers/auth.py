@@ -29,6 +29,7 @@ from ignite.app.contracts.user_manager import (
 )
 from ignite.app.models.user import User
 from ignite.app.services.auth import AuthService
+from ignite.app.support.repository import Config
 
 
 class AuthServiceProvider(Provider):
@@ -60,7 +61,7 @@ class AuthServiceProvider(Provider):
         """
         return jwt_service
 
-    def auth_service(
+    def auth_service(  # noqa: PLR0913
         self,
         users: UserManager,
         tokens: TokenService,
@@ -69,6 +70,7 @@ class AuthServiceProvider(Provider):
         roles: RoleManager,
         permissions: PermissionManager,
         cache: Cache,
+        config: Config,
     ) -> AuthService:
         """Build the auth service with the shared cache.
 
@@ -79,6 +81,7 @@ class AuthServiceProvider(Provider):
             roles: Role manager.
             permissions: Permission manager.
             cache: Cache holding user snapshots.
+            config: Application configuration.
 
         Returns:
             The auth service bound to the shared cache.
@@ -90,6 +93,7 @@ class AuthServiceProvider(Provider):
             roles=roles,
             permissions=permissions,
             cache=cache,
+            user_ttl=config.require_int("cache.user_ttl"),
         )
 
     def authenticator(self, auth: AuthService) -> Authenticator:

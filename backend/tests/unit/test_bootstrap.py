@@ -43,17 +43,15 @@ def health_request(engine: BootstrapEngine) -> Request:
 async def test_health_check() -> None:
     """Report healthy when the database answers."""
     assert await HealthController().check(
-        health_request(BootstrapEngine())
-    ) == {
-        "status": "ok",
-    }
+        health_request(BootstrapEngine()),
+    ) == {"status": "ok"}
 
 
 async def test_health_check_reports_unavailable_database() -> None:
     """Report unavailable when the database cannot be reached."""
     with pytest.raises(HTTPException) as raised:
         await HealthController().check(
-            health_request(BootstrapEngine(fail=True))
+            health_request(BootstrapEngine(fail=True)),
         )
 
     assert raised.value.status_code == 503

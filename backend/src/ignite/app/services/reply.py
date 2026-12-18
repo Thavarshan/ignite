@@ -6,9 +6,6 @@ This module implements the reply service.
 from collections.abc import Sequence
 
 from ignite.app.concerns import DispatchesEvents
-from ignite.app.contracts.channel_repository import (
-    ChannelRepository,
-)
 from ignite.app.contracts.event_dispatcher import (
     EventDispatcher,
 )
@@ -16,21 +13,12 @@ from ignite.app.contracts.reply_manager import ReplyManager
 from ignite.app.contracts.reply_repository import (
     ReplyRepository,
 )
-from ignite.app.contracts.role_repository import (
-    RoleRepository,
-)
-from ignite.app.contracts.thread_repository import (
-    ThreadRepository,
-)
+from ignite.app.contracts.thread_manager import ThreadManager
 from ignite.app.events import ReplyCreated, ReplyDeleted, ReplyUpdated
-from ignite.app.exceptions import ReplyNotFoundError, ThreadNotFoundError
+from ignite.app.exceptions import ReplyNotFoundError
 from ignite.app.models.reply import Reply
-from ignite.app.models.thread import Thread
 from ignite.app.pagination.page import Page
 from ignite.app.support.lookup import require_found
-from ignite.app.support.support_threads import (
-    is_thread_visible,
-)
 
 
 class ReplyService(DispatchesEvents, ReplyManager):
@@ -38,33 +26,25 @@ class ReplyService(DispatchesEvents, ReplyManager):
 
     Attributes:
         replies: Reply repository.
-        threads: Thread repository.
-        channels: Channel repository.
-        roles: Role repository.
+        threads: Thread manager that scopes threads to the viewer.
         events: Event dispatcher.
     """
 
     def __init__(
         self,
         replies: ReplyRepository,
-        threads: ThreadRepository,
-        channels: ChannelRepository,
-        roles: RoleRepository,
+        threads: ThreadManager,
         events: EventDispatcher,
     ) -> None:
-        """Store the reply, thread, channel and role repositories.
+        """Store the reply repository, thread manager and event dispatcher.
 
         Args:
             replies: Reply repository.
-            threads: Thread repository.
-            channels: Channel repository.
-            roles: Role repository.
+            threads: Thread manager that scopes threads to the viewer.
             events: Event dispatcher.
         """
         self.replies: ReplyRepository = replies
-        self.threads: ThreadRepository = threads
-        self.channels: ChannelRepository = channels
-        self.roles: RoleRepository = roles
+        self.threads: ThreadManager = threads
         self.events: EventDispatcher = events
 
     async def list(
@@ -83,7 +63,7 @@ class ReplyService(DispatchesEvents, ReplyManager):
         Returns:
             The replies in the thread, oldest first.
         """
-        await self._scoped_thread(thread_id, user_id)
+        await self.threads.get(thread_id, user_id)
         return await self.replies.for_thread(thread_id, page=page)
 
     async def first(self) -> Reply:
@@ -116,7 +96,7 @@ class ReplyService(DispatchesEvents, ReplyManager):
             The reply with ``reply_id``.
         """
         reply = await self._get(reply_id, for_update=for_update)
-        await self._scoped_thread(reply.thread_id, user_id)
+        await self.threads.get(reply.thread_id, user_id)
         return reply
 
     async def _get(
@@ -148,7 +128,7 @@ class ReplyService(DispatchesEvents, ReplyManager):
         Returns:
             A new reply.
         """
-        await self._scoped_thread(thread_id, user_id)
+        await self.threads.get(thread_id, user_id)
         reply = Reply(
             thread_id=thread_id,
             user_id=user_id,
@@ -207,35 +187,3 @@ class ReplyService(DispatchesEvents, ReplyManager):
                 user_id=reply.user_id,
             ),
         )
-
-    async def _scoped_thread(
-        self,
-        thread_id: int,
-        user_id: int,
-    ) -> Thread:
-        """Return the thread when visible to ``user_id``.
-
-        Support threads are visible only to their creator, their
-        assigned agent, and administrators; other threads are
-        visible to every user. Invisible support threads raise
-        as missing so their existence is not leaked.
-
-        Args:
-            thread_id: Identifier of the thread.
-            user_id: Identifier of the viewing user.
-
-        Returns:
-            The thread visible to the user.
-        """
-        thread = require_found(
-            await self.threads.find(thread_id),
-            lambda: ThreadNotFoundError(thread_id),
-        )
-        if not await is_thread_visible(
-            thread,
-            user_id,
-            self.channels,
-            self.roles,
-        ):
-            raise ThreadNotFoundError(thread_id)
-        return thread

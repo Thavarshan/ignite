@@ -63,7 +63,7 @@ class AuthService(DispatchesEvents, Authenticator):
         user_ttl: Lifetime of a cached user snapshot in seconds.
     """
 
-    def __init__(
+    def __init__(  # noqa: PLR0913
         self,
         users: UserManager,
         tokens: TokenService,
@@ -72,6 +72,7 @@ class AuthService(DispatchesEvents, Authenticator):
         roles: RoleManager,
         permissions: PermissionManager,
         cache: Cache | None = None,
+        user_ttl: int,
     ) -> None:
         """Store the user manager, token issuer, dispatcher, repositories.
 
@@ -82,6 +83,7 @@ class AuthService(DispatchesEvents, Authenticator):
             roles: Role manager for attached role slugs.
             permissions: Permission manager for effective permissions.
             cache: Cache holding user snapshots, when configured.
+            user_ttl: Lifetime of a cached user snapshot in seconds.
         """
         self.users: UserManager = users
         self.tokens: TokenService = tokens
@@ -89,7 +91,7 @@ class AuthService(DispatchesEvents, Authenticator):
         self.roles: RoleManager = roles
         self.permissions: PermissionManager = permissions
         self.cache: Cache | None = cache
-        self.user_ttl = 60
+        self.user_ttl = user_ttl
 
     async def register(
         self,

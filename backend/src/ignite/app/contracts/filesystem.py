@@ -5,10 +5,7 @@ This module implements the filesystem disk contract.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Protocol, runtime_checkable
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from typing import Protocol, runtime_checkable
 
 
 @runtime_checkable
@@ -58,17 +55,6 @@ class Disk(Protocol):
 
         Returns:
             Whether a file was deleted.
-        """
-        ...
-
-    def path(self, path: str) -> Path:
-        """Return the absolute filesystem path for ``path``.
-
-        Args:
-            path: Path relative to the disk's root.
-
-        Returns:
-            The absolute path on the local filesystem.
         """
         ...
 

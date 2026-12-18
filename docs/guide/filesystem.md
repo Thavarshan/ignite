@@ -25,7 +25,7 @@ storage.disk("public").url("avatars/ada.png")
 ```
 
 `put`, `get`, `exists` and `delete` are async, so the event loop is never blocked.
-`path` and `url` are synchronous.
+`url` is synchronous.
 
 | Method | Returns | Notes |
 | --- | --- | --- |
@@ -33,7 +33,6 @@ storage.disk("public").url("avatars/ada.png")
 | `await get(path)` | bytes | Raises `FileNotFoundError` when missing |
 | `await exists(path)` | bool | |
 | `await delete(path)` | bool | `False` when there was no file |
-| `path(path)` | absolute `Path` | Local disks only; raises `UnsupportedDiskOperationError` on S3 |
 | `url(path)` | string | Raises `DiskUrlUnavailableError` when the disk has no URL |
 
 ## Drivers

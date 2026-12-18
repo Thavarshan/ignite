@@ -6,5 +6,8 @@ prefix: ignite
 # Seconds a chat completion may be served from cache.
 ai_ttl: 3600
 
+# Seconds a user snapshot may be served from cache.
+user_ttl: 60
+
 redis:
   url: "${REDIS_URL:-redis://127.0.0.1:6379/0}"

@@ -56,10 +56,7 @@ class LocalDisk:
         Raises:
             FileNotFoundError: No file exists at ``path``.
         """
-        target = self.path(path)
-        if not target.is_file():
-            raise FileNotFoundError(path)
-        return await asyncio.to_thread(target.read_bytes)
+        return await asyncio.to_thread(self._read, self.path(path), path)
 
     async def exists(self, path: str) -> bool:
         """Report whether a file exists at ``path``.
@@ -116,6 +113,24 @@ class LocalDisk:
             raise DiskUrlUnavailableError(self.name)
         key = quote(relative_path(path).as_posix())
         return f"{self.base_url.rstrip('/')}/{key}"
+
+    @staticmethod
+    def _read(target: Path, path: str) -> bytes:
+        """Return the bytes stored at ``target``.
+
+        Args:
+            target: Absolute path to read.
+            path: Path relative to the disk's root, used in the error.
+
+        Returns:
+            The stored bytes.
+
+        Raises:
+            FileNotFoundError: No file exists at ``target``.
+        """
+        if not target.is_file():
+            raise FileNotFoundError(path)
+        return target.read_bytes()
 
     @staticmethod
     def _write(target: Path, contents: bytes | str) -> None:

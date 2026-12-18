@@ -10,7 +10,6 @@ from ignite.app.exceptions import (
     DiskUrlUnavailableError,
     InvalidConfigError,
     InvalidPathError,
-    UnsupportedDiskOperationError,
 )
 from ignite.app.filesystem.local_disk import LocalDisk
 from ignite.app.filesystem.s3_disk import S3Disk
@@ -211,14 +210,6 @@ async def test_s3_paths_are_checked_before_the_request() -> None:
         await disk.put("../escape.txt", b"x")
 
     assert client.objects == {}
-
-
-def test_s3_refuses_local_paths() -> None:
-    """Refuse a local filesystem path for an object store."""
-    disk, _ = make_s3_disk()
-
-    with pytest.raises(UnsupportedDiskOperationError):
-        disk.path("a.txt")
 
 
 def test_s3_url_is_built_from_the_base_url() -> None:

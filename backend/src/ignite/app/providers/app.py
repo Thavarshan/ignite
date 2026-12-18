@@ -314,18 +314,14 @@ class AppServiceProvider(Provider):
     def reply_service(
         self,
         replies: ReplyRepository,
-        threads: ThreadRepository,
-        channels: ChannelRepository,
-        roles: RoleRepository,
+        threads: ThreadManager,
         events: EventDispatcher,
     ) -> ReplyService:
         """Build the reply service.
 
         Args:
             replies: Reply repository.
-            threads: Thread repository.
-            channels: Channel repository.
-            roles: Role repository.
+            threads: Thread manager that scopes threads to the viewer.
             events: Event dispatcher.
 
         Returns:
@@ -334,8 +330,6 @@ class AppServiceProvider(Provider):
         return ReplyService(
             replies=replies,
             threads=threads,
-            channels=channels,
-            roles=roles,
             events=events,
         )
 

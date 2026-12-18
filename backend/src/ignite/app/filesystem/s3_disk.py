@@ -4,7 +4,6 @@ This module implements the S3 disk driver.
 """
 
 import asyncio
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 from urllib.parse import quote
 
@@ -12,9 +11,6 @@ from botocore.exceptions import ClientError
 
 from ignite.app.exceptions.disk_url_unavailable_error import (
     DiskUrlUnavailableError,
-)
-from ignite.app.exceptions.unsupported_disk_operation_error import (
-    UnsupportedDiskOperationError,
 )
 from ignite.app.filesystem.paths import relative_path
 
@@ -138,20 +134,6 @@ class S3Disk:
             Key=self._key(path),
         )
         return True
-
-    def path(self, path: str) -> Path:
-        """Refuse a local path, because objects are not stored on disk.
-
-        Args:
-            path: Path relative to the disk's root.
-
-        Raises:
-            UnsupportedDiskOperationError: Always, for an S3 disk.
-        """
-        del path
-        raise UnsupportedDiskOperationError(
-            disk=self.name, operation="local paths"
-        )
 
     def url(self, path: str) -> str:
         """Return the public URL for ``path``.

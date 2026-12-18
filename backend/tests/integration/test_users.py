@@ -281,7 +281,7 @@ async def test_resend_invitation_is_refused_after_the_password_is_set(
 async def test_resend_invitation_requires_the_users_create_permission(
     client: httpx.AsyncClient,
 ) -> None:
-    """Forbid members from resending invitations."""
+    """Forbid members from resending invitations, known user or not."""
     body = await register_user(client)
     await client.post(
         "/v1/users",
@@ -293,8 +293,13 @@ async def test_resend_invitation_requires_the_users_create_permission(
         "/v1/users/grace-hopper/invitation",
         headers=auth_header(body["token"]),
     )
+    missing = await client.post(
+        "/v1/users/nobody-here/invitation",
+        headers=auth_header(body["token"]),
+    )
 
     assert response.status_code == 403
+    assert missing.status_code == 403
 
 
 async def test_password_setup_rejects_unknown_links(

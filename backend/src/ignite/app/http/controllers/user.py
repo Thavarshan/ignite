@@ -106,8 +106,8 @@ class UserController(Controller):
             action: Action to perform.
             policy: UserPolicy used for authorization.
         """
-        record = await users.get_by_username(username)
         self.authorize(policy.create(current))
+        record = await users.get_by_username(username)
         await action.execute(record)
 
     async def show(

@@ -16,10 +16,12 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
+from ignite.app.contracts.database_health import DatabaseHealth
 from ignite.app.contracts.rate_limit import (
     RateLimiter,
 )
 from ignite.app.events import DeferredEventDispatcher
+from ignite.app.repositories.database_health import SqlDatabaseHealth
 from ignite.app.repositories.rate_limit import SqlRateLimitRepository
 from ignite.app.support.repository import Config
 from ignite.database import build_database_url
@@ -48,6 +50,7 @@ class DatabaseServiceProvider(Provider):
         """
         super().__init__()
         self.provide(self.engine, scope=Scope.APP)
+        self.provide(self.database_health, scope=Scope.APP)
         self.provide(PermissionFactory, scope=Scope.REQUEST)
         self.provide(UserFactory, scope=Scope.REQUEST)
         self.provide(ChannelFactory, scope=Scope.REQUEST)
@@ -61,6 +64,17 @@ class DatabaseServiceProvider(Provider):
         self.provide(SqlRateLimitRepository, scope=Scope.REQUEST)
         self.provide(self.rate_limiter, scope=Scope.REQUEST)
         self.provide(self.session, scope=Scope.REQUEST)
+
+    def database_health(self, engine: AsyncEngine) -> DatabaseHealth:
+        """Build the database health check on the shared engine.
+
+        Args:
+            engine: Shared async engine.
+
+        Returns:
+            The database health check.
+        """
+        return SqlDatabaseHealth(engine)
 
     def engine(self, config: Config) -> AsyncEngine:
         """Create the shared async engine from configuration.

@@ -128,12 +128,11 @@ def build_reply_service(
     events: EventDispatcher | None = None,
 ) -> ReplyService:
     """Build a reply service backed by the test session."""
+    dispatcher = events or SyncEventDispatcher({})
     return ReplyService(
         replies=SqlReplyRepository(session),
-        threads=SqlThreadRepository(session),
-        channels=SqlChannelRepository(session),
-        roles=SqlRoleRepository(session),
-        events=events or SyncEventDispatcher({}),
+        threads=build_thread_service(session, dispatcher),
+        events=dispatcher,
     )
 
 
@@ -151,6 +150,7 @@ def build_auth_service(
         roles=build_role_service(session),
         permissions=build_permission_service(session),
         cache=cache,
+        user_ttl=60,
     )
 
 
