@@ -6,7 +6,7 @@ This module implements the user model.
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, Integer, String
+from sqlalchemy import Boolean, DateTime, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ignite.app.concerns import HasTimestamps
@@ -62,15 +62,11 @@ class User(HasTimestamps, Base):
         DateTime(timezone=True),
         default=None,
     )
-
-    @property
-    def invitation_pending(self) -> bool:
-        """Report whether the owner still has to set a password.
-
-        Returns:
-            Whether an invitation link is still outstanding.
-        """
-        return self.setup_token_hash is not None
+    invitation_pending: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default="false",
+    )
 
     channels: Mapped[list["Channel"]] = relationship(
         back_populates="user",

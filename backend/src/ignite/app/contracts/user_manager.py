@@ -88,13 +88,21 @@ class UserManager(Protocol):
         """
         ...
 
-    async def create(self, *, name: str, email: str, password: str) -> User:
+    async def create(
+        self,
+        *,
+        name: str,
+        email: str,
+        password: str,
+        invitation_pending: bool = False,
+    ) -> User:
         """Create and return a user.
 
         Args:
             name: Name of the record.
             email: Email address.
             password: Password supplied by the caller.
+            invitation_pending: Whether the user still has to set a password.
 
         Returns:
             A user.

@@ -11,11 +11,11 @@ from ignite.app.policies.access import is_admin
 class WorkflowRunPolicy:
     """Authorize access to workflow runs for authenticated users.
 
-    Access is granted only to the user who started the run.
+    Users may view the runs they started. Administrators may view every run.
     """
 
     def view(self, user: User, record: WorkflowRunRecord) -> bool:
-        """Allow viewing only one's own workflow runs.
+        """Allow viewing one's own runs, or any run as an administrator.
 
         Args:
             user: User record.

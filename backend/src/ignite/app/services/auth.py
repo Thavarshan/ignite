@@ -126,7 +126,7 @@ class AuthService(DispatchesEvents, Authenticator):
         return self._result(user)
 
     async def resend_invitation(self, user: User) -> None:
-        """Issue a new invitation link and invalidate the previous one.
+        """Queue a new invitation email, which replaces the previous link.
 
         Args:
             user: User still waiting on their invitation.
@@ -136,14 +136,8 @@ class AuthService(DispatchesEvents, Authenticator):
         """
         if not user.invitation_pending:
             raise InvitationNotPendingError
-        token = await self.users.issue_setup_token(user.id)
         await self.dispatch(
-            UserInvited(
-                user_id=user.id,
-                name=user.name,
-                email=user.email,
-                token=token,
-            ),
+            UserInvited(user_id=user.id, name=user.name, email=user.email),
         )
 
     async def invite_user(
@@ -170,16 +164,11 @@ class AuthService(DispatchesEvents, Authenticator):
             name=name,
             email=email,
             password=secrets.token_urlsafe(32),
+            invitation_pending=True,
         )
         await self._assign_role(user, role)
-        token = await self.users.issue_setup_token(user.id)
         await self.dispatch(
-            UserInvited(
-                user_id=user.id,
-                name=user.name,
-                email=user.email,
-                token=token,
-            ),
+            UserInvited(user_id=user.id, name=user.name, email=user.email),
         )
         return user
 

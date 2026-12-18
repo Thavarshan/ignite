@@ -272,7 +272,6 @@ async def test_event_provider_wires_listeners(
         SqlThreadRepository(session),
         SqlUserRepository(session),
         SqlRoleRepository(session),
-        load_config(),
     )
     dispatcher = provider.sync_dispatcher(
         SendWelcomeEmail(jobs),
@@ -315,9 +314,7 @@ async def test_event_provider_wires_listeners(
     assert len(broadcaster.broadcasts) == 2
 
     await dispatcher.dispatch(
-        UserInvited(
-            user_id=2, name="Grace", email="grace@example.com", token="t"
-        ),
+        UserInvited(user_id=2, name="Grace", email="grace@example.com"),
     )
 
     assert len(jobs.jobs) == 2

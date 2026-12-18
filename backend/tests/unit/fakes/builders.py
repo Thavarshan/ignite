@@ -51,6 +51,7 @@ def build_user(
         "email": email,
         "password": "hash",  # pragma: allowlist secret
         "created_at": datetime.now(UTC),
+        "invitation_pending": False,
     }
     attributes.update(overrides)
     return User(**attributes)

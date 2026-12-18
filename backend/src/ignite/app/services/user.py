@@ -171,13 +171,21 @@ class UserService(DispatchesEvents, UserManager):
             raise InvalidCredentialsError
         return user
 
-    async def create(self, *, name: str, email: str, password: str) -> User:
+    async def create(
+        self,
+        *,
+        name: str,
+        email: str,
+        password: str,
+        invitation_pending: bool = False,
+    ) -> User:
         """Create a new user after checking the email is free.
 
         Args:
             name: Name of the record.
             email: Email address.
             password: Password supplied by the caller.
+            invitation_pending: Whether the user still has to set a password.
 
         Returns:
             A new user after checking the email is free.
@@ -194,6 +202,7 @@ class UserService(DispatchesEvents, UserManager):
             username=username,
             email=email,
             password=self.hasher.hash(password),
+            invitation_pending=invitation_pending,
         )
         return await self._persist(user)
 
@@ -277,6 +286,7 @@ class UserService(DispatchesEvents, UserManager):
             raise InvalidSetupTokenError
         user.setup_token_hash = None
         user.setup_token_expires_at = None
+        user.invitation_pending = False
         user.password = self.hasher.hash(password)
         user.token_version = (user.token_version or 0) + 1
         user = await self._persist(user)

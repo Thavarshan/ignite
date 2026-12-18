@@ -95,7 +95,7 @@ async def test_invite_user_action_creates_user_and_dispatches_invitation(
     invitations = [e for e in dispatcher.events if isinstance(e, UserInvited)]
     assert len(invitations) == 1
     assert invitations[0].email == "grace@example.com"
-    assert invitations[0].token
+    assert invitations[0].user_id == user.id
 
 
 async def test_invite_user_action_rejects_an_unseeded_elevated_role(

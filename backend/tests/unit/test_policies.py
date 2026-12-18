@@ -1,5 +1,8 @@
 """Tests for the channel, thread, reply and user authorization policies."""
 
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, cast
+
 from ignite.app.enums.role import Role
 from ignite.app.models.user import User
 from ignite.app.policies.access import attach_permissions
@@ -7,6 +10,10 @@ from ignite.app.policies.channel import ChannelPolicy
 from ignite.app.policies.reply import ReplyPolicy
 from ignite.app.policies.thread import ThreadPolicy
 from ignite.app.policies.user import UserPolicy
+from ignite.app.policies.workflow_run import WorkflowRunPolicy
+
+if TYPE_CHECKING:
+    from ignite.app.models.workflow_run import WorkflowRunRecord
 
 
 def make_user(
@@ -127,3 +134,13 @@ def test_user_role_management_requires_roles_permission() -> None:
 
     assert not policy.manage_roles(owner, owner)
     assert policy.manage_roles(role_manager, owner)
+
+
+def test_workflow_run_owner_and_administrator_may_view_the_run() -> None:
+    """Owners and administrators may view a run; other users may not."""
+    policy = WorkflowRunPolicy()
+    record = cast("WorkflowRunRecord", SimpleNamespace(user_id=2))
+
+    assert policy.view(make_user(2), record)
+    assert policy.view(make_user(1, roles=(Role.ADMIN.value,)), record)
+    assert not policy.view(make_user(3), record)

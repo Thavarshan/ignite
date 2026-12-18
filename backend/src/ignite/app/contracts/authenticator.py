@@ -43,7 +43,7 @@ class Authenticator(Protocol):
         ...
 
     async def resend_invitation(self, user: User) -> None:
-        """Issue a new invitation link for a user who has not set a password.
+        """Queue a new invitation email for a user who has not set a password.
 
         Args:
             user: User still waiting on their invitation.

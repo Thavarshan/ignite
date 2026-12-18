@@ -16,10 +16,8 @@ class UserInvited(Event):
         user_id: Identifier of the user.
         name: Name of the record.
         email: Email address.
-        token: Raw password setup token for the invitation link.
     """
 
     user_id: int
     name: str
     email: str
-    token: str

@@ -103,8 +103,9 @@ The created user, in the same shape as the list response.
 ### Side effects
 
 - Creates the user with the requested role.
-- Stores a hash of a single-use setup token that expires after 72 hours.
-- Dispatches `UserInvited`, which queues `SendInvitationEmailJob`.
+- Marks the invitation as pending.
+- Dispatches `UserInvited`, which queues `SendInvitationEmailJob`. The job issues
+  a single-use setup token that expires after 72 hours when it sends the email.
 
 ## Resend an invitation
 
@@ -132,8 +133,8 @@ reset someone else's password.
 
 ### Side effects
 
-- Replaces the stored setup token and its expiry.
-- Dispatches `UserInvited`, which queues a new invitation email.
+- Dispatches `UserInvited`, which queues a new invitation email. The new link is
+  issued when the job runs, and it replaces the previous one.
 
 ## Show a user
 

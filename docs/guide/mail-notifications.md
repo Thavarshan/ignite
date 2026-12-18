@@ -103,7 +103,9 @@ AuthService.register()
 ```
 
 An administrator adding a user sends an invitation instead of a welcome, so
-the invited user receives one email with a link to set their password:
+the invited user receives one email with a link to set their password. The
+link is issued when the job runs, so the queue never stores a setup token. The
+job skips users who have already set a password:
 
 ```text
 AuthService.invite_user()
@@ -111,6 +113,7 @@ AuthService.invite_user()
       └─ SendInvitationEmail listener
           └─ JobDispatcher.dispatch(SendInvitationEmailJob)
               └─ worker (queue "mail")
+                  ├─ UserManager.issue_setup_token()
                   └─ Mailer.send(InvitationMail)
 ```
 

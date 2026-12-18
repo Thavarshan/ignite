@@ -8,7 +8,6 @@ from ignite.app.contracts.listener import EventListener
 from ignite.app.events.event import Event
 from ignite.app.events.user_invited import UserInvited
 from ignite.app.jobs.send_invitation_email import SendInvitationEmailJob
-from ignite.app.support.repository import Config
 
 
 class SendInvitationEmail(EventListener):
@@ -16,18 +15,15 @@ class SendInvitationEmail(EventListener):
 
     Attributes:
         jobs: Jobs to dispatch.
-        config: Application configuration.
     """
 
-    def __init__(self, jobs: JobDispatcher, config: Config) -> None:
-        """Store the job dispatcher and configuration.
+    def __init__(self, jobs: JobDispatcher) -> None:
+        """Store the job dispatcher.
 
         Args:
             jobs: Jobs to dispatch.
-            config: Application configuration.
         """
         self.jobs = jobs
-        self.config = config
 
     async def handle(self, event: Event) -> None:
         """Queue the invitation for a user-invited event.
@@ -37,11 +33,4 @@ class SendInvitationEmail(EventListener):
         """
         if not isinstance(event, UserInvited):
             return
-        base = self.config.require_str("app.web_url").rstrip("/")
-        await self.jobs.dispatch(
-            SendInvitationEmailJob(
-                name=event.name,
-                email=event.email,
-                link=f"{base}/set-password?token={event.token}",
-            ),
-        )
+        await self.jobs.dispatch(SendInvitationEmailJob(user_id=event.user_id))

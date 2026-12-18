@@ -202,8 +202,9 @@ specs. The seeded administrator is `admin@example.com` with the password
 `password123`. `make install` downloads Chromium for Playwright; in CI the
 job installs it with `--with-deps`.
 
-The mail worker does not run during end-to-end tests, so the invitation spec
-reads the queued link from the `jobs` table with `psql`.
+End-to-end runs use the log mailer (`MAIL_MAILER=log`) with JSON logs. The
+invitation spec runs the mail worker itself and reads the link from
+`backend/storage/logs/ignite.log`.
 
 ## Documentation checks
 

@@ -1,12 +1,17 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
+import { spawn } from "node:child_process";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
-const execFileAsync = promisify(execFile);
 const ADMIN_EMAIL = "admin@example.com";
 const ADMIN_PASSWORD = "password123";
-const DATABASE = process.env.E2E_DB ?? "ignite_e2e";
 const LINK_PATTERN = /set-password\?token=([A-Za-z0-9_-]+)/;
+
+interface LogRecord {
+  event?: string;
+  to?: string;
+  body?: string;
+}
 
 const runtimeErrors = new WeakMap<Page, string[]>();
 
@@ -26,27 +31,70 @@ function uniqueSuffix(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+const BACKEND_DIR = path.resolve(process.cwd(), "../backend");
+const LOG_FILE = path.join(BACKEND_DIR, "storage/logs/ignite.log");
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 /**
- * Read the invitation link the API queued for email. The queue is stored in
- * the database, and the mail worker is not running during end-to-end tests.
+ * Find the link in the newest invitation mailed to ``email``. End-to-end runs
+ * use the log mailer, which writes each message as a JSON line to the log.
  */
-async function invitationLinkFor(email: string): Promise<string> {
-  const sql = `select payload::text from jobs where payload->>'link' is not null and payload->>'email' = '${email}' order by available_at desc limit 1`;
-  const { stdout } = await execFileAsync("psql", [
-    "-h",
-    "127.0.0.1",
-    "-U",
-    "postgres",
-    "-d",
-    DATABASE,
-    "-tAc",
-    sql,
-  ]);
-  const match = LINK_PATTERN.exec(stdout);
-  if (!match) {
-    throw new Error(`No invitation link was queued for ${email}.`);
+function latestInvitationLink(
+  email: string,
+  contents: string,
+): string | undefined {
+  let link: string | undefined;
+  for (const line of contents.split("\n")) {
+    let record: LogRecord;
+    try {
+      record = JSON.parse(line) as LogRecord;
+    } catch {
+      continue;
+    }
+    if (record.event === "mail_sent" && record.to === email) {
+      link = LINK_PATTERN.exec(record.body ?? "")?.[0] ?? link;
+    }
   }
-  return match[0];
+  return link;
+}
+
+/**
+ * Run the mail worker until the invitation for ``email`` is mailed, and return
+ * its link. Links differ once a newer invitation replaces them, so ``previous``
+ * is skipped. The worker is stopped after a short pause so the finished job is
+ * removed from the queue.
+ */
+async function invitationLinkFor(
+  email: string,
+  previous?: string,
+): Promise<string> {
+  const worker = spawn(
+    path.join(BACKEND_DIR, ".venv/bin/ignite"),
+    ["queue:work", "--queue", "mail"],
+    {
+      cwd: BACKEND_DIR,
+      env: { ...process.env, LOG_JSON: "true" },
+      stdio: "ignore",
+    },
+  );
+  try {
+    const deadline = Date.now() + 25_000;
+    while (Date.now() < deadline) {
+      const contents = await readFile(LOG_FILE, "utf8").catch(() => "");
+      const link = latestInvitationLink(email, contents);
+      if (link && link !== previous) {
+        await delay(1_000);
+        return link;
+      }
+      await delay(200);
+    }
+    throw new Error(`No invitation link was mailed to ${email}.`);
+  } finally {
+    worker.kill();
+  }
 }
 
 async function signInAsAdministrator(page: Page): Promise<void> {
@@ -169,7 +217,7 @@ test("resending an invitation replaces the earlier link", async ({
   await row.getByRole("button", { name: "Resend invitation" }).click();
   await expect(page.getByText(`Invitation sent to ${email}`)).toBeVisible();
 
-  const secondLink = await invitationLinkFor(email);
+  const secondLink = await invitationLinkFor(email, firstLink);
   expect(secondLink).not.toBe(firstLink);
 
   const invitee = await browser.newContext();

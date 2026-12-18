@@ -28,7 +28,12 @@ export default defineConfig({
       url: `${API_URL}/up`,
       reuseExistingServer: !CI,
       timeout: 120_000,
-      env: { HTTP_THROTTLE_MAX_ATTEMPTS: "1000", APP_WEB_URL: WEB_URL },
+      env: {
+        HTTP_THROTTLE_MAX_ATTEMPTS: "1000",
+        APP_WEB_URL: WEB_URL,
+        MAIL_MAILER: "log",
+        LOG_JSON: "true",
+      },
     },
     {
       command: "npm run build && npm run start -- --port 3000",
