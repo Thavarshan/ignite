@@ -1,4 +1,8 @@
-# Forum endpoints
+# Conversation endpoints
+
+Channels, threads, and replies are Ignite's current conversation
+primitives (the API paths keep their established names). A first-class
+ticket model is planned; see the [roadmap](../product/roadmap.md).
 
 Channels and threads are addressed by their slugs, such as
 `/v1/channels/general` and `/v1/threads/hello-world`. Replies are addressed by
@@ -17,8 +21,9 @@ identifier. Threads and replies name their author:
 clients can show names without a second request. `assigned_to` is `null` when
 no agent is assigned.
 
-Forum resources are available under `/v1/channels`, `/v1/threads`, and
-`/v1/replies`. Every forum endpoint requires authentication. Only the
+Conversation resources are available under `/v1/channels`, `/v1/threads`,
+and `/v1/replies`. Every conversation endpoint requires authentication.
+Only the
 creator of a thread, and only the author of a reply, may update or delete
 it; other authenticated users receive `403 forbidden`.
 

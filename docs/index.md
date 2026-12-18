@@ -1,23 +1,39 @@
 # Ignite
 
-Ignite is an experimental, high-throughput AI workflow engine built on
-FastAPI, Dishka, SQLAlchemy, LangChain, and LangGraph. It ships with the
-pieces you expect from a small application framework — versioned HTTP
-routes, controllers, validated request payloads, resources, policies,
-events, queued jobs, mail, notifications, broadcasting, caching, and
-database migrations — arranged in a layered, dependency-injected codebase.
+🎫 Building an AI-powered customer support platform for conversations,
+ticket workflows, and human-in-the-loop assistance.
 
-The default application is a working reference implementation. It can
-register and authenticate users, manage the authenticated user's profile,
-expose an AI model catalog, and run persisted AI workflows on a background
-queue worker.
+Ignite is an open-source customer support platform in development, built
+on FastAPI, Dishka, SQLAlchemy, LangChain, and LangGraph with a Next.js
+frontend. It is evolving from a community discussion platform into a
+multi-tenant support workspace: customers raise tickets and
+conversations, agents work them with AI assistance, and administrators
+control routing, permissions, and automation.
 
-## What is included
+AI in Ignite is assistive by design. Models classify, summarise, draft,
+and retrieve; people approve, edit, escalate, and send. The AI layer is
+model-provider agnostic — models sit behind a catalog and contracts, so
+no single provider is a permanent dependency.
+
+!!! note "Implemented vs. planned"
+    This site distinguishes the two throughout. The foundations below are
+    implemented today. Tickets as a first-class product surface,
+    knowledge-base RAG, AI agents, and the rest of the support roadmap
+    are planned — see the [product overview](product/overview.md) and
+    [roadmap](product/roadmap.md).
+
+## What is included today
 
 - **HTTP API** — versioned `/v1` routes, JSON-only middleware, CORS,
   request logging, profiling, and per-route authentication/throttling.
 - **JWT authentication** — stateless bearer tokens with token-version
   revocation, cached user resolution, and a central error envelope.
+- **Access control** — seeded `admin`, `agent`, and `user` roles,
+  `<resource>:<action>` permissions, and policy checks on every request.
+- **Conversations** — channels, threads, and replies, including a
+  reserved `support` channel that assigns threads to the least-loaded
+  agent. These are today's conversation primitives; a ticket system is
+  planned on top of them.
 - **AI workflows** — LangGraph graphs backed by LangChain chat models,
   persisted workflow runs, and per-user cached completions.
 - **Durable queue** — database-backed jobs with atomic reservation,
@@ -36,6 +52,8 @@ queue worker.
 
 | Section | Use it for |
 | --- | --- |
+| [Product overview](product/overview.md) | Vision, principles, and implemented-vs-planned status |
+| [Roadmap](product/roadmap.md) | What is planned, and in what order |
 | [Installation](getting-started/installation.md) | Local prerequisites and setup |
 | [Quick start](getting-started/quick-start.md) | Run the API and queue a workflow |
 | [Configuration](getting-started/configuration.md) | YAML files, `.env`, and environment overrides |
@@ -56,6 +74,9 @@ HTTP request
                           │
                           ├─ events ── listeners ── jobs / mail / notifications
                           └─ cache ── Redis or memory
+
+Queued AI run
+  └─ worker ── LangGraph graph ── chat model (catalog-selected)
 ```
 
 ## Status

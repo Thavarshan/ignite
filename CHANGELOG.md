@@ -6,6 +6,17 @@ All notable changes to this project will be documented here.
 
 ### Changed
 
+- Repository identity refreshed for the AI customer-support direction:
+  the README is now a product landing page that separates implemented
+  behaviour from planned work, and the documentation site gained product
+  overview and roadmap pages (`docs/product/`). The Python package
+  description in `backend/pyproject.toml` matches the new positioning.
+  No application code, API contracts, or dependencies changed.
+- Community health files improved: richer bug report and feature request
+  templates, a pull request template, security reporting guidance in
+  `SECURITY.md`, an expanded code of conduct, and a documented label
+  taxonomy in `.github/labels.yml` (`type:`, `priority:`, `area:`,
+  `status:` prefixes).
 - Framework HTTP errors use specific codes for common statuses: `not_found`,
   `forbidden`, `not_acceptable`, `unsupported_media_type`,
   `method_not_allowed`, `too_many_requests`, and `service_unavailable`. Other
