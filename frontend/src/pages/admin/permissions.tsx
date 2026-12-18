@@ -86,8 +86,13 @@ export default function AdminPermissionsPage() {
           >
             <PermissionsTable
               permissions={rows}
+              token={token}
+              canUpdate={can("permissions:update")}
               canDelete={can("permissions:delete")}
               onDelete={handleDelete}
+              onSaved={() => {
+                permissions.reload();
+              }}
             />
           </PagedSection>
         </ResourceView>

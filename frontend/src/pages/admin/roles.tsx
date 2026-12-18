@@ -74,9 +74,13 @@ export default function AdminRolesPage() {
         >
           <RolesTable
             roles={roles.data?.data ?? []}
+            token={token}
             canUpdate={can("roles:update")}
             canDelete={can("roles:delete")}
             onDelete={handleDelete}
+            onSaved={() => {
+              roles.reload();
+            }}
           />
         </ResourceView>
       </AppShell>

@@ -1,5 +1,6 @@
-import { Trash2 } from "lucide-react";
-import { ConfirmDialog } from "@/components/common/confirm-dialog";
+import { Pencil } from "lucide-react";
+import { PermissionDialog } from "@/components/admin/permission-dialog";
+import { DeleteButton } from "@/components/common/delete-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,18 +15,24 @@ import type { Permission } from "@/lib/api";
 
 interface PermissionsTableProps {
   permissions: Permission[];
+  token: string;
+  canUpdate: boolean;
   canDelete: boolean;
   onDelete: (permissionId: number) => Promise<void>;
+  onSaved: () => void;
 }
 
 /**
- * Bordered table of permissions. Each row offers a confirmed delete action when
- * canDelete is true.
+ * Bordered table of permissions. Each row can be edited when canUpdate is true,
+ * and offers a confirmed delete action when canDelete is true.
  */
 export function PermissionsTable({
   permissions,
+  token,
+  canUpdate,
   canDelete,
   onDelete,
+  onSaved,
 }: PermissionsTableProps) {
   return (
     <div className="rounded-xl border">
@@ -57,21 +64,24 @@ export function PermissionsTable({
                 {permission.description ?? "—"}
               </TableCell>
               <TableCell className="text-right">
+                {canUpdate ? (
+                  <PermissionDialog
+                    token={token}
+                    permission={permission}
+                    onSaved={onSaved}
+                    trigger={
+                      <Button variant="ghost" size="sm">
+                        <Pencil />
+                        Edit
+                      </Button>
+                    }
+                  />
+                ) : null}
                 {canDelete ? (
-                  <ConfirmDialog
+                  <DeleteButton
                     title={`Delete ${permission.name}?`}
                     description="Roles that grant this permission will no longer grant it."
                     onConfirm={() => onDelete(permission.id)}
-                    trigger={
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-destructive"
-                      >
-                        <Trash2 />
-                        Delete
-                      </Button>
-                    }
                   />
                 ) : null}
               </TableCell>

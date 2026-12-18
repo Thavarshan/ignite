@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { Pencil, Trash2 } from "lucide-react";
-import { ConfirmDialog } from "@/components/common/confirm-dialog";
+import { Pencil } from "lucide-react";
+import { RoleDialog } from "@/components/admin/role-dialog";
+import { DeleteButton } from "@/components/common/delete-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,20 +16,25 @@ import type { Role } from "@/lib/api";
 
 interface RolesTableProps {
   roles: Role[];
+  token: string;
   canUpdate: boolean;
   canDelete: boolean;
   onDelete: (roleId: number) => Promise<void>;
+  onSaved: () => void;
 }
 
 /**
- * Bordered table of roles. Each row links to the role's permissions page when
- * canUpdate is true, and offers a confirmed delete when canDelete is true.
+ * Bordered table of roles. When canUpdate is true each row can be edited and
+ * links to the role's permissions page. When canDelete is true each row offers
+ * a confirmed delete.
  */
 export function RolesTable({
   roles,
+  token,
   canUpdate,
   canDelete,
   onDelete,
+  onSaved,
 }: RolesTableProps) {
   return (
     <div className="rounded-xl border">
@@ -60,6 +66,19 @@ export function RolesTable({
               <TableCell className="text-right">
                 <div className="flex justify-end gap-1">
                   {canUpdate ? (
+                    <RoleDialog
+                      token={token}
+                      role={role}
+                      onSaved={onSaved}
+                      trigger={
+                        <Button variant="ghost" size="sm">
+                          <Pencil />
+                          Edit
+                        </Button>
+                      }
+                    />
+                  ) : null}
+                  {canUpdate ? (
                     <Button asChild variant="ghost" size="sm">
                       <Link href={`/admin/roles/${role.id}`}>
                         <Pencil />
@@ -68,20 +87,10 @@ export function RolesTable({
                     </Button>
                   ) : null}
                   {canDelete ? (
-                    <ConfirmDialog
+                    <DeleteButton
                       title={`Delete ${role.name}?`}
                       description="Users who hold this role lose the permissions it grants."
                       onConfirm={() => onDelete(role.id)}
-                      trigger={
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-destructive"
-                        >
-                          <Trash2 />
-                          Delete
-                        </Button>
-                      }
                     />
                   ) : null}
                 </div>

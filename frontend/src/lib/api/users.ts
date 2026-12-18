@@ -15,8 +15,8 @@ export const usersApi = {
     });
   },
 
-  get(token: string, userId: number): Promise<User> {
-    return apiRequest<User>(`/v1/users/${userId}`, { token });
+  get(token: string, username: string): Promise<User> {
+    return apiRequest<User>(`/v1/users/${username}`, { token });
   },
 
   update(

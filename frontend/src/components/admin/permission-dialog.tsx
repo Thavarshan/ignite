@@ -4,9 +4,11 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { permissionsApi, type Permission } from "@/lib/api";
+import { namedInput } from "@/lib/named-input";
 
 interface PermissionDialogProps {
   token: string;
+  permission?: Permission;
   trigger: ReactNode;
   onSaved: (permission: Permission) => void;
 }
@@ -14,11 +16,13 @@ interface PermissionDialogProps {
 const PERMISSION_NAME = /^[a-z_]+:[a-z_]+$/;
 
 /**
- * Dialog for creating a permission. The name must look like 'resource:action',
- * and the new permission is passed to onSaved after it is saved.
+ * Dialog for creating a permission, or editing one when permission is given.
+ * The name must look like 'resource:action', and the saved permission is passed
+ * to onSaved.
  */
 export function PermissionDialog({
   token,
+  permission,
   trigger,
   onSaved,
 }: PermissionDialogProps) {
@@ -28,20 +32,26 @@ export function PermissionDialog({
   const { pending, run: save } = useSaveAction();
   const valid = PERMISSION_NAME.test(name.trim());
 
+  function handleOpenChange(next: boolean) {
+    if (next) {
+      setName(permission?.name ?? "");
+      setDescription(permission?.description ?? "");
+    }
+    setOpen(next);
+  }
+
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    const input = namedInput(name, description);
     await save(
       () =>
-        permissionsApi.create(token, {
-          name: name.trim(),
-          description: description.trim() || null,
-        }),
-      "Permission created",
-      (permission) => {
+        permission
+          ? permissionsApi.update(token, permission.id, input)
+          : permissionsApi.create(token, input),
+      permission ? "Permission updated" : "Permission created",
+      (saved) => {
         setOpen(false);
-        setName("");
-        setDescription("");
-        onSaved(permission);
+        onSaved(saved);
       },
     );
   }
@@ -49,11 +59,11 @@ export function PermissionDialog({
   return (
     <FormDialog
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={handleOpenChange}
       trigger={trigger}
-      title="New permission"
+      title={permission ? "Edit permission" : "New permission"}
       description="Use the form resource:action, such as threads:create."
-      submitLabel="Create permission"
+      submitLabel={permission ? "Save permission" : "Create permission"}
       submitDisabled={pending || !valid}
       onSubmit={(event) => void handleSubmit(event)}
     >

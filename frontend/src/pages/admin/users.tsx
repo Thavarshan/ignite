@@ -1,5 +1,6 @@
 import Head from "next/head";
 import { useState } from "react";
+import { toast } from "sonner";
 import { UsersTable } from "@/components/admin/users-table";
 import { PageLoader } from "@/components/auth/page-loader";
 import { ListSkeleton } from "@/components/common/list-skeleton";
@@ -11,10 +12,11 @@ import { useAuth } from "@/contexts/auth-context";
 import { useApiResource } from "@/hooks/use-api-resource";
 import { useRequireAuth } from "@/hooks/use-require-auth";
 import { usersApi } from "@/lib/api";
+import { errorMessage } from "@/lib/errors";
 
 /**
- * Admin page listing users with paging. Each row opens a dialog for changing
- * that user's roles.
+ * Admin page listing users with paging. Each row can edit the user's details,
+ * change their roles, or delete the account.
  */
 export default function AdminUsersPage() {
   const { status, token } = useRequireAuth();
@@ -31,6 +33,16 @@ export default function AdminUsersPage() {
   }
 
   const rows = users.data?.data ?? [];
+
+  async function handleDelete(username: string) {
+    try {
+      await usersApi.remove(token ?? "", username);
+      toast.success(`Deleted ${username}`);
+      users.reload();
+    } catch (error) {
+      toast.error(errorMessage(error));
+    }
+  }
 
   return (
     <>
@@ -58,6 +70,8 @@ export default function AdminUsersPage() {
               users={rows}
               token={token}
               canUpdate={can("users:update")}
+              canDelete={can("users:delete")}
+              onDelete={handleDelete}
               onSaved={users.reload}
             />
           </PagedSection>

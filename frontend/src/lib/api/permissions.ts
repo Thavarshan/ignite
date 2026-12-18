@@ -24,6 +24,18 @@ export const permissionsApi = {
     });
   },
 
+  update(
+    token: string,
+    permissionId: number,
+    input: Partial<PermissionInput>,
+  ): Promise<Permission> {
+    return apiRequest<Permission>(`/v1/permissions/${permissionId}`, {
+      method: "PUT",
+      token,
+      body: input,
+    });
+  },
+
   remove(token: string, permissionId: number): Promise<void> {
     return apiRequest<undefined>(`/v1/permissions/${permissionId}`, {
       method: "DELETE",

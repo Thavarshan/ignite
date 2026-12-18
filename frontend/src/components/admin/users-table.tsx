@@ -1,5 +1,7 @@
-import { ShieldCheck } from "lucide-react";
+import { Pencil, ShieldCheck } from "lucide-react";
+import { UserDialog } from "@/components/admin/user-dialog";
 import { UserRolesDialog } from "@/components/admin/user-roles-dialog";
+import { DeleteButton } from "@/components/common/delete-button";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -16,17 +18,22 @@ interface UsersTableProps {
   users: User[];
   token: string;
   canUpdate: boolean;
+  canDelete: boolean;
+  onDelete: (username: string) => Promise<void>;
   onSaved: () => void;
 }
 
 /**
- * Bordered table of users with name, email, join date, and a roles button on
- * each row when canUpdate is true.
+ * Bordered table of users with name, email, join date, and per-row actions.
+ * Editing and role changes need canUpdate, and a confirmed delete needs
+ * canDelete.
  */
 export function UsersTable({
   users,
   token,
   canUpdate,
+  canDelete,
+  onDelete,
   onSaved,
 }: UsersTableProps) {
   return (
@@ -59,19 +66,41 @@ export function UsersTable({
                 {formatDateTime(user.created_at)}
               </TableCell>
               <TableCell className="text-right">
-                {canUpdate ? (
-                  <UserRolesDialog
-                    token={token}
-                    user={user}
-                    onSaved={onSaved}
-                    trigger={
-                      <Button variant="outline" size="sm">
-                        <ShieldCheck />
-                        Roles
-                      </Button>
-                    }
-                  />
-                ) : null}
+                <div className="flex justify-end gap-1">
+                  {canUpdate ? (
+                    <UserDialog
+                      token={token}
+                      user={user}
+                      onSaved={onSaved}
+                      trigger={
+                        <Button variant="ghost" size="sm">
+                          <Pencil />
+                          Edit
+                        </Button>
+                      }
+                    />
+                  ) : null}
+                  {canUpdate ? (
+                    <UserRolesDialog
+                      token={token}
+                      user={user}
+                      onSaved={onSaved}
+                      trigger={
+                        <Button variant="outline" size="sm">
+                          <ShieldCheck />
+                          Roles
+                        </Button>
+                      }
+                    />
+                  ) : null}
+                  {canDelete ? (
+                    <DeleteButton
+                      title={`Delete ${user.name}?`}
+                      description="This removes the user's account."
+                      onConfirm={() => onDelete(user.username)}
+                    />
+                  ) : null}
+                </div>
               </TableCell>
             </TableRow>
           ))}
