@@ -3,15 +3,18 @@
 This module implements the sQLAlchemy rate limit repository.
 """
 
+import secrets
 from datetime import UTC, datetime, timedelta
-from typing import cast
 
-from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import case, delete, select
+from sqlalchemy.dialects.postgresql import insert
 
 from ignite.app.contracts.rate_limit import RateLimiter
 from ignite.app.models.rate_limit import RateLimitRecord
 from ignite.app.repositories.repository import Repository
+
+PRUNE_ODDS = 100
+MIN_RETENTION_SECONDS = 3600.0
 
 
 class SqlRateLimitRepository(Repository[RateLimitRecord], RateLimiter):
@@ -39,6 +42,10 @@ class SqlRateLimitRepository(Repository[RateLimitRecord], RateLimiter):
     async def hit(self, key: str, limit: int, window: float) -> bool:
         """Record a hit, returning whether it is within ``limit``.
 
+        The counter is created or advanced by one atomic upsert, so
+        concurrent requests for the same key are counted one by one and can
+        never exceed ``limit`` together.
+
         Args:
             key: Lookup key.
             limit: Maximum number of records allowed.
@@ -48,32 +55,49 @@ class SqlRateLimitRepository(Repository[RateLimitRecord], RateLimiter):
             A hit, returning whether it is within ``limit``.
         """
         now = datetime.now(UTC)
-        record = await self.find_by_key(key)
-        if record is None:
-            try:
-                await self.save(
-                    RateLimitRecord(
-                        key=key,
-                        count=1,
-                        window_started_at=now,
+        expired = RateLimitRecord.window_started_at <= now - timedelta(
+            seconds=window,
+        )
+        statement = (
+            insert(RateLimitRecord)
+            .values(key=key, count=1, window_started_at=now)
+            .on_conflict_do_update(
+                index_elements=[RateLimitRecord.key],
+                set_={
+                    "count": case(
+                        (expired, 1),
+                        else_=RateLimitRecord.count + 1,
                     ),
-                )
-            except IntegrityError:
-                await self.session.rollback()
-                record = cast(
-                    "RateLimitRecord",
-                    await self.find_by_key(key),
-                )
-            else:
-                return True
-        window_started = record.window_started_at.replace(tzinfo=UTC)
-        if window_started <= now - timedelta(seconds=window):
-            record.count = 1
-            record.window_started_at = now
-            await self.save(record)
-            return True
-        if record.count >= limit:
-            return False
-        record.count += 1
-        await self.save(record)
-        return True
+                    "window_started_at": case(
+                        (expired, now),
+                        else_=RateLimitRecord.window_started_at,
+                    ),
+                },
+            )
+            .returning(RateLimitRecord.count)
+        )
+        count = (await self.session.execute(statement)).scalar_one()
+        if secrets.randbelow(PRUNE_ODDS) == 0:
+            await self.prune(window)
+        return count <= limit
+
+    async def prune(self, window: float) -> int:
+        """Delete counters whose window ended long ago.
+
+        Keys can come from clients, so counters that are never hit again
+        would otherwise accumulate for ever.
+
+        Args:
+            window: Window size in seconds of the counters being kept.
+
+        Returns:
+            The number of counters removed.
+        """
+        retention = max(window * 2, MIN_RETENTION_SECONDS)
+        cutoff = datetime.now(UTC) - timedelta(seconds=retention)
+        result = await self.session.execute(
+            delete(RateLimitRecord).where(
+                RateLimitRecord.window_started_at <= cutoff,
+            ),
+        )
+        return int(getattr(result, "rowcount", 0) or 0)

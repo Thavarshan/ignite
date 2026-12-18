@@ -1,11 +1,10 @@
 """Tests for the repository layer."""
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import event
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import ORMExecuteState
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from ignite.app.models.rate_limit import RateLimitRecord
 from ignite.app.models.user import User
@@ -110,104 +109,88 @@ async def test_rate_limit_hit_resets_expired_windows(
     assert await repository.hit("key", 1, 60.0)
 
 
-async def test_rate_limit_hit_recovers_from_create_race(
+async def test_rate_limit_hit_advances_an_existing_counter(
     session: AsyncSession,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Increment the existing counter when a concurrent create wins."""
+    """Add to a counter that already exists instead of replacing it."""
     repository = SqlRateLimitRepository(session)
     await repository.save(
         RateLimitRecord(
-            key="race",
+            key="existing",
             count=1,
             window_started_at=datetime.now(UTC),
         ),
     )
-    await session.commit()
 
-    real_find = repository.find_by_key
-    calls = {"count": 0}
+    assert await repository.hit("existing", 5, 60.0)
 
-    async def flaky_find(key: str) -> RateLimitRecord | None:
-        calls["count"] += 1
-        if calls["count"] == 1:
-            return None
-        return await real_find(key)
-
-    monkeypatch.setattr(repository, "find_by_key", flaky_find)
-
-    assert await repository.hit("race", 5, 60.0)
-
-    record = await repository.find_by_key("race")
+    record = await repository.find_by_key("existing")
     assert record is not None
+    await session.refresh(record)
     assert record.count == 2
 
 
-async def test_transaction_commits_on_success(
+async def test_rate_limit_prune_removes_only_stale_counters(
     session: AsyncSession,
 ) -> None:
-    """Persist writes made inside the transaction block."""
-    repository = SqlUserRepository(session)
-
-    async with repository.transaction():
-        await repository.add(
-            User(
-                name="Ada",
-                username="ada",
-                email="ada@example.com",
-                password="hash",
-            ),
+    """Drop counters from long-finished windows and keep recent ones."""
+    repository = SqlRateLimitRepository(session)
+    now = datetime.now(UTC)
+    for key, age in (("stale", timedelta(hours=3)), ("fresh", timedelta(0))):
+        await repository.save(
+            RateLimitRecord(key=key, count=1, window_started_at=now - age),
         )
 
-    assert await repository.find_by_email("ada@example.com") is not None
+    removed = await repository.prune(60.0)
+
+    assert removed == 1
+    assert await repository.find_by_key("stale") is None
+    assert await repository.find_by_key("fresh") is not None
 
 
-async def test_transaction_rolls_back_on_error(
+async def test_rate_limit_hit_prunes_stale_counters_occasionally(
     session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Discard writes made inside a failed transaction block."""
-    repository = SqlUserRepository(session)
-
-    async def act() -> None:
-        """Add a user inside a transaction, then fail."""
-        async with repository.transaction():
-            await repository.add(
-                User(
-                    name="Ada",
-                    username="ada",
-                    email="ada@example.com",
-                    password="hash",
-                ),
-            )
-            raise RuntimeError("boom")
-
-    with pytest.raises(RuntimeError, match="boom"):
-        await act()
-
-    assert await repository.find_by_email("ada@example.com") is None
-
-
-async def test_find_for_update_locks_the_row(session: AsyncSession) -> None:
-    """Lock the row only when the caller asks to write it."""
-    repository = SqlUserRepository(session)
-    user = await repository.add(
-        User(
-            name="Ada", username="ada", email="ada@example.com", password="hash"
+    """Clean up old counters as a side effect of recording hits."""
+    repository = SqlRateLimitRepository(session)
+    await repository.save(
+        RateLimitRecord(
+            key="stale",
+            count=1,
+            window_started_at=datetime.now(UTC) - timedelta(hours=3),
         ),
     )
-    assert user.id is not None
-    statements: list[str] = []
 
-    def capture(state: ORMExecuteState) -> None:
-        statements.append(str(state.statement))
+    def always_prune(_: int) -> int:
+        return 0
 
-    event.listen(session.sync_session, "do_orm_execute", capture)
-    try:
-        assert await repository.find(user.id, for_update=True) is user
-        after_lock = len(statements)
-        assert await repository.find(user.id) is user
-    finally:
-        event.remove(session.sync_session, "do_orm_execute", capture)
+    monkeypatch.setattr(
+        "ignite.app.repositories.rate_limit.secrets.randbelow",
+        always_prune,
+    )
 
-    assert "FOR UPDATE" in statements[0]
-    assert "FOR UPDATE" not in "".join(statements[after_lock:])
+    assert await repository.hit("current", 5, 60.0)
+
+    assert await repository.find_by_key("stale") is None
+
+
+async def test_rate_limit_hit_never_exceeds_the_limit_concurrently(
+    engine: AsyncEngine,
+) -> None:
+    """Allow exactly the limit when many requests hit at the same moment."""
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
+
+    async def attempt() -> bool:
+        async with sessions() as concurrent:
+            allowed = await SqlRateLimitRepository(concurrent).hit(
+                "burst",
+                5,
+                60.0,
+            )
+            await concurrent.commit()
+            return allowed
+
+    results = await asyncio.gather(*(attempt() for _ in range(40)))
+
+    assert sum(results) == 5

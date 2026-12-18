@@ -151,7 +151,13 @@ counter.
 
 ### SEC-04: Rate limiter has a read-modify-write race (Medium)
 
-- [ ] Open
+- [x] Fixed on 2026-12-18. `hit()` is now one atomic Postgres upsert
+  (`INSERT ... ON CONFLICT DO UPDATE ... RETURNING`), and the rollback of the
+  shared session is gone. When reproduced before the fix, 38 to 39 of 40
+  concurrent requests passed a limit of 5, so parallel requests largely
+  bypassed throttling, including on login. A concurrency test now asserts
+  exactly 5 succeed. Counters from finished windows are pruned occasionally,
+  because keys come from clients and would otherwise accumulate.
 
 **Evidence (code).** `SqlRateLimitRepository.hit()` reads the row
 (`find_by_key`, no `FOR UPDATE`), then increments and saves. Concurrent
@@ -416,3 +422,4 @@ touch development data.
 | 2026-12-18 | Initial audit at commit `4cd89eb`. |
 | 2026-12-18 | BUG-01 fixed. |
 | 2026-12-18 | SEC-06 fixed. |
+| 2026-12-18 | SEC-04 fixed. |
