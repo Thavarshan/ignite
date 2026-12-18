@@ -87,6 +87,7 @@ CORS origins come from `CORS_ALLOW_ORIGINS`; the other CORS settings are edited 
 | --- | --- | --- | --- |
 | `logging.level` | `LOG_LEVEL` | `INFO` | Standard logging level |
 | `logging.json` | `LOG_JSON` | `false` | JSON renderer instead of console |
+| `logging.path` | `LOG_PATH` | `storage/logs/ignite.log` | Log file, also written alongside the console; relative to `backend/` |
 
 ## `mail.yaml`
 
@@ -144,7 +145,7 @@ CACHE_DRIVER REDIS_URL CACHE_USER_TTL
 DB_CONNECTION DB_DRIVER DB_HOST DB_PORT DB_DATABASE DB_USERNAME
 DB_PASSWORD DB_POOL_SIZE DB_MAX_OVERFLOW DB_ECHO
 GC_ENABLED GC_FREEZE_ON_START GC_THRESHOLD0 GC_THRESHOLD1 GC_THRESHOLD2
-LOG_LEVEL LOG_JSON
+LOG_LEVEL LOG_JSON LOG_PATH
 MAIL_MAILER MAIL_FROM RESEND_API_KEY RESEND_BASE_URL
 QUEUE_CONCURRENCY QUEUE_POLL_INTERVAL QUEUE_RETRY_AFTER QUEUE_GC_EVERY_JOBS
 PROFILING_ENABLED HTTP_TRUST_PROXY CORS_ALLOW_ORIGINS

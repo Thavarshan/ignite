@@ -90,6 +90,9 @@ Each process opens its own database engine and Redis client.
 - Keep `PROFILING_ENABLED=false` (the default) unless you need the
   `Server-Timing` header.
 - Set `LOG_LEVEL=INFO` and `LOG_JSON=true` for structured logs.
+- Logs are also written to `storage/logs/ignite.log` (`LOG_PATH`). The file
+  grows without rotation, so point `LOG_PATH` at a writable volume or rely on
+  the platform's console capture.
 - Set `CACHE_DRIVER=redis` and a reachable `REDIS_URL`.
 - Set `OPENAI_API_KEY` before accepting workflow requests.
 - Set `RESEND_API_KEY` or switch `MAIL_MAILER=log` intentionally.
