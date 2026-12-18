@@ -61,8 +61,8 @@ integration-test: ## Run integration tests against real infrastructure.
 	$(NPM) integration-test
 
 e2e: ## Run the Playwright tests against a freshly recreated database (E2E_DB).
-	@dropdb -h 127.0.0.1 -U postgres --if-exists $(E2E_DB)
-	createdb -h 127.0.0.1 -U postgres $(E2E_DB)
+	@PGPASSWORD="$${DB_PASSWORD:-$${PGPASSWORD:-}}" dropdb -h 127.0.0.1 -U postgres --if-exists $(E2E_DB)
+	@PGPASSWORD="$${DB_PASSWORD:-$${PGPASSWORD:-}}" createdb -h 127.0.0.1 -U postgres $(E2E_DB)
 	DB_DATABASE=$(E2E_DB) uv --directory backend run ignite migrate
 	DB_DATABASE=$(E2E_DB) uv --directory backend run ignite rbac:seed
 	DB_DATABASE=$(E2E_DB) uv --directory backend run ignite db:seed
