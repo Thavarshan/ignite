@@ -10,8 +10,8 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ignite.app.auth.jwt import JwtService
+from ignite.app.cache.drivers import MemoryCache
 from ignite.app.cache.keys import user_cache_key
-from ignite.app.cache.memory_cache import MemoryCache
 from ignite.app.enums.role import Role
 from ignite.app.events import UserAuthenticated, UserLoggedOut, UserRegistered
 from ignite.app.exceptions import (

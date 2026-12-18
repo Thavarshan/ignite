@@ -57,7 +57,8 @@ that leave the root with `..` raise `InvalidPathError`.
 backend/
 ├── src/ignite/config/filesystems.yaml   disks
 ├── src/ignite/app/contracts/filesystem.py   the Disk contract
-├── src/ignite/app/filesystem/           Storage manager and local driver
+├── src/ignite/app/filesystem/           Storage manager, shared path rules
+│   └── drivers/                         local and s3 disk drivers
 └── storage/app/
     ├── private/                         local disk
     └── public/                          public disk
@@ -69,4 +70,4 @@ The `storage/app` folders are ignored by git, except their `.gitignore` files.
 
 The public disk is not yet linked into a `public/` folder, because the backend
 does not serve static files. Other cloud drivers would be added as another
-driver in `app/filesystem/`.
+driver in `app/filesystem/drivers/`.

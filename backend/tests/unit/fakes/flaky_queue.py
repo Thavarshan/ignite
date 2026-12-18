@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from ignite.app.queue.database_queue import DatabaseQueue
+from ignite.app.queue.drivers import DatabaseQueue
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

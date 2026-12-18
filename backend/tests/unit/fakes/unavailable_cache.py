@@ -3,7 +3,7 @@
 This module implements the UnavailableCache test double.
 """
 
-from ignite.app.cache.memory_cache import MemoryCache
+from ignite.app.cache.drivers import MemoryCache
 
 
 class UnavailableCache(MemoryCache):

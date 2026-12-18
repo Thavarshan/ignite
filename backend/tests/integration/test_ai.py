@@ -5,7 +5,7 @@ from uuid import uuid4
 import httpx
 from fastapi import FastAPI
 
-from ignite.app.queue.database_queue import DatabaseQueue
+from ignite.app.queue.drivers import DatabaseQueue
 from tests.integration.helpers import auth_header, register_user
 
 

@@ -9,8 +9,7 @@ import pytest
 from ignite.app.ai.cached_chat_model import CachedChatModel
 from ignite.app.ai.factory import LangChainChatModelFactory
 from ignite.app.ai.model_catalog import ModelCatalog
-from ignite.app.cache.memory_cache import MemoryCache
-from ignite.app.cache.redis_cache import RedisCache
+from ignite.app.cache.drivers import MemoryCache, RedisCache
 from ignite.app.exceptions.invalid_token_error import InvalidTokenError
 from ignite.app.providers.cache import CacheServiceProvider
 from ignite.app.support.repository import Config

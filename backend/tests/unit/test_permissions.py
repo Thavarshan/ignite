@@ -11,8 +11,8 @@ from ignite.app.actions.detach_role_permission import (
 )
 from ignite.app.actions.sync_role_permissions import SyncRolePermissionsAction
 from ignite.app.actions.update_permission import UpdatePermissionAction
+from ignite.app.cache.drivers import MemoryCache
 from ignite.app.cache.keys import user_cache_key
-from ignite.app.cache.memory_cache import MemoryCache
 from ignite.app.enums.permission_action import PermissionAction
 from ignite.app.enums.resource import Resource
 from ignite.app.events import (

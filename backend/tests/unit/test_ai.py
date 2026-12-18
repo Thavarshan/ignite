@@ -19,7 +19,7 @@ from ignite.app.ai import (
 )
 from ignite.app.ai.cached_chat_model import CachedChatModel
 from ignite.app.ai.model_catalog import ModelCatalog
-from ignite.app.cache.memory_cache import MemoryCache
+from ignite.app.cache.drivers import MemoryCache
 from ignite.app.enums.workflow_run_status import WorkflowRunStatus
 from ignite.app.exceptions import InvalidModelError, WorkflowRunNotFoundError
 from ignite.app.http.controllers.workflow import WorkflowController

@@ -59,8 +59,8 @@ from ignite.app.providers.events import EventServiceProvider
 from ignite.app.providers.mail import MailServiceProvider
 from ignite.app.providers.notifications import NotificationServiceProvider
 from ignite.app.providers.queue import QueueServiceProvider
-from ignite.app.queue.database_queue import DatabaseQueue
 from ignite.app.queue.dispatcher import QueueDispatcher
+from ignite.app.queue.drivers import DatabaseQueue
 from ignite.app.queue.job_repository import JobRepository
 from ignite.app.queue.worker import QueueWorker
 from ignite.app.repositories.rate_limit import SqlRateLimitRepository

@@ -9,7 +9,7 @@ from uuid import uuid4
 
 from redis.asyncio import Redis
 
-from ignite.app.cache.redis_cache import RedisCache
+from ignite.app.cache.drivers import RedisCache
 from ignite.app.contracts.cache import Cache
 
 if TYPE_CHECKING:

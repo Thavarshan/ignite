@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from structlog.testing import capture_logs
 
 from ignite.app.models.job import JobRecord
-from ignite.app.queue.database_queue import DatabaseQueue
+from ignite.app.queue.drivers import DatabaseQueue
 from ignite.app.queue.job_repository import JobRepository
 from ignite.app.queue.worker import QueueWorker
 from tests.unit.fakes.barrier_recorder import BarrierRecorder

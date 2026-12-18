@@ -11,8 +11,7 @@ from ignite.app.exceptions import (
     InvalidConfigError,
     InvalidPathError,
 )
-from ignite.app.filesystem.local_disk import LocalDisk
-from ignite.app.filesystem.s3_disk import S3Disk
+from ignite.app.filesystem.drivers import LocalDisk, S3Disk
 from ignite.app.filesystem.storage import Storage
 from ignite.app.foundation.loader import PROJECT_ROOT
 from ignite.app.support.repository import Config

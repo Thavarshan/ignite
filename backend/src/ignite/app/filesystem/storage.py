@@ -11,8 +11,7 @@ from botocore.config import Config as BotoConfig
 
 from ignite.app.contracts.filesystem import Disk
 from ignite.app.exceptions.invalid_config_error import InvalidConfigError
-from ignite.app.filesystem.local_disk import LocalDisk
-from ignite.app.filesystem.s3_disk import S3Disk
+from ignite.app.filesystem.drivers import LocalDisk, S3Disk
 from ignite.app.foundation.loader import PROJECT_ROOT
 from ignite.app.support.repository import Config
 

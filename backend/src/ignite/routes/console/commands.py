@@ -207,7 +207,7 @@ async def report_queue_status() -> None:
 
     Pending and failed job counts are printed.
     """
-    from ignite.app.queue.database_queue import DatabaseQueue
+    from ignite.app.queue.drivers import DatabaseQueue
 
     async with console_container() as container:
         queue = await container.get(DatabaseQueue)
@@ -228,7 +228,7 @@ async def clear_queue() -> None:
 
     The number of removed jobs is printed.
     """
-    from ignite.app.queue.database_queue import DatabaseQueue
+    from ignite.app.queue.drivers import DatabaseQueue
 
     async with console_container() as container:
         queue = await container.get(DatabaseQueue)
@@ -277,7 +277,7 @@ async def _retry_failed_jobs(*, job_id: UUID | None, queue: str | None) -> None:
 
     The number of requeued jobs is printed.
     """
-    from ignite.app.queue.database_queue import DatabaseQueue
+    from ignite.app.queue.drivers import DatabaseQueue
 
     async with console_container() as container:
         store = await container.get(DatabaseQueue)
@@ -296,7 +296,7 @@ def forget_failed_job(*, job_id: UUID) -> None:
 
 async def _forget_failed_job(*, job_id: UUID) -> None:
     """Delete the failed job and print whether it existed."""
-    from ignite.app.queue.database_queue import DatabaseQueue
+    from ignite.app.queue.drivers import DatabaseQueue
 
     async with console_container() as container:
         store = await container.get(DatabaseQueue)

@@ -4,7 +4,7 @@ import httpx
 from fastapi import FastAPI
 from structlog.testing import capture_logs
 
-from ignite.app.queue.database_queue import DatabaseQueue
+from ignite.app.queue.drivers import DatabaseQueue
 from ignite.app.queue.worker import QueueWorker
 from tests.integration.helpers import register_user
 

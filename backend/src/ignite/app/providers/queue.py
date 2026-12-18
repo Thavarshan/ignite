@@ -7,8 +7,8 @@ from dishka import AsyncContainer, Provider, Scope
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ignite.app.contracts.job_dispatcher import JobDispatcher
-from ignite.app.queue.database_queue import DatabaseQueue
 from ignite.app.queue.dispatcher import QueueDispatcher
+from ignite.app.queue.drivers import DatabaseQueue
 from ignite.app.queue.job_repository import JobRepository
 from ignite.app.queue.worker import QueueWorker
 from ignite.app.support.repository import Config

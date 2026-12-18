@@ -3,7 +3,6 @@
 This module implements the available cache backends.
 """
 
-from ignite.app.cache.memory_cache import MemoryCache
-from ignite.app.cache.redis_cache import RedisCache
+from ignite.app.cache.drivers import MemoryCache, RedisCache
 
 __all__ = ["MemoryCache", "RedisCache"]

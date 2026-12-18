@@ -14,8 +14,8 @@ from structlog.testing import capture_logs
 from ignite.app.contracts.mailer import Mailer
 from ignite.app.models.failed_job import FailedJobRecord
 from ignite.app.models.job import JobRecord
-from ignite.app.queue.database_queue import DatabaseQueue
 from ignite.app.queue.dispatcher import QueueDispatcher
+from ignite.app.queue.drivers import DatabaseQueue
 from ignite.app.queue.job_repository import JobRepository
 from ignite.app.queue.job_resolver import JobResolver
 from ignite.app.queue.job_snapshot import JobSnapshot

@@ -9,8 +9,7 @@ from typing import Any
 from dishka import Provider, Scope
 from redis.asyncio import Redis
 
-from ignite.app.cache.memory_cache import MemoryCache
-from ignite.app.cache.redis_cache import RedisCache
+from ignite.app.cache.drivers import MemoryCache, RedisCache
 from ignite.app.contracts.cache import Cache
 from ignite.app.exceptions.invalid_config_error import InvalidConfigError
 from ignite.app.support.repository import Config

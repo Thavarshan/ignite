@@ -30,7 +30,7 @@ if TYPE_CHECKING:
 
     from dishka import AsyncContainer
 
-    from ignite.app.queue.database_queue import DatabaseQueue
+    from ignite.app.queue.drivers import DatabaseQueue
     from ignite.app.queue.job_snapshot import JobSnapshot
 
 logger = structlog.get_logger(__name__)
