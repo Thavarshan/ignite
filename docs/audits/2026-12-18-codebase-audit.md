@@ -189,7 +189,10 @@ per day) returns 429 when exceeded. Usage is recorded on the workflow run.
 
 ### SEC-06: Console logs include local variables by default (Medium)
 
-- [ ] Open
+- [x] Fixed on 2026-12-18. Both console renderers now use a plain traceback
+  formatter, so frame locals are never logged in console, file or JSON output.
+  Regression tests log an exception raised from a frame holding a credential
+  and assert it never appears (the non-JSON case failed before the fix).
 
 **Evidence (observed).** `LOG_JSON` defaults to `false`. The console handler
 then uses structlog's dev `ConsoleRenderer`, which printed rich tracebacks with
@@ -411,4 +414,5 @@ touch development data.
 | Date | Change |
 |---|---|
 | 2026-12-18 | Initial audit at commit `4cd89eb`. |
-| 2026-12-18 | BUG-01 fixed (uncommitted at the time of writing). |
+| 2026-12-18 | BUG-01 fixed. |
+| 2026-12-18 | SEC-06 fixed. |

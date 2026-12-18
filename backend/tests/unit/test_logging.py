@@ -136,3 +136,50 @@ def test_create_container_configures_logging(
     asyncio.run(container.close())
 
     assert len(configured) == 1
+
+
+SECRET = "s3cret-value-that-must-not-be-logged"
+
+
+def _fail_with_secret_in_locals() -> None:
+    """Raise from a frame whose local variables hold a credential."""
+    password = SECRET
+    token = f"Bearer {SECRET}"
+    message = "boom"
+    assert password
+    assert token
+    raise ValueError(message)
+
+
+@pytest.mark.parametrize("json_output", [False, True])
+def test_exception_logs_never_include_local_variables(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    json_output: bool,
+) -> None:
+    """Keep credentials in local variables out of console and file logs."""
+    path = tmp_path / "ignite.log"
+    LoggingServiceProvider.configure(
+        Config(
+            {
+                "logging": {
+                    "level": "INFO",
+                    "json": json_output,
+                    "path": str(path),
+                },
+            },
+        ),
+    )
+
+    try:
+        _fail_with_secret_in_locals()
+    except ValueError:
+        structlog.get_logger("test").exception("request_failed")
+    _flush_handlers()
+
+    console = capsys.readouterr()
+    logged = console.out + console.err + path.read_text(encoding="utf-8")
+    assert "request_failed" in logged
+    assert "ValueError" in logged
+    assert "_fail_with_secret_in_locals" in logged
+    assert SECRET not in logged

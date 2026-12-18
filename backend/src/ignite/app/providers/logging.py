@@ -117,7 +117,8 @@ def _formatted(
         shared: Processors applied to records from other libraries too.
 
     Returns:
-        The handler, with its formatter set.
+        The handler, with its formatter set. Tracebacks never include local
+        variables, which can hold passwords and tokens.
     """
     processors: list[structlog.types.Processor] = [
         structlog.stdlib.ProcessorFormatter.remove_processors_meta,
@@ -126,9 +127,18 @@ def _formatted(
         processors.append(structlog.processors.format_exc_info)
         processors.append(structlog.processors.JSONRenderer())
     elif plain:
-        processors.append(structlog.dev.ConsoleRenderer(colors=False))
+        processors.append(
+            structlog.dev.ConsoleRenderer(
+                colors=False,
+                exception_formatter=structlog.dev.plain_traceback,
+            ),
+        )
     else:
-        processors.append(structlog.dev.ConsoleRenderer())
+        processors.append(
+            structlog.dev.ConsoleRenderer(
+                exception_formatter=structlog.dev.plain_traceback,
+            ),
+        )
     handler.setFormatter(
         structlog.stdlib.ProcessorFormatter(
             processors=processors,
