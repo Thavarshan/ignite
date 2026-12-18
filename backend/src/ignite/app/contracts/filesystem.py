@@ -13,13 +13,13 @@ if TYPE_CHECKING:
 
 @runtime_checkable
 class Disk(Protocol):
-    """Read and write files below one root directory.
+    """Read and write files below one root, locally or in a bucket.
 
     Every path is relative to the disk's root. Paths that would leave the root
     are rejected.
     """
 
-    def put(self, path: str, contents: bytes | str) -> None:
+    async def put(self, path: str, contents: bytes | str) -> None:
         """Write ``contents`` to ``path``, creating folders as needed.
 
         Args:
@@ -28,7 +28,7 @@ class Disk(Protocol):
         """
         ...
 
-    def get(self, path: str) -> bytes:
+    async def get(self, path: str) -> bytes:
         """Return the bytes stored at ``path``.
 
         Args:
@@ -39,7 +39,7 @@ class Disk(Protocol):
         """
         ...
 
-    def exists(self, path: str) -> bool:
+    async def exists(self, path: str) -> bool:
         """Report whether a file exists at ``path``.
 
         Args:
@@ -50,7 +50,7 @@ class Disk(Protocol):
         """
         ...
 
-    def delete(self, path: str) -> bool:
+    async def delete(self, path: str) -> bool:
         """Delete the file at ``path`` if it exists.
 
         Args:

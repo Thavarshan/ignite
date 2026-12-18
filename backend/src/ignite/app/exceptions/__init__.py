@@ -58,6 +58,9 @@ from ignite.app.exceptions.thread_slug_already_taken_error import (
 from ignite.app.exceptions.too_many_requests_error import (
     TooManyRequestsError,
 )
+from ignite.app.exceptions.unsupported_disk_operation_error import (
+    UnsupportedDiskOperationError,
+)
 from ignite.app.exceptions.user_not_found_error import UserNotFoundError
 from ignite.app.exceptions.workflow_run_not_found_error import (
     WorkflowRunNotFoundError,
@@ -91,6 +94,7 @@ __all__ = [
     "ThreadNotFoundError",
     "ThreadSlugAlreadyTakenError",
     "TooManyRequestsError",
+    "UnsupportedDiskOperationError",
     "UserNotFoundError",
     "WorkflowRunNotFoundError",
 ]

@@ -49,6 +49,8 @@ dependencies = [
   "opentelemetry-sdk>=1.46.2",
   "opentelemetry-exporter-otlp-proto-http>=1.46.2",
   "opentelemetry-instrumentation-fastapi>=0.67b2",
+  "boto3>=1.45.3",
+  "botocore>=1.45.3",
 ]
 
 [project.scripts]
@@ -217,6 +219,11 @@ strict = true
 warn_unreachable = true
 plugins = ["pydantic.mypy"]
 exclude = [".venv", "build", "dist"]
+
+# boto3 and botocore ship without type information.
+[[tool.mypy.overrides]]
+module = ["boto3", "boto3.*", "botocore", "botocore.*"]
+ignore_missing_imports = true
 
 # ---------------------------------------------------------------------------
 # Pyright

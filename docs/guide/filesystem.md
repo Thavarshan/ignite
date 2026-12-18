@@ -17,21 +17,35 @@ Inject the `Storage` manager and pick a disk:
 ```python
 storage: FromDishka[Storage]
 
-storage.disk().put("reports/2026.txt", "Quarterly totals")
-storage.disk("public").put("avatars/ada.png", avatar_bytes)
+await storage.disk().put("reports/2026.txt", "Quarterly totals")
+await storage.disk("public").put("avatars/ada.png", avatar_bytes)
 
-data = storage.disk().get("reports/2026.txt")
+data = await storage.disk().get("reports/2026.txt")
 storage.disk("public").url("avatars/ada.png")
 ```
 
+`put`, `get`, `exists` and `delete` are async, so the event loop is never blocked.
+`path` and `url` are synchronous.
+
 | Method | Returns | Notes |
 | --- | --- | --- |
-| `put(path, contents)` | none | Creates folders; text is stored as UTF-8 |
-| `get(path)` | bytes | Raises `FileNotFoundError` when missing |
-| `exists(path)` | bool | |
-| `delete(path)` | bool | `False` when there was no file |
-| `path(path)` | absolute `Path` | |
-| `url(path)` | string | Raises `DiskUrlUnavailableError` on a private disk |
+| `await put(path, contents)` | none | Creates folders; text is stored as UTF-8 |
+| `await get(path)` | bytes | Raises `FileNotFoundError` when missing |
+| `await exists(path)` | bool | |
+| `await delete(path)` | bool | `False` when there was no file |
+| `path(path)` | absolute `Path` | Local disks only; raises `UnsupportedDiskOperationError` on S3 |
+| `url(path)` | string | Raises `DiskUrlUnavailableError` when the disk has no URL |
+
+## Drivers
+
+| Driver | Settings |
+| --- | --- |
+| `local` | `root`, `url` |
+| `s3` | `bucket`, `region`, `key`, `secret`, `endpoint`, `use_path_style_endpoint`, `url` |
+
+Empty S3 credentials use the AWS default credential chain, the same as the AWS CLI.
+Set `endpoint` and `use_path_style_endpoint=true` for MinIO or other S3-compatible
+stores.
 
 ## Paths
 
@@ -54,6 +68,6 @@ The `storage/app` folders are ignored by git, except their `.gitignore` files.
 
 ## Current limits
 
-Only the `local` driver exists. Cloud drivers such as S3 would be added as
-another driver in `app/filesystem/`. The public disk is not yet linked into a
-`public/` folder, because the backend does not serve static files.
+The public disk is not yet linked into a `public/` folder, because the backend
+does not serve static files. Other cloud drivers would be added as another
+driver in `app/filesystem/`.

@@ -3,18 +3,15 @@
 This module implements the local disk driver.
 """
 
-from __future__ import annotations
-
-from typing import TYPE_CHECKING
+import asyncio
+from pathlib import Path
 from urllib.parse import quote
 
 from ignite.app.exceptions.disk_url_unavailable_error import (
     DiskUrlUnavailableError,
 )
 from ignite.app.exceptions.invalid_path_error import InvalidPathError
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from ignite.app.filesystem.paths import relative_path
 
 
 class LocalDisk:
@@ -38,21 +35,16 @@ class LocalDisk:
         self.root: Path = root
         self.base_url: str | None = base_url
 
-    def put(self, path: str, contents: bytes | str) -> None:
+    async def put(self, path: str, contents: bytes | str) -> None:
         """Write ``contents`` to ``path``, creating folders as needed.
 
         Args:
             path: Path relative to the disk's root.
             contents: Bytes or text to store; text is stored as UTF-8.
         """
-        target = self.path(path)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        data = (
-            contents.encode("utf-8") if isinstance(contents, str) else contents
-        )
-        target.write_bytes(data)
+        await asyncio.to_thread(self._write, self.path(path), contents)
 
-    def get(self, path: str) -> bytes:
+    async def get(self, path: str) -> bytes:
         """Return the bytes stored at ``path``.
 
         Args:
@@ -67,9 +59,9 @@ class LocalDisk:
         target = self.path(path)
         if not target.is_file():
             raise FileNotFoundError(path)
-        return target.read_bytes()
+        return await asyncio.to_thread(target.read_bytes)
 
-    def exists(self, path: str) -> bool:
+    async def exists(self, path: str) -> bool:
         """Report whether a file exists at ``path``.
 
         Args:
@@ -78,9 +70,9 @@ class LocalDisk:
         Returns:
             Whether a file exists at ``path``.
         """
-        return self.path(path).is_file()
+        return await asyncio.to_thread(self.path(path).is_file)
 
-    def delete(self, path: str) -> bool:
+    async def delete(self, path: str) -> bool:
         """Delete the file at ``path`` if it exists.
 
         Args:
@@ -89,11 +81,7 @@ class LocalDisk:
         Returns:
             Whether a file was deleted.
         """
-        target = self.path(path)
-        if not target.is_file():
-            return False
-        target.unlink()
-        return True
+        return await asyncio.to_thread(self._delete, self.path(path))
 
     def path(self, path: str) -> Path:
         """Return the absolute filesystem path for ``path``.
@@ -107,12 +95,8 @@ class LocalDisk:
         Raises:
             InvalidPathError: ``path`` is empty or leaves the root.
         """
-        target = (self.root / path).resolve()
-        if (
-            not path
-            or target == self.root
-            or not target.is_relative_to(self.root)
-        ):
+        target = (self.root / relative_path(path)).resolve()
+        if not target.is_relative_to(self.root):
             raise InvalidPathError(path)
         return target
 
@@ -130,5 +114,34 @@ class LocalDisk:
         """
         if self.base_url is None:
             raise DiskUrlUnavailableError(self.name)
-        self.path(path)
-        return f"{self.base_url.rstrip('/')}/{quote(path)}"
+        key = quote(relative_path(path).as_posix())
+        return f"{self.base_url.rstrip('/')}/{key}"
+
+    @staticmethod
+    def _write(target: Path, contents: bytes | str) -> None:
+        """Write ``contents`` to ``target``, creating its folder.
+
+        Args:
+            target: Absolute path to write.
+            contents: Bytes or text to store.
+        """
+        target.parent.mkdir(parents=True, exist_ok=True)
+        data = (
+            contents.encode("utf-8") if isinstance(contents, str) else contents
+        )
+        target.write_bytes(data)
+
+    @staticmethod
+    def _delete(target: Path) -> bool:
+        """Remove ``target`` if it is a file.
+
+        Args:
+            target: Absolute path to remove.
+
+        Returns:
+            Whether a file was removed.
+        """
+        if not target.is_file():
+            return False
+        target.unlink()
+        return True

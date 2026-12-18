@@ -87,9 +87,15 @@ CORS origins come from `CORS_ALLOW_ORIGINS`; the other CORS settings are edited 
 | Key | Env | Default | Meaning |
 | --- | --- | --- | --- |
 | `filesystems.default` | `FILESYSTEM_DISK` | `local` | Disk used when none is named |
-| `filesystems.disks.<name>.driver` | - | `local` | Only `local` is supported |
+| `filesystems.disks.<name>.driver` | - | `local` | `local` or `s3` |
 | `filesystems.disks.<name>.root` | - | `storage/app/...` | Root folder, relative to `backend/` |
 | `filesystems.disks.<name>.url` | - | empty | Public base URL; omit for a private disk |
+| `filesystems.disks.<name>.bucket` | `AWS_BUCKET` | empty | S3 bucket name (`s3` only) |
+| `filesystems.disks.<name>.region` | `AWS_DEFAULT_REGION` | `us-east-1` | S3 region (`s3` only) |
+| `filesystems.disks.<name>.key` | `AWS_ACCESS_KEY_ID` | empty | S3 access key; empty uses the default credential chain |
+| `filesystems.disks.<name>.secret` | `AWS_SECRET_ACCESS_KEY` | empty | S3 secret key |
+| `filesystems.disks.<name>.endpoint` | `AWS_ENDPOINT` | empty | Custom S3-compatible endpoint |
+| `filesystems.disks.<name>.use_path_style_endpoint` | `AWS_USE_PATH_STYLE_ENDPOINT` | `false` | Path-style bucket addressing |
 
 ## `logging.yaml`
 

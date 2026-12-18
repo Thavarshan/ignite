@@ -4,12 +4,20 @@ This module implements the storage manager that resolves named disks.
 """
 
 from pathlib import Path
+from typing import Any
+
+import boto3
+from botocore.config import Config as BotoConfig
 
 from ignite.app.contracts.filesystem import Disk
 from ignite.app.exceptions.invalid_config_error import InvalidConfigError
 from ignite.app.filesystem.local_disk import LocalDisk
+from ignite.app.filesystem.s3_disk import S3Disk
 from ignite.app.foundation.loader import PROJECT_ROOT
 from ignite.app.support.repository import Config
+
+# boto3 ships without type information, so the module is referenced through Any.
+_SDK: Any = boto3
 
 
 class Storage:
@@ -54,22 +62,76 @@ class Storage:
             The configured disk.
 
         Raises:
-            InvalidConfigError: The disk is missing or uses another driver.
+            InvalidConfigError: The disk is missing or uses an unknown driver.
         """
         key = f"filesystems.disks.{name}"
         if self.config.get(key) is None:
             raise InvalidConfigError(key=key, reason="is not configured.")
         driver = self.config.require_str(f"{key}.driver")
-        if driver != "local":
-            raise InvalidConfigError(
-                key=f"{key}.driver", reason="must be local."
-            )
         base_url = self.config.get_str(f"{key}.url", "") or None
-        return LocalDisk(
-            name=name,
-            root=_resolve_root(self.config.require_str(f"{key}.root")),
-            base_url=base_url,
+        if driver == "local":
+            return LocalDisk(
+                name=name,
+                root=_resolve_root(self.config.require_str(f"{key}.root")),
+                base_url=base_url,
+            )
+        if driver == "s3":
+            return S3Disk(
+                name=name,
+                bucket=self.config.require_str(f"{key}.bucket"),
+                client=self._s3_client(key),
+                base_url=base_url,
+            )
+        raise InvalidConfigError(
+            key=f"{key}.driver",
+            reason="must be local or s3.",
         )
+
+    def _s3_client(self, key: str) -> Any:
+        """Build the boto3 S3 client for the disk configured at ``key``.
+
+        Empty credentials fall back to the AWS default credential chain, the
+        same way the AWS CLI does.
+
+        Args:
+            key: Dotted configuration key of the disk.
+
+        Returns:
+            A boto3 S3 client.
+        """
+        client: Any = _SDK.client(
+            "s3",
+            aws_access_key_id=_optional(self.config.get_str(f"{key}.key")),
+            aws_secret_access_key=_optional(
+                self.config.get_str(f"{key}.secret")
+            ),
+            region_name=_optional(self.config.get_str(f"{key}.region")),
+            endpoint_url=_optional(self.config.get_str(f"{key}.endpoint")),
+            config=BotoConfig(
+                s3={
+                    "addressing_style": (
+                        "path"
+                        if self.config.get_bool(
+                            f"{key}.use_path_style_endpoint"
+                        )
+                        else "auto"
+                    ),
+                },
+            ),
+        )
+        return client
+
+
+def _optional(value: str) -> str | None:
+    """Return ``value``, or ``None`` when it is empty.
+
+    Args:
+        value: Configured value.
+
+    Returns:
+        The value, or ``None`` when it is empty.
+    """
+    return value or None
 
 
 def _resolve_root(value: str) -> Path:
