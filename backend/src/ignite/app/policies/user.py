@@ -105,6 +105,20 @@ class UserPolicy:
             record.id,
         )
 
+    def create(self, user: User) -> bool:
+        """Allow creating accounts only with the users create permission.
+
+        Args:
+            user: User record.
+
+        Returns:
+            Whether the condition holds.
+        """
+        return has_permission(
+            user,
+            permission_name_for(Resource.USERS, PermissionAction.CREATE),
+        )
+
     def manage_roles(self, user: User, _record: User) -> bool:
         """Allow assigning or revoking roles only with the roles permission.
 

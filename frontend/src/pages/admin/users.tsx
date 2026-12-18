@@ -1,6 +1,9 @@
 import Head from "next/head";
+import { Plus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { UserCreateDialog } from "@/components/admin/user-create-dialog";
 import { UsersTable } from "@/components/admin/users-table";
 import { PageLoader } from "@/components/auth/page-loader";
 import { ListSkeleton } from "@/components/common/list-skeleton";
@@ -52,6 +55,22 @@ export default function AdminUsersPage() {
       <AppShell
         title="Users"
         description="Everyone with an account, and the roles that grant them access."
+        actions={
+          can("users:create") ? (
+            <UserCreateDialog
+              token={token}
+              onSaved={() => {
+                users.reload();
+              }}
+              trigger={
+                <Button size="sm">
+                  <Plus />
+                  New user
+                </Button>
+              }
+            />
+          ) : null
+        }
       >
         <ResourceView
           allowed={allowed}

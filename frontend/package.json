@@ -23,11 +23,12 @@
     "duplication": "jscpd",
     "license-check": "node scripts/check-licenses.mjs",
     "audit": "npm audit --audit-level=low",
-    "test": "echo \"No frontend tests yet.\"",
-    "unit-test": "echo \"No frontend tests yet.\"",
-    "integration-test": "echo \"No frontend tests yet.\"",
-    "coverage": "echo \"No frontend tests yet.\"",
-    "comments-check": "node scripts/check-commented-code.mjs"
+    "test": "vitest run",
+    "unit-test": "vitest run --project unit",
+    "integration-test": "vitest run --project integration",
+    "coverage": "vitest run --coverage",
+    "comments-check": "node scripts/check-commented-code.mjs",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",
@@ -43,20 +44,30 @@
     "tw-animate-css": "^1.5.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10",
     "eslint-config-next": "16.5.2",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-jsdoc": "^65.8.6",
     "eslint-plugin-security": "^4.2.1",
     "jscpd": "^5.4.3",
+    "jsdom": "^31.3.0",
     "knip": "^6.56.2",
+    "msw": "^3.0.11",
     "prettier": "^3.10.3",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
-    "typescript-eslint": "^8.76.0"
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
   }
 }

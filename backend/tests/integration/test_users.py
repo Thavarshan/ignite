@@ -2,7 +2,11 @@
 
 import httpx
 
-from tests.integration.helpers import auth_header, register_user
+from tests.integration.helpers import (
+    admin_headers,
+    auth_header,
+    register_user,
+)
 
 
 async def test_index_requires_authentication(
@@ -14,9 +18,12 @@ async def test_index_requires_authentication(
     assert response.status_code == 401
 
 
-async def test_index_lists_users(client: httpx.AsyncClient) -> None:
-    """List registered users."""
+async def test_index_lists_only_own_record_for_members(
+    client: httpx.AsyncClient,
+) -> None:
+    """Members see only their own record, never other accounts."""
     body = await register_user(client)
+    await register_user(client, name="Grace", email="grace@example.com")
     headers = auth_header(body["token"])
 
     response = await client.get("/v1/users", headers=headers)
@@ -25,6 +32,31 @@ async def test_index_lists_users(client: httpx.AsyncClient) -> None:
     data = response.json()["data"]
     assert len(data) == 1
     assert data[0]["id"] == body["user"]["id"]
+
+
+async def test_index_lists_every_user_for_administrators(
+    client: httpx.AsyncClient,
+) -> None:
+    """Administrators list every account, one page at a time."""
+    await register_user(client)
+    await register_user(client, name="Grace", email="grace@example.com")
+    headers = await admin_headers(client)
+
+    everyone = await client.get("/v1/users", headers=headers)
+    first_page = await client.get(
+        "/v1/users?limit=2&offset=0",
+        headers=headers,
+    )
+    second_page = await client.get(
+        "/v1/users?limit=2&offset=2",
+        headers=headers,
+    )
+
+    assert everyone.status_code == 200
+    emails = {user["email"] for user in everyone.json()["data"]}
+    assert {"ada@example.com", "grace@example.com"} <= emails
+    assert len(first_page.json()["data"]) == 2
+    assert len(second_page.json()["data"]) >= 1
 
 
 async def test_show_returns_user(client: httpx.AsyncClient) -> None:
@@ -184,3 +216,76 @@ async def test_usernames_are_generated_unique_and_addressable(
     assert shown.json()["id"] == first["user"]["id"]
     assert by_id.status_code == 404
     assert renamed.status_code == 422
+
+
+async def test_store_creates_user_for_administrators(
+    client: httpx.AsyncClient,
+) -> None:
+    """Let an administrator create an account that can sign in."""
+    headers = await admin_headers(client)
+
+    response = await client.post(
+        "/v1/users",
+        headers=headers,
+        json={
+            "name": "Grace Hopper",
+            "email": "grace@example.com",
+            "password": "password123",
+        },
+    )
+
+    assert response.status_code == 201
+    created = response.json()
+    assert created["email"] == "grace@example.com"
+    assert created["username"] == "grace-hopper"
+    assert "token" not in created
+    login = await client.post(
+        "/v1/login",
+        json={"email": "grace@example.com", "password": "password123"},
+    )
+    assert login.status_code == 200
+
+
+async def test_store_rejects_members(client: httpx.AsyncClient) -> None:
+    """Forbid account creation for members without users:create."""
+    body = await register_user(client)
+
+    response = await client.post(
+        "/v1/users",
+        headers=auth_header(body["token"]),
+        json={
+            "name": "Grace Hopper",
+            "email": "grace@example.com",
+            "password": "password123",
+        },
+    )
+
+    assert response.status_code == 403
+    assert response.json()["code"] == "forbidden"
+
+
+async def test_store_requires_authentication(client: httpx.AsyncClient) -> None:
+    """Reject account creation without a bearer token."""
+    response = await client.post(
+        "/v1/users",
+        json={
+            "name": "Grace Hopper",
+            "email": "grace@example.com",
+            "password": "password123",
+        },
+    )
+
+    assert response.status_code == 401
+
+
+async def test_store_validates_the_payload(client: httpx.AsyncClient) -> None:
+    """Reject a short password and a missing name."""
+    headers = await admin_headers(client)
+
+    response = await client.post(
+        "/v1/users",
+        headers=headers,
+        json={"email": "grace@example.com", "password": "short"},
+    )
+
+    assert response.status_code == 422

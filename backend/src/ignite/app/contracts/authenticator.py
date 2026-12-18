@@ -21,6 +21,27 @@ class Authenticator(Protocol):
     Implementations of this protocol provide these operations.
     """
 
+    async def create_user(
+        self,
+        *,
+        name: str,
+        email: str,
+        password: str,
+        role: Role = Role.USER,
+    ) -> User:
+        """Create a user with ``role`` without issuing an access token.
+
+        Args:
+            name: Name of the record.
+            email: Email address.
+            password: Password supplied by the caller.
+            role: Predefined role assigned to the new user.
+
+        Returns:
+            The new user.
+        """
+        ...
+
     async def register(
         self,
         *,

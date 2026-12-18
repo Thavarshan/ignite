@@ -23,7 +23,15 @@ function restricted(forbidden) {
 
 const config = [
   {
-    ignores: [".next/**", "out/**", "build/**", "node_modules/**"],
+    ignores: [
+      ".next/**",
+      "out/**",
+      "build/**",
+      "node_modules/**",
+      "coverage/**",
+      "playwright-report/**",
+      "test-results/**",
+    ],
   },
   ...Object.entries(layers).map(([layer, forbidden]) => ({
     ...typescriptParser,

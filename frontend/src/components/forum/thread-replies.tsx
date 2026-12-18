@@ -212,6 +212,7 @@ function ReplyItem({
           {editing ? (
             <div className="space-y-2">
               <Textarea
+                aria-label="Edit reply"
                 rows={4}
                 maxLength={10000}
                 value={editBody}

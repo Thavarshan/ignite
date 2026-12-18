@@ -1,6 +1,7 @@
 import { apiRequest, withQuery } from "./client";
 import type {
   Collection,
+  CreateUserInput,
   Page,
   Permission,
   Role,
@@ -13,6 +14,14 @@ export const usersApi = {
   list(token: string, page: Page = {}): Promise<Collection<User>> {
     return apiRequest<Collection<User>>(withQuery("/v1/users", page), {
       token,
+    });
+  },
+
+  create(token: string, input: CreateUserInput): Promise<User> {
+    return apiRequest<User>("/v1/users", {
+      method: "POST",
+      token,
+      body: input,
     });
   },
 

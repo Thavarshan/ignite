@@ -112,8 +112,12 @@ function ThreadContent({
               token={token}
               channelSlug={current.channel_slug}
               thread={current}
-              onSaved={() => {
-                thread.reload();
+              onSaved={(saved) => {
+                if (saved.slug === current.slug) {
+                  thread.reload();
+                } else {
+                  void router.replace(`/threads/${saved.slug}`);
+                }
               }}
               trigger={
                 <Button variant="outline" size="sm">

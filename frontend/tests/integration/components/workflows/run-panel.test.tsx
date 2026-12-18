@@ -1,0 +1,98 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { RunPanel } from "@/components/workflows/run-panel";
+import { makeRun } from "../../../support/fixtures";
+
+describe("RunPanel", () => {
+  it("asks the user to start a run when none is selected", () => {
+    render(<RunPanel run={null} pollError={null} onRetry={vi.fn()} />);
+
+    expect(
+      screen.getByText("Start a run to see its progress here."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Run")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Check again" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows the response of a completed run", () => {
+    const run = makeRun({
+      run_id: "run-42",
+      status: "completed",
+      response: "Ignite is a forum.\nIt is open.",
+    });
+    render(<RunPanel run={run} pollError={null} onRetry={vi.fn()} />);
+
+    expect(screen.getByText("Completed")).toBeInTheDocument();
+    expect(screen.getByText("run-42")).toBeInTheDocument();
+    expect(screen.getByText("Response")).toBeInTheDocument();
+    expect(screen.getByText(/Ignite is a forum\./)).toBeInTheDocument();
+    expect(
+      screen.queryByText("Waiting for the model..."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says it is waiting while the run has not finished", () => {
+    render(
+      <RunPanel
+        run={makeRun({ status: "running", response: null })}
+        pollError={null}
+        onRetry={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Running")).toBeInTheDocument();
+    expect(screen.getByText("Waiting for the model...")).toBeInTheDocument();
+  });
+
+  it("treats a run without a status as queued and still waiting", () => {
+    render(
+      <RunPanel
+        run={makeRun({ status: null, response: null })}
+        pollError={null}
+        onRetry={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Queued")).toBeInTheDocument();
+    expect(screen.getByText("Waiting for the model...")).toBeInTheDocument();
+  });
+
+  it("shows the error of a failed run instead of a response", () => {
+    render(
+      <RunPanel
+        run={makeRun({
+          status: "failed",
+          response: null,
+          error: "The model timed out.",
+        })}
+        pollError={null}
+        onRetry={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Failed")).toBeInTheDocument();
+    expect(screen.getByText("The model timed out.")).toBeInTheDocument();
+    expect(screen.queryByText("Response")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Waiting for the model..."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers to check again when polling failed and retries the run", async () => {
+    const onRetry = vi.fn();
+    render(
+      <RunPanel
+        run={makeRun({ run_id: "run-7", status: "running", response: null })}
+        pollError={new Error("Network down")}
+        onRetry={onRetry}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Check again" }));
+
+    expect(onRetry).toHaveBeenCalledWith("run-7");
+  });
+});

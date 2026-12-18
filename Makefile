@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help install serve about test unit-test integration-test coverage \
+.PHONY: help install serve about test unit-test integration-test e2e coverage \
 	lint format format-check types typecheck docs-check comments-check \
 	line-length-check syntax-check architecture security audit \
 	license-check complexity dead-code duplication \
@@ -28,6 +28,7 @@ help: ## Show the available commands.
 install: ## Install backend and frontend dependencies.
 	uv --directory backend sync --group dev
 	npm --prefix frontend ci
+	npm --prefix frontend exec -- playwright install chromium
 
 serve: ## Run the API and the web app together (HOST, PORT, RELOAD=1).
 	$(MAKE) -j2 serve-api serve-web
@@ -44,9 +45,12 @@ about: ## Show the application name and environment.
 key-generate: ## Generate the application key in backend/.env.
 	uv --directory backend run ignite key:generate
 
+E2E_DB ?= ignite_e2e
+
 test: ## Run the test suite for both apps (ARGS="-k queue").
 	$(PYTEST) -q $(ARGS)
 	$(NPM) test
+	$(MAKE) e2e
 
 unit-test: ## Run unit tests for both apps.
 	$(PYTEST) tests/unit -q
@@ -56,7 +60,15 @@ integration-test: ## Run integration tests against real infrastructure.
 	$(PYTEST) tests/integration -q
 	$(NPM) integration-test
 
-coverage: ## Run tests with the enforced 95% branch coverage gate.
+e2e: ## Run the Playwright tests against a freshly recreated database (E2E_DB).
+	@dropdb -h 127.0.0.1 -U postgres --if-exists $(E2E_DB)
+	createdb -h 127.0.0.1 -U postgres $(E2E_DB)
+	DB_DATABASE=$(E2E_DB) uv --directory backend run ignite migrate
+	DB_DATABASE=$(E2E_DB) uv --directory backend run ignite rbac:seed
+	DB_DATABASE=$(E2E_DB) uv --directory backend run ignite db:seed
+	DB_DATABASE=$(E2E_DB) $(NPM) e2e
+
+coverage: ## Run tests with the enforced 95% coverage gates for both apps.
 	uv --directory backend run pytest -q $(ARGS)
 	$(NPM) coverage
 

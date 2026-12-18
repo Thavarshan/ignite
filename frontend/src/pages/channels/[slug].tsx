@@ -109,8 +109,12 @@ function ChannelContent({ token, slug }: { token: string; slug: string }) {
             isAdmin={isAdmin}
             canStartThread={can("threads:create")}
             deleting={deleting}
-            onChannelSaved={() => {
-              channel.reload();
+            onChannelSaved={(saved) => {
+              if (saved.slug === slug) {
+                channel.reload();
+              } else {
+                void router.replace(`/channels/${saved.slug}`);
+              }
             }}
             onDelete={handleDelete}
             onThreadSaved={handleThreadSaved}

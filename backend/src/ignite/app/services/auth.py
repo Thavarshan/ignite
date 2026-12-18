@@ -107,13 +107,40 @@ class AuthService(DispatchesEvents, Authenticator):
         Returns:
             A new user and return an access token.
         """
+        user = await self.create_user(
+            name=name,
+            email=email,
+            password=password,
+            role=role,
+        )
+        return self._result(user)
+
+    async def create_user(
+        self,
+        *,
+        name: str,
+        email: str,
+        password: str,
+        role: Role = Role.USER,
+    ) -> User:
+        """Create a user with ``role`` without issuing an access token.
+
+        Args:
+            name: Name of the record.
+            email: Email address.
+            password: Password supplied by the caller.
+            role: Predefined role assigned to the new user.
+
+        Returns:
+            The new user.
+        """
         user = await self.users.create(
             name=name,
             email=email,
             password=password,
         )
         await self._assign_role(user, role)
-        return self._result(user)
+        return user
 
     async def _assign_role(self, user: User, role: Role) -> None:
         """Assign the predefined ``role`` to a newly registered user.

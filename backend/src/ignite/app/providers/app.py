@@ -10,6 +10,7 @@ from ignite.app.actions.create_permission import CreatePermissionAction
 from ignite.app.actions.create_reply import CreateReplyAction
 from ignite.app.actions.create_role import CreateRoleAction
 from ignite.app.actions.create_thread import CreateThreadAction
+from ignite.app.actions.create_user import CreateUserAction
 from ignite.app.actions.delete_channel import DeleteChannelAction
 from ignite.app.actions.delete_permission import DeletePermissionAction
 from ignite.app.actions.delete_reply import DeleteReplyAction
@@ -112,6 +113,7 @@ class AppServiceProvider(Provider):
             UpdateUserAction,
             DeleteUserAction,
             RegisterUserAction,
+            CreateUserAction,
             LoginUserAction,
             LogoutUserAction,
             RunWorkflowAction,

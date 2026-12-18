@@ -27,6 +27,7 @@ from ignite.app.exceptions import (
     UserNotFoundError,
 )
 from ignite.app.models.user import User
+from ignite.app.pagination.page import Page
 from ignite.app.support.administrators import ensure_another_administrator
 from ignite.app.support.hashing import BcryptHasher
 from ignite.app.support.lookup import require_found
@@ -69,13 +70,16 @@ class UserService(DispatchesEvents, UserManager):
         self.roles: RoleRepository = roles
         self.cache: Cache | None = cache
 
-    async def list(self) -> Sequence[User]:
-        """Return every user.
+    async def list(self, page: Page | None = None) -> Sequence[User]:
+        """Return every user, or one page of them.
+
+        Args:
+            page: Window to return, or ``None`` for every user.
 
         Returns:
-            Every user.
+            The users, ordered by identifier.
         """
-        return await self.users.all()
+        return await self.users.all(page)
 
     async def first(self) -> User:
         """Return the first user, raising when none exist.

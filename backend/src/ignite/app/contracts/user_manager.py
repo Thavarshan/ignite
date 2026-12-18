@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from ignite.app.models.user import User
+    from ignite.app.pagination.page import Page
 
 
 @runtime_checkable
@@ -20,11 +21,14 @@ class UserManager(Protocol):
     Implementations of this protocol provide these operations.
     """
 
-    async def list(self) -> Sequence[User]:
-        """Return every user.
+    async def list(self, page: Page | None = None) -> Sequence[User]:
+        """Return every user, or one page of them.
+
+        Args:
+            page: Window to return, or ``None`` for every user.
 
         Returns:
-            Every user.
+            The users, ordered by identifier.
         """
         ...
 

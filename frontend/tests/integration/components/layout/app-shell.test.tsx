@@ -1,0 +1,341 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AppShell } from "@/components/layout/app-shell";
+import { AuthProvider } from "@/contexts/auth-context";
+import { jsonHandler } from "../../../support/api";
+import { makePermission, makeUser } from "../../../support/fixtures";
+import { server } from "../../../support/server";
+import { signIn, signInAsAdmin } from "../../../support/session";
+
+const mocks = vi.hoisted(() => ({
+  router: {
+    pathname: "/dashboard",
+    asPath: "/dashboard",
+    isReady: true,
+    query: {},
+    push: vi.fn(() => Promise.resolve(true)),
+    replace: vi.fn(() => Promise.resolve(true)),
+  },
+}));
+
+vi.mock("next/router", () => ({ useRouter: () => mocks.router }));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+type ShellProps = Partial<Parameters<typeof AppShell>[0]>;
+
+function renderShell(props: ShellProps = {}) {
+  return render(
+    <AuthProvider>
+      <AppShell title="Channels" {...props}>
+        <p>Page content</p>
+      </AppShell>
+    </AuthProvider>,
+  );
+}
+
+function openAccountMenu() {
+  return userEvent.click(screen.getByRole("button", { name: "Account menu" }));
+}
+
+describe("AppShell", () => {
+  it("shows the title, the body and the footer", async () => {
+    server.use(...signIn());
+    renderShell({ title: "Channels" });
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Channels" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Page content")).toBeInTheDocument();
+    expect(screen.getByText("Ignite workspace")).toBeInTheDocument();
+    await screen.findByText("AL");
+  });
+
+  it("shows the description only when one is given", async () => {
+    server.use(...signIn());
+    const { rerender } = renderShell();
+
+    expect(
+      screen.queryByText("Talk to other members."),
+    ).not.toBeInTheDocument();
+
+    rerender(
+      <AuthProvider>
+        <AppShell title="Channels" description="Talk to other members.">
+          <p>Page content</p>
+        </AppShell>
+      </AuthProvider>,
+    );
+
+    expect(screen.getByText("Talk to other members.")).toBeInTheDocument();
+    await screen.findByText("AL");
+  });
+
+  it("renders the actions beside the title when given", async () => {
+    server.use(...signIn());
+    renderShell({ actions: <button type="button">New channel</button> });
+
+    expect(
+      screen.getByRole("button", { name: "New channel" }),
+    ).toBeInTheDocument();
+    await screen.findByText("AL");
+  });
+
+  it("does not render a breadcrumb trail without crumbs", async () => {
+    server.use(...signIn());
+    renderShell({ breadcrumbs: [] });
+
+    expect(
+      screen.queryByRole("navigation", { name: "breadcrumb" }),
+    ).not.toBeInTheDocument();
+    await screen.findByText("AL");
+  });
+
+  it("renders a breadcrumb trail with links and a current page", async () => {
+    server.use(...signIn());
+    renderShell({
+      title: "Thread",
+      breadcrumbs: [
+        { label: "Channels", href: "/dashboard" },
+        { label: "General", href: "/channels/general" },
+        { label: "Thread" },
+      ],
+    });
+
+    const trail = screen.getByRole("navigation", { name: "breadcrumb" });
+    expect(
+      within(trail).getByRole("link", { name: "Channels" }),
+    ).toHaveAttribute("href", "/dashboard");
+    expect(
+      within(trail).getByRole("link", { name: "General" }),
+    ).toHaveAttribute("href", "/channels/general");
+    expect(within(trail).getByText("Thread")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await screen.findByText("AL");
+  });
+
+  it("shows a crumb without an href as plain text", async () => {
+    server.use(...signIn());
+    renderShell({
+      breadcrumbs: [
+        { label: "Admin" },
+        { label: "Users", href: "/admin/users" },
+      ],
+    });
+
+    const trail = screen.getByRole("navigation", { name: "breadcrumb" });
+    expect(within(trail).getByText("Admin")).not.toHaveAttribute("href");
+    expect(
+      within(trail).getByRole("link", { name: "Users" }),
+    ).toBeInTheDocument();
+    await screen.findByText("AL");
+  });
+
+  it("shows only the primary navigation to members without admin permissions", async () => {
+    server.use(...signIn());
+    renderShell();
+
+    await screen.findByText("AL");
+    expect(
+      screen.getByRole("link", { name: "AI workflows" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Account" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Users" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Roles" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Permissions" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it.each(["users:read", "roles:read", "permissions:read"])(
+    "shows the admin links to a user with %s",
+    async (permission) => {
+      server.use(
+        ...signIn({ permissions: [makePermission({ name: permission })] }),
+      );
+      renderShell();
+
+      expect(
+        await screen.findByRole("link", { name: "Users" }),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Roles" })).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Permissions" }),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it("shows the admin links to administrators", async () => {
+    server.use(...signInAsAdmin());
+    renderShell();
+
+    expect(
+      await screen.findByRole("link", { name: "Users" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Channels" })).toBeInTheDocument();
+  });
+
+  it("highlights the link for the current section", async () => {
+    mocks.router.pathname = "/admin/users/7";
+    try {
+      server.use(...signInAsAdmin());
+      renderShell();
+
+      expect(await screen.findByRole("link", { name: "Users" })).toHaveClass(
+        "bg-muted",
+      );
+      expect(screen.getByRole("link", { name: "Roles" })).not.toHaveClass(
+        "bg-muted",
+      );
+    } finally {
+      mocks.router.pathname = "/dashboard";
+    }
+  });
+
+  it("opens the account menu with the user's details", async () => {
+    const user = makeUser({ name: "Grace Hopper", email: "grace@example.com" });
+    server.use(...signIn({ user }));
+    renderShell();
+
+    await screen.findByText("GH");
+    await openAccountMenu();
+
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).getByText("Grace Hopper")).toBeInTheDocument();
+    expect(within(menu).getByText("grace@example.com")).toBeInTheDocument();
+    expect(
+      within(menu).getByRole("menuitem", { name: "Account" }),
+    ).toHaveAttribute("href", "/account");
+  });
+
+  it("uses the initials of the first two words of the name", async () => {
+    server.use(
+      ...signIn({ user: makeUser({ name: "Grace Brewster Hopper" }) }),
+    );
+    renderShell();
+
+    expect(await screen.findByText("GB")).toBeInTheDocument();
+  });
+
+  it("uses a single initial for a single-word name", async () => {
+    server.use(...signIn({ user: makeUser({ name: "Ada" }) }));
+    renderShell();
+
+    expect(await screen.findByText("A")).toBeInTheDocument();
+  });
+
+  it("shows a placeholder when no one is signed in", async () => {
+    renderShell();
+
+    expect(screen.getByText("?")).toBeInTheDocument();
+    await openAccountMenu();
+
+    const menu = await screen.findByRole("menu");
+    expect(
+      within(menu).getByRole("menuitem", { name: "Sign out" }),
+    ).toBeInTheDocument();
+  });
+
+  it("signs out, clears the session and returns to the login page", async () => {
+    server.use(...signIn(), jsonHandler("post", "/v1/logout", undefined, 204));
+    renderShell();
+
+    await screen.findByText("AL");
+    await openAccountMenu();
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Sign out" }),
+    );
+
+    await waitFor(() => {
+      expect(mocks.router.replace).toHaveBeenCalledWith("/login");
+    });
+    expect(window.localStorage.getItem("ignite.token")).toBeNull();
+  });
+
+  it("still signs out locally when the server rejects the sign-out", async () => {
+    server.use(
+      ...signIn(),
+      jsonHandler(
+        "post",
+        "/v1/logout",
+        { code: "server_error", message: "Down" },
+        500,
+      ),
+    );
+    renderShell();
+
+    await screen.findByText("AL");
+    await openAccountMenu();
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Sign out" }),
+    );
+
+    await waitFor(() => {
+      expect(mocks.router.replace).toHaveBeenCalledWith("/login");
+    });
+    expect(window.localStorage.getItem("ignite.token")).toBeNull();
+  });
+
+  it("opens the mobile navigation sheet and closes it after choosing a link", async () => {
+    server.use(...signIn());
+    renderShell();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Open navigation" }),
+    );
+
+    const sheet = await screen.findByRole("dialog");
+    expect(
+      within(sheet).getByText("Navigate the workspace."),
+    ).toBeInTheDocument();
+
+    const stopNavigation = (event: MouseEvent) => {
+      if (event.target instanceof Element && event.target.closest("a")) {
+        event.preventDefault();
+      }
+    };
+    document.addEventListener("click", stopNavigation, true);
+    try {
+      await userEvent.click(
+        within(sheet).getByRole("link", { name: "AI workflows" }),
+      );
+    } finally {
+      document.removeEventListener("click", stopNavigation, true);
+    }
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+  });
+
+  it("highlights the mobile link for the current section", async () => {
+    mocks.router.pathname = "/workflows";
+    try {
+      server.use(...signIn());
+      renderShell();
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Open navigation" }),
+      );
+
+      const sheet = await screen.findByRole("dialog");
+      expect(
+        within(sheet).getByRole("link", { name: "AI workflows" }),
+      ).toHaveClass("bg-secondary");
+      expect(
+        within(sheet).getByRole("link", { name: "Channels" }),
+      ).not.toHaveClass("bg-secondary");
+    } finally {
+      mocks.router.pathname = "/dashboard";
+    }
+  });
+});

@@ -3,20 +3,27 @@
 This module implements the user controller.
 """
 
-from dishka import FromDishka
+from typing import Annotated
 
+from dishka import FromDishka
+from fastapi import Query
+
+from ignite.app.actions.create_user import CreateUserAction
 from ignite.app.actions.delete_user import DeleteUserAction
 from ignite.app.actions.update_user import UpdateUserAction
 from ignite.app.contracts.user_manager import (
     UserManager,
 )
 from ignite.app.http.controllers.controller import Controller
+from ignite.app.http.requests.paginate import PaginateRequest
+from ignite.app.http.requests.store_user import StoreUserRequest
 from ignite.app.http.requests.update_user import UpdateUserRequest
 from ignite.app.http.resources.user import UserResource
 from ignite.app.http.resources.user_profile import UserProfileResource
 from ignite.app.http.resources.users import UsersResource
 from ignite.app.models.user import User
 from ignite.app.policies import UserPolicy
+from ignite.app.policies.access import is_admin
 
 
 class UserController(Controller):
@@ -28,21 +35,59 @@ class UserController(Controller):
     async def index(
         self,
         current: FromDishka[User],
+        users: FromDishka[UserManager],
+        page: Annotated[PaginateRequest, Query()],
         policy: FromDishka[UserPolicy],
     ) -> UsersResource:
-        """List the authenticated user.
+        """List users. Administrators see every account; others see their own.
 
         Args:
             current: Authenticated user.
+            users: User manager.
+            page: Pagination query parameters.
             policy: UserPolicy used for authorization.
 
         Returns:
-            The authenticated user.
+            One page of users for administrators, or the authenticated user.
         """
         self.authorize(policy.view_any(current))
+        if not is_admin(current):
+            return UsersResource(
+                data=[UserResource.model_validate(current)],
+            )
         return UsersResource(
-            data=[UserResource.model_validate(current)],
+            data=[
+                UserResource.model_validate(user)
+                for user in await users.list(page.page())
+            ],
         )
+
+    async def store(
+        self,
+        request: StoreUserRequest,
+        current: FromDishka[User],
+        action: FromDishka[CreateUserAction],
+        policy: FromDishka[UserPolicy],
+    ) -> UserResource:
+        """Create a user with a chosen role, for administrators.
+
+        Args:
+            request: Validated user details and the role to assign.
+            current: Authenticated user.
+            action: Action to perform.
+            policy: UserPolicy used for authorization.
+
+        Returns:
+            The new user.
+        """
+        self.authorize(policy.create(current))
+        created = await action.execute(
+            name=request.name,
+            email=request.email,
+            password=request.password,
+            role=request.role,
+        )
+        return UserResource.model_validate(created)
 
     async def show(
         self,

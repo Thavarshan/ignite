@@ -27,15 +27,23 @@ user's record.
 
 The password hash and `token_version` are never serialized.
 
-## List the current user
+## List users
 
 ```http
-GET /v1/users
+GET /v1/users?limit=20&offset=0
 Authorization: Bearer <token>
 ```
 
-The collection endpoint intentionally returns only the authenticated user.
-It never lists other accounts.
+Administrators receive one page of every account, ordered by identifier.
+Other callers receive only their own record, so email addresses of other
+accounts are never listed.
+
+### Query parameters
+
+| Parameter | Type | Meaning |
+| --- | --- | --- |
+| `limit` | integer | Maximum number of users to return |
+| `offset` | integer | Number of users to skip (administrators only) |
 
 ### Response `200 OK`
 

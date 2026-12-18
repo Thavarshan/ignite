@@ -54,6 +54,11 @@ routes.post(
 ).middleware(authenticate)
 
 routes.get("/users", (UserController, "index")).middleware(authenticate)
+routes.post(
+    "/users",
+    (UserController, "store"),
+    status_code=status.HTTP_201_CREATED,
+).middleware(authenticate)
 routes.get("/users/{username}", (UserController, "show")).middleware(
     authenticate,
 )

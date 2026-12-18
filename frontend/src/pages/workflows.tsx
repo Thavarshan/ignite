@@ -35,6 +35,7 @@ export default function WorkflowsPage() {
   const [runId, setRunId] = useState<string | null>(null);
   const [run, setRun] = useState<WorkflowRun | null>(null);
   const [pollError, setPollError] = useState<unknown>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!token || !runId) {
@@ -68,7 +69,7 @@ export default function WorkflowsPage() {
         clearTimeout(timer);
       }
     };
-  }, [token, runId]);
+  }, [token, runId, attempt]);
 
   if (status !== "authenticated" || !token) {
     return <PageLoader label="Loading workflows..." />;
@@ -100,6 +101,7 @@ export default function WorkflowsPage() {
   function handleRetry(nextRunId: string) {
     setPollError(null);
     setRunId(nextRunId);
+    setAttempt((current) => current + 1);
   }
 
   function handleSelect(selected: WorkflowRun) {

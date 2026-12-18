@@ -12,7 +12,7 @@ interface ChannelActionsProps {
   isAdmin: boolean;
   canStartThread: boolean;
   deleting: boolean;
-  onChannelSaved: () => void;
+  onChannelSaved: (channel: Channel) => void;
   onDelete: () => Promise<void>;
   onThreadSaved: (thread: Thread) => void;
 }

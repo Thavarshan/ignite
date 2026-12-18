@@ -35,10 +35,11 @@ only needs a reachable maintenance connection.
 ## Running tests
 
 ```bash
-make test                 # full suite
-make unit-test            # backend/tests/unit
-make integration-test     # backend/tests/integration
-make coverage             # full suite with the 95% gate
+make test                 # backend suite, frontend suites, and end-to-end
+make unit-test            # backend/tests/unit and frontend/tests/unit
+make integration-test     # backend/tests/integration and frontend/tests/integration
+make e2e                  # Playwright tests against a freshly seeded database
+make coverage             # backend and frontend, both with 95% gates
 make test ARGS="-k queue" # pass pytest arguments
 ```
 
@@ -150,7 +151,7 @@ same standard to Python and TypeScript:
 | `dead-code` | Vulture | Knip |
 | `duplication` | Pylint duplicate code | jscpd, zero tolerance |
 | `deps-check` | Deptry | Knip |
-| `coverage` | Pytest, 95% branch coverage | No frontend tests yet (`npm test` reports this) |
+| `coverage` | Pytest, 95% branch coverage | Vitest, 95% lines, branches, functions and statements |
 | `build` | Wheel and source distribution | `next build` |
 
 Security checks are separate:
@@ -168,6 +169,38 @@ validation, lockfile validation, CI workflow policy, a Docker health smoke
 test, and a clean-wheel install test. `make ci` runs the same jobs locally,
 including the migration check, the lockfile and workflow checks, and the Docker
 smoke test, so it needs a running PostgreSQL and Docker.
+
+## Frontend tests
+
+The web app has three layers, all under `frontend/tests/`:
+
+```text
+tests/
+├── support/        # MSW server, API URL, fixtures, signed-in session helper
+├── unit/           # lib, hooks and the auth context, with no rendering
+├── integration/    # components and pages rendered in jsdom, API mocked with MSW
+└── e2e/            # Playwright journeys in Chromium against the real API
+```
+
+Vitest runs the `unit` and `integration` projects. Coverage is measured over
+every file in `frontend/src`, and the run fails below 95% for lines, branches,
+functions, or statements:
+
+```bash
+npm --prefix frontend run unit-test
+npm --prefix frontend run integration-test
+npm --prefix frontend run coverage   # thresholds enforced
+```
+
+Integration tests mock the API with MSW. The server rejects unhandled
+requests, so a test that calls an endpoint it did not declare fails.
+
+`make e2e` drops and recreates `E2E_DB` (`ignite_e2e` by default), migrates
+and seeds it, starts the API with the login rate limit raised through
+`HTTP_THROTTLE_MAX_ATTEMPTS`, builds and starts the web app, and runs the
+specs. The seeded administrator is `admin@example.com` with the password
+`password123`. `make install` downloads Chromium for Playwright; in CI the
+job installs it with `--with-deps`.
 
 ## Documentation checks
 

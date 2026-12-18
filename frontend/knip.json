@@ -1,4 +1,3 @@
 {
-  "entry": ["eslint/*.mjs", "scripts/*.mjs"],
-  "ignore": ["src/components/ui/**"]
+  "entry": ["eslint/*.mjs", "scripts/*.mjs"]
 }

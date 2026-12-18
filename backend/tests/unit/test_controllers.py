@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ignite.app.ai.model_catalog import ModelCatalog
 from ignite.app.http.controllers.model import ModelController
 from ignite.app.http.controllers.user import UserController
+from ignite.app.http.requests.paginate import PaginateRequest
 from ignite.app.policies import UserPolicy
 from ignite.app.policies.access import attach_permissions
 from ignite.app.support.repository import Config
@@ -28,7 +29,12 @@ async def test_user_controller_index(
         roles=["user"],
         permissions=["users:read"],
     )
-    resource = await UserController().index(user, UserPolicy())
+    resource = await UserController().index(
+        user,
+        service,
+        PaginateRequest(),
+        UserPolicy(),
+    )
 
     assert len(resource.data) == 1
     assert resource.data[0].email == "ada@example.com"
