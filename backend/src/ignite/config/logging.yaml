@@ -1,6 +1,0 @@
-level: "${LOG_LEVEL:-INFO}"
-json: "${LOG_JSON:-false}"
-
-# Log file, written alongside the console output, like Laravel's storage/logs.
-# Relative paths are resolved from the backend directory.
-path: "${LOG_PATH:-storage/logs/ignite.log}"

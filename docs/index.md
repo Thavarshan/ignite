@@ -4,8 +4,8 @@
 ticket workflows, and human-in-the-loop assistance.
 
 Ignite is an open-source customer support platform in development, built
-on FastAPI, Dishka, SQLAlchemy, LangChain, and LangGraph with a Next.js
-frontend. It is evolving from a community discussion platform into a
+on FastAPI, Dishka, SQLAlchemy, LangChain, and LangGraph with a Vite +
+React single-page frontend served by FastAPI. It is evolving from a community discussion platform into a
 multi-tenant support workspace: customers raise tickets and
 conversations, agents work them with AI assistance, and administrators
 control routing, permissions, and automation.

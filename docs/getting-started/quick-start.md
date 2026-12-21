@@ -63,7 +63,7 @@ curl -sS http://127.0.0.1:8000/v1/models \
 }
 ```
 
-The catalog comes from `backend/src/ignite/config/models.yaml`. The model
+The catalog comes from `src/ignite/config/models.yaml`. The model
 identifier accepted by the workflow endpoint must be in this catalog.
 The identifier is checked when the worker executes the run, not while
 the request is accepted.

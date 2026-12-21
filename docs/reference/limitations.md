@@ -99,7 +99,7 @@ requeue requires reconstruction from the job class.
 
 ### Migration discovery assumes a source tree
 
-`ignite migrate` searches upward for `backend/alembic.ini`. The wheel does not
+`ignite migrate` searches upward for `alembic.ini`. The wheel does not
 package that file, so an installed package needs the file in the working
 tree or next to the installation.
 
@@ -147,7 +147,7 @@ Set `RESEND_API_KEY` or `MAIL_MAILER=log`.
 
 ### Compose Redis URL
 
-`backend/.env.example` sets `REDIS_URL=redis://127.0.0.1:6379/0`. The Compose
+`.env.example` sets `REDIS_URL=redis://127.0.0.1:6379/0`. The Compose
 service sets `REDIS_URL` to the `redis` service, which takes precedence, so
 the container uses that unless you export a different value. Caching fails
 open, so a misconfiguration is silent.

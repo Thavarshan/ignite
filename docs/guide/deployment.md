@@ -6,11 +6,17 @@ Redis, and the app.
 
 ## Container image
 
-`backend/Dockerfile` uses a two-stage build:
+`Dockerfile` uses a multi-stage build:
 
-1. `uv` installs the locked production dependencies into `/app/.venv`.
-2. A slim Python 3.12 image copies the virtual environment, source, and
-   metadata. Migrations ship inside the package.
+1. A Node 22 stage installs the locked npm packages and runs `npm run build`,
+   producing the Vite SPA in the root `public` directory.
+2. A `uv` stage copies that build into the Python build, where the Hatch hook
+   maps it to `ignite/resources/public`, and installs the locked production
+   dependencies into `/app/.venv`.
+3. A slim Python 3.12 image copies the virtual environment, source, and built
+   `public` directory, creates a writable `storage/` directory for the runtime
+   user, and serves the packaged API and SPA through `PYTHONPATH=/app/src`.
+   Migrations ship inside the package.
 
 The default command is:
 
@@ -28,7 +34,7 @@ command for that.
 ## Compose stack
 
 ```bash
-cp backend/.env.example backend/.env
+cp .env.example .env
 # Edit APP_KEY, secrets, and Redis/DB settings.
 docker compose up --build
 ```
@@ -47,8 +53,13 @@ The app waits for healthy Postgres and Redis. Its command is:
 ignite migrate && ignite serve --host 0.0.0.0 --port 8000
 ```
 
+Compose builds the frontend and serves the SPA from the app service,
+enabling it by default (`FRONTEND_ENABLED=true`) alongside the API. Set
+`VITE_API_URL` in `.env` before `docker compose up --build` to bake another
+API origin into the browser build.
+
 !!! note "Redis URL inside Compose"
-    `backend/.env.example` sets `REDIS_URL=redis://127.0.0.1:6379/0` for
+    `.env.example` sets `REDIS_URL=redis://127.0.0.1:6379/0` for
     local use. The Compose service sets `REDIS_URL` itself, to the `redis`
     service, and that value takes precedence over the file. To use a
     different Redis, export `REDIS_URL` in your shell before running
@@ -103,6 +114,13 @@ Each process opens its own database engine and Redis client.
 - Set `OPENAI_API_KEY` before accepting workflow requests.
 - Set `RESEND_API_KEY` or switch `MAIL_MAILER=log` intentionally.
 - Set `CORS_ALLOW_ORIGINS` to the browser origins that call the API.
+- Set `FRONTEND_ENABLED=true` when serving the build behind a proxy path that
+  does not use automatic production detection, or set `FRONTEND_ENABLED=false`
+  if a separate web server serves the static SPA build. Set
+  `FRONTEND_API_URL` (or `APP_URL`) to the public API origin allowed by CSP.
+- Set `VITE_API_URL` in `.env` before building the image so the browser client
+  uses the public API origin; Compose passes it as a build argument.
+  Rebuild the image after changing it.
 
 ### Database
 

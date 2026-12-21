@@ -9,17 +9,27 @@ those contracts.
 
 ```text
 .
-├── backend/                        # Python application (Ignite API and console)
-│   ├── alembic.ini                 # Alembic configuration
-│   ├── Dockerfile                  # Production image
-│   ├── pyproject.toml              # Dependencies and tool configuration
-│   ├── scripts/                    # CI and standards checks
-│   ├── src/ignite/                 # Application source
-│   └── tests/
-│       ├── integration/            # API, database, queue, AI tests
-│       └── unit/                   # Focused unit tests
+├── src/ignite/                     # Python application and bundled web resources
+│   ├── app/                        # Layered application, HTTP API and console
+│   ├── bootstrap/                  # Dishka container and app factory
+│   ├── config/                     # YAML configuration
+│   ├── database/                   # Models, migrations, factories, seeders
+│   ├── resources/
+│   │   ├── css/globals.css         # Tailwind CSS theme and utilities
+│   │   └── js/                     # Vite + React SPA source and tests
+│   └── routes/                     # API and console route declarations
+├── public/                         # Vite build output (generated, ignored)
+├── tests/
+│   ├── integration/                # API, database, queue, AI tests
+│   └── unit/                       # Focused unit tests
 ├── docs/                           # Markdown documentation (this site)
-├── frontend/                       # Next.js Pages Router frontend
+├── src/ignite/tooling/             # Repository quality checks
+├── alembic.ini                     # Alembic configuration
+├── Dockerfile                      # Production image (builds the Vite frontend)
+├── hatch_build.py                  # Maps root public into the Python wheel
+├── pyproject.toml                  # Python dependencies and tool configuration
+├── package.json                    # Frontend dependencies and scripts
+├── vite.config.ts                  # Vite build and dev-server configuration
 ├── .github/                        # CI workflows and dependency updates
 ├── docker-compose.yml              # Postgres, Redis, application
 ├── Makefile                        # Developer and operations commands
@@ -27,10 +37,15 @@ those contracts.
 └── .pre-commit-config.yaml         # Repository hooks
 ```
 
+The frontend is not a separate workspace: its source sits under
+`src/ignite/resources/js` (with shared styles in `src/ignite/resources/css`),
+Vite emits the production build into the root `public`, and FastAPI
+serves that build through `src/ignite/app/http/frontend.py`.
+
 ## Source tree
 
 ```text
-backend/src/ignite/
+src/ignite/
 ├── __main__.py                     # `ignite` console entry point
 ├── bootstrap/
 │   ├── __init__.py                 # Container factory export
@@ -42,6 +57,7 @@ backend/src/ignite/
 │   ├── __init__.py                 # Route facade and /v1 router
 │   ├── api/v1/__init__.py          # Endpoint declarations
 │   └── console/__init__.py         # Named console commands
+├── tooling/                        # Repository checks (python -m ignite.tooling)
 ├── database/
 │   ├── __init__.py                 # Declarative Base and URL builder
 │   ├── factories/                  # Model factories
@@ -92,7 +108,7 @@ backend/src/ignite/
 
 ## Import boundaries
 
-Architecture contracts in `backend/pyproject.toml` enforce these rules with
+Architecture contracts in `pyproject.toml` enforce these rules with
 `lint-imports`:
 
 - `ignite.app.support.repository` and `ignite.app.foundation.loader` do not

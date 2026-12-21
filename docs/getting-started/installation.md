@@ -28,7 +28,7 @@ locked npm packages.
 ## Create the environment file
 
 ```bash
-cp backend/.env.example backend/.env
+cp .env.example .env
 make key-generate
 ```
 
@@ -39,7 +39,7 @@ and never commit it.
 ## Prepare the database
 
 The application reads its connection from
-`backend/src/ignite/config/database.yaml`, which is overridden by `DB_*`
+`src/ignite/config/database.yaml`, which is overridden by `DB_*`
 variables in `.env`. Make sure the configured database exists, then run
 the migrations:
 
@@ -99,18 +99,21 @@ make serve HOST=0.0.0.0 PORT=8080 RELOAD=1
 
 ## Run the frontend
 
-A Next.js frontend lives in `frontend/`. With the API running:
+The Vite + React frontend source lives in `src/ignite/resources/js`; its
+production build is written to the root `public` directory. With the API
+running, start the development server from the repository root:
 
 ```bash
-cd frontend
-npm install
-cp .env.example .env.local
-npm run dev
+make serve-web
 ```
 
-Open `http://localhost:3000`. The frontend reads the API URL from
-`NEXT_PUBLIC_API_URL` (default `http://127.0.0.1:8000`). See
-[Frontend](../guide/frontend.md) for routes, auth flow, and the API
+Open `http://localhost:3000`. The frontend reads `VITE_API_URL` at build
+time from the root `.env`; development defaults to `http://127.0.0.1:8000`
+and production builds call the same origin. `make serve`
+starts the API and Vite together. In production, build with
+`npm run build`; FastAPI serves the built assets and SPA fallback when
+`APP_ENV=production` and the build exists (or when `FRONTEND_ENABLED=true`).
+See [Frontend](../guide/frontend.md) for routes, auth flow, and the API
 client.
 
 ## Run a queue worker
@@ -139,7 +142,7 @@ make queue-work ARGS="--queue ai --concurrency 2"
 Build and start Postgres, Redis, and the application:
 
 ```bash
-cp backend/.env.example backend/.env
+cp .env.example .env
 docker compose up --build
 ```
 

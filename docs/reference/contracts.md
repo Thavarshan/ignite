@@ -1,9 +1,9 @@
 # Contracts
 
 Contracts are `typing.Protocol` definitions in
-`backend/src/ignite/app/contracts/`. They let the application layer depend on
+`src/ignite/app/contracts/`. They let the application layer depend on
 capabilities rather than concrete infrastructure. Default bindings are
-declared in `backend/src/ignite/app/providers/` and registered by
+declared in `src/ignite/app/providers/` and registered by
 `bootstrap/providers.py`.
 
 ## Default bindings

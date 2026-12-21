@@ -30,7 +30,8 @@ Implemented today:
 - AI workflow runs: queue a prompt, execute it on a worker through a
   LangGraph graph and a LangChain chat model, persist the run, and cache
   completions per user, model, and temperature.
-- A Next.js web application covering sign-in, channels, threads, AI
+- A Vite + React single-page web application covering sign-in, channels,
+  threads, AI
   workflow runs, and administration of users, roles, and permissions.
 - Quality gates: strict typing, linting, architecture contracts, and a
   95% branch-coverage requirement in CI.

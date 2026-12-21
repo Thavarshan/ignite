@@ -20,7 +20,7 @@ Install [uv](https://docs.astral.sh/uv/), clone the repository, and run:
 ```bash
 make install     # backend (uv) + frontend (npm) dependencies, Playwright browser
 make hooks       # install repository pre-commit hooks
-cp backend/.env.example backend/.env
+cp .env.example .env
 make key-generate
 make migrate
 make rbac-seed
@@ -41,7 +41,7 @@ make check
 ```
 
 `make check` runs every mandatory gate for both the Python API and the
-Next.js web app: linting, formatting, docstring and JSDoc coverage,
+Vite React web app: linting, formatting, docstring and JSDoc coverage,
 strict type checks (Pyright, Mypy, TypeScript), architecture rules,
 complexity, dead code, duplication, dependency hygiene, the test suites
 at the 95% branch-coverage gate, and both builds.

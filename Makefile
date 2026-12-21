@@ -13,8 +13,8 @@ HOST ?= 127.0.0.1
 PORT ?= 8000
 ARGS ?=
 NAME ?= change
-PYTEST := uv --directory backend run pytest
-NPM := npm --prefix frontend run
+PYTEST := uv run pytest
+NPM := npm run
 ifneq ($(COVERAGE),)
 PYTEST += --cov-fail-under=0
 ifeq ($(COVERAGE),collect)
@@ -26,24 +26,24 @@ help: ## Show the available commands.
 	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 install: ## Install backend and frontend dependencies.
-	uv --directory backend sync --group dev
-	npm --prefix frontend ci
-	npm --prefix frontend exec -- playwright install chromium
+	uv sync --group dev
+	npm ci
+	npm exec -- playwright install chromium
 
 serve: ## Run the API and the web app together (HOST, PORT, RELOAD=1).
 	$(MAKE) -j2 serve-api serve-web
 
 serve-api:
-	uv --directory backend run ignite serve --host $(HOST) --port $(PORT) $(if $(RELOAD),--reload)
+	uv run ignite serve --host $(HOST) --port $(PORT) $(if $(RELOAD),--reload)
 
 serve-web:
 	$(NPM) dev
 
 about: ## Show the application name and environment.
-	uv --directory backend run ignite about
+	uv run ignite about
 
-key-generate: ## Generate the application key in backend/.env.
-	uv --directory backend run ignite key:generate
+key-generate: ## Generate the application key in .env.
+	uv run ignite key:generate
 
 E2E_DB ?= ignite_e2e
 
@@ -63,107 +63,106 @@ integration-test: ## Run integration tests against real infrastructure.
 e2e: ## Run the Playwright tests against a freshly recreated database (E2E_DB).
 	@PGPASSWORD="$${DB_PASSWORD:-$${PGPASSWORD:-}}" dropdb -h 127.0.0.1 -U postgres --if-exists $(E2E_DB)
 	@PGPASSWORD="$${DB_PASSWORD:-$${PGPASSWORD:-}}" createdb -h 127.0.0.1 -U postgres $(E2E_DB)
-	DB_DATABASE=$(E2E_DB) uv --directory backend run ignite migrate
-	DB_DATABASE=$(E2E_DB) uv --directory backend run ignite rbac:seed
-	DB_DATABASE=$(E2E_DB) uv --directory backend run ignite db:seed
+	DB_DATABASE=$(E2E_DB) uv run ignite migrate
+	DB_DATABASE=$(E2E_DB) uv run ignite rbac:seed
+	DB_DATABASE=$(E2E_DB) uv run ignite db:seed
 	DB_DATABASE=$(E2E_DB) $(NPM) e2e
 
 coverage: ## Run tests with the enforced 95% coverage gates for both apps.
-	uv --directory backend run pytest -q $(ARGS)
+	uv run pytest -q $(ARGS)
 	$(NPM) coverage
 
 lint: ## Lint both apps (Ruff, ESLint).
-	uv --directory backend run ruff check .
+	uv run ruff check .
 	$(NPM) lint
 
 format: ## Format both apps (Ruff, Prettier).
-	uv --directory backend run ruff check --fix .
-	uv --directory backend run ruff format .
+	uv run ruff check --fix .
+	uv run ruff format .
 	$(NPM) format
 
 format-check: ## Verify formatting in both apps without changing files.
-	uv --directory backend run ruff format --check .
+	uv run ruff format --check .
 	$(NPM) format-check
 
 fix: ## Apply safe lint fixes and formatting to both apps.
-	uv --directory backend run ruff check --fix .
-	uv --directory backend run ruff format .
+	uv run ruff check --fix .
+	uv run ruff format .
 	$(NPM) fix
 
 types: ## Strict type checks (Pyright, TypeScript).
-	uv --directory backend run pyright
+	uv run pyright
 	$(NPM) types
 
 typecheck: ## Strict type checks (Mypy, TypeScript).
-	uv --directory backend run mypy src tests scripts
+	uv run mypy src tests
 	$(NPM) typecheck
 
 docs-check: ## Verify docstrings and JSDoc on public code.
-	uv --directory backend run python scripts/check_python_standards.py --docblocks-only
-	uv --directory backend run interrogate src
+	uv run python -m ignite.tooling python-standards --docblocks-only
+	uv run interrogate src
 	$(NPM) docs-check
 
 comments-check: ## Reject commented-out code in both apps.
-	uv --directory backend run ruff check --select ERA001 .
-	$(NPM) comments-check
+	uv run ruff check --select ERA001 .
+	uv run python -m ignite.tooling comments
 
 line-length-check: ## Enforce the 80-column limit in both apps.
-	uv --directory backend run python scripts/check_python_standards.py --line-length-only
+	uv run python -m ignite.tooling python-standards --line-length-only
 	$(NPM) line-length-check
 
 syntax-check: ## Parse both apps without running them.
-	uv --directory backend run python scripts/check_python_standards.py --syntax-only
+	uv run python -m ignite.tooling python-standards --syntax-only
 	$(NPM) syntax-check
 
 architecture: ## Enforce layer boundaries in both apps.
-	uv --directory backend run lint-imports
+	uv run lint-imports
 	$(NPM) architecture
 
 complexity: ## Enforce complexity limits in both apps.
-	uv --directory backend run xenon --max-absolute B --max-modules B --max-average A src
+	uv run xenon --max-absolute B --max-modules B --max-average A src
 	$(NPM) complexity
 
 dead-code: ## Detect unused code in both apps.
-	uv --directory backend run vulture src tests scripts --min-confidence 80
+	uv run vulture src tests --min-confidence 80
 	$(NPM) dead-code
 
 duplication: ## Detect duplicated code blocks in both apps.
-	uv --directory backend run pylint --disable=all --enable=duplicate-code \
+	uv run pylint --disable=all --enable=duplicate-code \
 		--min-similarity-lines=10 src
 	$(NPM) duplication
 
 deps-check: ## Verify declared dependencies match actual imports.
-	uv --directory backend run deptry src
+	uv run deptry src
 	$(NPM) deps-check
 
 security: ## Run Bandit, ESLint security rules and license checks.
-	uv --directory backend run bandit -r src -q
+	uv run bandit -r src -q
 	$(NPM) security
 	$(MAKE) license-check
 
 audit: ## Audit every locked dependency against advisory databases.
 	mkdir -p .cache/ci
-	uv --directory backend export --locked --all-groups --no-emit-project \
+	uv export --locked --all-groups --no-emit-project \
 		--format requirements.txt \
-		--output-file ../.cache/ci/audit-requirements.txt >/dev/null
-	uv --directory backend run pip-audit --strict --disable-pip --require-hashes \
-		--requirement ../.cache/ci/audit-requirements.txt
+		--output-file .cache/ci/audit-requirements.txt >/dev/null
+	uv run pip-audit --strict --disable-pip --require-hashes \
+		--requirement .cache/ci/audit-requirements.txt
 	$(NPM) audit
 
 license-check: ## Audit runtime dependency licenses in both apps.
-	uv --directory backend run python scripts/ci/check_licenses.py
-	$(NPM) license-check
+	uv run python -m ignite.tooling licenses
 
 lock-check: ## Confirm the lockfiles match the dependency declarations.
-	uv --directory backend lock --check
-	npm --prefix frontend ci --dry-run --ignore-scripts >/dev/null
+	uv lock --check
+	npm ci --dry-run --ignore-scripts >/dev/null
 
 workflows-check: ## Validate the CI workflow structure and policy.
-	uv --directory backend run python scripts/ci/check_workflows.py
+	uv run python -m ignite.tooling workflows
 
 build: ## Build the Python package and the web app.
-	uv --directory backend build
 	$(NPM) build
+	uv build
 
 docker-check: ## Build the Docker image and verify the health endpoint.
 	@set -eu; \
@@ -175,8 +174,8 @@ docker-check: ## Build the Docker image and verify the health endpoint.
 			>/dev/null 2>&1 || true; \
 		exit "$$status"; }; \
 	trap cleanup EXIT INT TERM; \
-	[ -f backend/.env ] || cp backend/.env.example backend/.env; \
-	grep -q '^APP_KEY=.\+' backend/.env || uv --directory backend run ignite key:generate; \
+	[ -f .env ] || cp .env.example .env; \
+	grep -q '^APP_KEY=.\+' .env || uv run ignite key:generate; \
 	docker compose -p "$$project" config --quiet; \
 	docker compose -p "$$project" build; \
 	docker compose -p "$$project" up -d; \
@@ -191,13 +190,14 @@ docker-check: ## Build the Docker image and verify the health endpoint.
 		docker compose -p "$$project" logs --tail=100 app; \
 		echo "Application did not become healthy." >&2; exit 1; \
 	fi; \
-	curl -fsS "http://127.0.0.1:18000/health"
+	curl -fsS "http://127.0.0.1:18000/health" && \
+	curl -fsS "http://127.0.0.1:18000/" | grep -q 'id="root"'
 
 hooks: ## Install repository pre-commit hooks.
-	uv --project backend run pre-commit install --install-hooks
+	uv run pre-commit install --install-hooks
 
 hooks-check: ## Run configured hooks against every tracked file.
-	uv --project backend run pre-commit run --all-files
+	uv run pre-commit run --all-files
 
 check: ## Run every mandatory quality gate except network audits.
 	$(MAKE) lint
@@ -219,58 +219,58 @@ check: ## Run every mandatory quality gate except network audits.
 ci: check security lock-check workflows-check migration-check docker-check hooks-check ## Run the full CI-equivalent gate; every job in .github/workflows/ci.yml.
 
 migration-check: ## Apply every migration and confirm it matches the models.
-	uv --directory backend run ignite migrate
-	uv --directory backend run alembic check
+	uv run ignite migrate
+	uv run alembic check
 
 migrate: ## Run every pending database migration.
-	uv --directory backend run ignite migrate
+	uv run ignite migrate
 
 migrate-rollback: ## Roll back the latest database migration.
-	uv --directory backend run ignite migrate:rollback
+	uv run ignite migrate:rollback
 
 migrate-current: ## Show the current database migration.
-	uv --directory backend run alembic current
+	uv run alembic current
 
 migrate-history: ## Show the database migration history.
-	uv --directory backend run alembic history
+	uv run alembic history
 
 migration: ## Create a migration (NAME="add a table").
-	uv --directory backend run alembic revision --autogenerate -m "$(NAME)"
+	uv run alembic revision --autogenerate -m "$(NAME)"
 
 seed: ## Seed the database with records.
-	uv --directory backend run ignite db:seed
+	uv run ignite db:seed
 
 seed-load: ## Seed ~10,000 threads and replies for local load and pagination tests (ARGS for options).
-	uv --directory backend run python scripts/seed_load.py $(ARGS)
+	uv run ignite db:seed-load $(ARGS)
 
 seed-load-purge: ## Remove the data created by seed-load.
-	uv --directory backend run python scripts/seed_load.py --purge
+	uv run ignite db:seed-load --purge
 
 rbac-seed: ## Seed default RBAC roles, permissions and admin account.
-	uv --directory backend run ignite rbac:seed
+	uv run ignite rbac:seed
 
 queue-work: ## Run the queue worker (ARGS="--once --queue mail").
-	uv --directory backend run ignite queue:work $(ARGS)
+	uv run ignite queue:work $(ARGS)
 
 queue-status: ## Show the number of waiting jobs.
-	uv --directory backend run ignite queue:status
+	uv run ignite queue:status
 
 queue-clear: ## Remove every waiting job.
-	uv --directory backend run ignite queue:clear
+	uv run ignite queue:clear
 
 throttle-clear: ## Reset every login and request rate limit counter (local).
-	uv --directory backend run ignite throttle:clear
+	uv run ignite throttle:clear
 
 docs-serve: ## Serve the documentation site locally.
-	uv --project backend run zensical serve
+	uv run zensical serve
 
 docs-build: ## Build the documentation site into site/.
-	uv --project backend run zensical build --strict
+	uv run zensical build --strict
 
 clean: ## Remove caches and build artifacts.
 	rm -rf .cache htmlcov site .tmp
-	rm -rf backend/.pytest_cache backend/.ruff_cache backend/.mypy_cache \
-		backend/.coverage backend/coverage.xml backend/htmlcov backend/dist \
-		backend/build backend/*.egg-info
+	rm -rf .pytest_cache .ruff_cache .mypy_cache .import_linter_cache \
+		.coverage coverage.xml coverage playwright-report test-results \
+		dist build src/*.egg-info public
 	find . -path ./.venv -prune -o -path ./.git -prune -o \
 		-type d -name '__pycache__' -prune -exec rm -rf {} +

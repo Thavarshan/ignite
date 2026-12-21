@@ -1,7 +1,7 @@
 # Configuration
 
 Ignite keeps configuration in YAML files under
-`backend/src/ignite/config/`. Each file is loaded as one top-level section, named
+`src/ignite/config/`. Each file is loaded as one top-level section, named
 after the file stem, and values are overridden from the process
 environment. The YAML files remain the source of truth; secrets and
 machine-specific values come from `.env`.
@@ -10,9 +10,9 @@ machine-specific values come from `.env`.
 
 At startup, `ignite.app.foundation.loader.load_config()`:
 
-1. Loads the `.env` file in `backend/` with `python-dotenv`, without overriding
+1. Loads the root `.env` file with `python-dotenv`, without overriding
    variables that are already set in the process.
-2. Reads every `*.yaml` file in `backend/src/ignite/config/` in sorted order.
+2. Reads every `*.yaml` file in `src/ignite/config/` in sorted order.
 3. Resolves `${VAR}` and `${VAR:-default}` placeholders from the
    environment.
 4. Returns a read-only `Config` object (`ignite.app.support.repository`)
@@ -66,14 +66,14 @@ time.
 ## Environment file
 
 ```bash
-cp backend/.env.example backend/.env
+cp .env.example .env
 make key-generate
 ```
 
 `.env` is ignored by git. The loader derives the path from the config
 package location (`PROJECT_ROOT / ".env"`), not from the working
-directory. In a source checkout this is the `backend/` folder; in an
-installed package it is relative to `site-packages`.
+directory. In a source checkout this is the repository root; in an
+installed package it is relative to the installed package location.
 
 ## Groups
 
@@ -84,7 +84,7 @@ installed package it is relative to `site-packages`.
 | `cache.yaml` | `cache` | Cache driver, prefix, TTLs, Redis URL |
 | `database.yaml` | `database` | Connection driver and pool |
 | `gc.yaml` | `gc` | Garbage-collector tuning |
-| `http.yaml` | `http` | CORS, profiling, JSON enforcement, throttling |
+| `http.yaml` | `http` | CORS, profiling, JSON enforcement, frontend serving, throttling |
 | `logging.yaml` | `logging` | Log level and JSON output |
 | `mail.yaml` | `mail` | Mail transport, sender, Resend credentials |
 | `models.yaml` | `models` | Model catalog and default model |

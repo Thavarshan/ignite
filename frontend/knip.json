@@ -1,3 +1,0 @@
-{
-  "entry": ["eslint/*.mjs", "scripts/*.mjs"]
-}

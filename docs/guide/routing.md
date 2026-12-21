@@ -7,7 +7,7 @@ addition: per-route middleware can be attached fluently.
 ## Declaring routes
 
 All version 1 routes live in
-`backend/src/ignite/routes/api/v1/__init__.py`:
+`src/ignite/routes/api/v1/__init__.py`:
 
 ```python
 from dishka.integrations.fastapi import DishkaRoute

@@ -1,7 +1,7 @@
 # Filesystem
 
 The backend reads and writes files through named disks, like Laravel's
-`Storage` facade. Disks are configured in `backend/src/ignite/config/filesystems.yaml`.
+`Storage` facade. Disks are configured in `src/ignite/config/filesystems.yaml`.
 
 | Disk | Root | Public URL | Use |
 | --- | --- | --- | --- |
@@ -54,7 +54,7 @@ that leave the root with `..` raise `InvalidPathError`.
 ## Layout
 
 ```text
-backend/
+.
 ├── src/ignite/config/filesystems.yaml   disks
 ├── src/ignite/app/contracts/filesystem.py   the Disk contract
 ├── src/ignite/app/filesystem/           Storage manager, shared path rules
@@ -68,6 +68,6 @@ The `storage/app` folders are ignored by git, except their `.gitignore` files.
 
 ## Current limits
 
-The public disk is not yet linked into a `public/` folder, because the backend
-does not serve static files. Other cloud drivers would be added as another
-driver in `app/filesystem/drivers/`.
+The filesystem public disk is not yet linked to an HTTP route. The root
+`public/` directory holds the Vite SPA build output. Other cloud drivers
+would be added as another driver in `app/filesystem/drivers/`.

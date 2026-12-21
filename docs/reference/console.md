@@ -71,7 +71,7 @@ make about
 ignite key:generate
 ```
 
-Writes a new `APP_KEY=base64:...` value to `backend/.env`. If `.env`
+Writes a new `APP_KEY=base64:...` value to `.env`. If `.env`
 does not exist, it is seeded from `.env.example` when available.
 
 ```bash
@@ -99,9 +99,9 @@ make migrate-history   # uv run alembic history
 make migration NAME="add posts"  # autogenerate a revision
 ```
 
-Alembic locates `backend/alembic.ini` by searching upward from the working
+Alembic locates `alembic.ini` by searching upward from the working
 directory and then from the package location. For an installed wheel,
-`backend/alembic.ini` must be present in the working tree or the command fails.
+`alembic.ini` must be present in the working tree or the command fails.
 
 ## Seeding
 
@@ -146,18 +146,23 @@ make queue-clear
 ## Load-test data
 
 ```bash
+ignite db:seed-load --users 500 --channels 25 --threads 10000 --replies 30000
+ignite db:seed-load --threads 50000 --replies 200000
+ignite db:seed-load --purge
+```
+
+```bash
 make seed-load                       # 500 users, 25 channels, 10,000 threads, 30,000 replies
 make seed-load ARGS="--threads 50000 --replies 200000"
 make seed-load-purge                 # remove it again
 ```
 
-`backend/scripts/seed_load.py` bulk-inserts data with timestamps spread over
-the last 90 days, for trying pagination and heavy lists locally. It refuses to
-run unless `APP_ENV=local`, needs `make rbac-seed` first so users get the
-`user` role, and takes a few seconds. Users are `loadtest-*@example.com` with
-the password `password123`, which is also how the purge finds them (their
-channels, threads and replies are removed with them). It is a script, not an
-`ignite` command, so it is not part of the packaged application.
+`db:seed-load` bulk-inserts data with timestamps spread over the last 90
+days, for trying pagination and heavy lists locally. It refuses to run unless
+`APP_ENV=local`, needs `make rbac-seed` first so users get the `user` role, and
+takes a few seconds. Users are `loadtest-*@example.com` with the password
+`password123`, which is also how the purge finds them (their channels, threads
+and replies are removed with them).
 
 ## Event relay
 
@@ -198,11 +203,12 @@ Named commands live in `ignite.routes.console.COMMANDS`:
 | `db:seed` | `seed` |
 | `queue:status` | `queue_status` |
 | `queue:clear` | `queue_clear` |
-| `throttle:clear` | `clear_throttle` |
+| `rbac:seed` | `rbac_seed` |
+| `throttle:clear` | `throttle_clear` |
 | `outbox:relay` | `outbox_relay` |
 
-`serve` and `queue:work` are special-cased in `__main__.py` because they
-take options. To add a command, write a callable in
+`serve`, `queue:work`, and `db:seed-load` are special-cased in `__main__.py`
+because they take options. To add a command, write a callable in
 `routes/console/__init__.py` and add it to the dictionary. A command that
 needs async work can follow the `asyncio.run(_command())` pattern used by
 seeding and queue inspection.
@@ -224,6 +230,7 @@ seeding and queue inspection.
 | `make queue-work` | `uv run ignite queue:work $(ARGS)` |
 | `make queue-status` | `uv run ignite queue:status` |
 | `make queue-clear` | `uv run ignite queue:clear` |
+| `make seed-load` | `uv run ignite db:seed-load $(ARGS)` |
 | `make throttle-clear` | `uv run ignite throttle:clear` |
 | `make docs-serve` | `uv run zensical serve` |
 | `make docs-build` | `uv run zensical build --strict` |

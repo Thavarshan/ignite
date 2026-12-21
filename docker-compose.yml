@@ -24,9 +24,12 @@ services:
       retries: 10
 
   app:
-    build: ./backend
+    build:
+      context: .
+      args:
+        VITE_API_URL: ${VITE_API_URL:-}
     env_file:
-      - ./backend/.env
+      - ./.env
     environment:
       DB_HOST: db
       DB_PORT: "5432"
@@ -35,6 +38,7 @@ services:
       DB_DATABASE: ${DB_DATABASE:-ignite}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       CACHE_DRIVER: ${CACHE_DRIVER:-redis}
+      FRONTEND_ENABLED: ${FRONTEND_ENABLED:-true}
     ports:
       - "${APP_PORT:-8000}:8000"
     depends_on:

@@ -1,8 +1,10 @@
 # Frontend
 
-The `frontend/` directory contains a Next.js 16 application that talks to
-the Ignite HTTP API. It uses the **Pages Router**, shadcn/ui components
-built on Radix UI, and Tailwind CSS v4.
+The frontend source lives in `src/ignite/resources/js` and is a Vite + React
+19 single-page application that talks to the Ignite HTTP API. It uses local
+router and head helpers, shadcn/ui components built on Radix UI, and Tailwind
+CSS v4, with shared styles in `src/ignite/resources/css/globals.css`. Vite
+writes the production build to the root `public` directory.
 
 ## Requirements
 
@@ -12,45 +14,73 @@ built on Radix UI, and Tailwind CSS v4.
 
 ## Run locally
 
-Install the dependencies once, and create the frontend environment file:
+Install dependencies once from the repository root:
 
 ```bash
 make install
-cp frontend/.env.example frontend/.env.local
+cp .env.example .env
 ```
 
-Then start the API and the frontend together:
+Then start both processes together:
 
 ```bash
 make serve
 ```
 
-The application is available at `http://localhost:3000`.
+The API listens on `http://127.0.0.1:8000` and the Vite development server
+listens on `http://localhost:3000`. Use `make serve-api` or `make serve-web`
+to run either side separately.
 
-Configure the API base URL with `NEXT_PUBLIC_API_URL` in
-`frontend/.env.local`:
+The frontend reads `VITE_API_URL` at build time (Vite loads the root `.env`,
+and Docker accepts it as a build argument); when unset, the development
+server calls `http://127.0.0.1:8000` and production builds use same-origin
+requests. Set it in the root `.env` when the API lives at another origin:
 
 ```bash
-NEXT_PUBLIC_API_URL=http://127.0.0.1:8000
+VITE_API_URL=http://127.0.0.1:8000
 ```
 
-The backend CORS defaults allow the local frontend origins, and `CORS_ALLOW_ORIGINS` sets the list, so the
-browser can call the API directly during local development.
+The backend CORS defaults allow the local frontend origins, and
+`CORS_ALLOW_ORIGINS` sets the list, so the browser can call the API directly
+during local development.
 
 ## Scripts
 
-| Command             | Purpose                                     |
-| ------------------- | ------------------------------------------- |
-| `npm run dev`       | Start the development server                |
-| `npm run build`     | Create a production build                   |
-| `npm run start`     | Serve the production build                  |
-| `npm run lint`      | Run ESLint                                  |
-| `npm run format`    | Format with Prettier                        |
-| `npm run typecheck` | Run TypeScript with `--noEmit`              |
-| `npm run test`      | Run Vitest (unit and integration projects)  |
+Run these from the repository root:
 
-Run the checks for both apps from the repository root with `make lint`,
-`make types`, `make security`, and the other targets in the testing guide.
+| Command                 | Purpose                                           |
+| ----------------------- | ------------------------------------------------- |
+| `npm run dev`           | Start the Vite development server on port 3000    |
+| `npm run build`         | Build the production SPA into `public`            |
+| `npm run start`         | Preview the production build on port 3000         |
+| `npm run lint`          | Run ESLint                                        |
+| `npm run format`        | Format with Prettier                              |
+| `npm run format-check`  | Check formatting with Prettier                    |
+| `npm run typecheck`     | Run TypeScript with `--noEmit`                    |
+| `npm run test`          | Run Vitest unit and integration projects          |
+| `npm run unit-test`     | Run Vitest unit project                           |
+| `npm run integration-test` | Run Vitest integration project                 |
+| `npm run coverage`      | Run Vitest with the 95% coverage thresholds       |
+
+`make lint`, `make types`, `make security`, and the other Make targets run
+the same checks together with the Python gates.
+
+## Serving the built SPA
+
+FastAPI serves the built SPA for browser page routes, serves hashed files
+under `/assets`, and keeps API, health, metrics, documentation, and storage
+paths ahead of the SPA catch-all. In production it enables the build
+automatically when `public/index.html` exists. Override that with the
+frontend settings in `.env`:
+
+| Variable | Purpose |
+| --- | --- |
+| `FRONTEND_ENABLED` | `true`/`false`; empty auto-enables in production when the build exists |
+| `FRONTEND_PUBLIC_DIR` | Alternate built directory; relative paths resolve from the repository root |
+| `FRONTEND_API_URL` | API origin allowed by CSP; empty falls back to `APP_URL` |
+
+`src/ignite/app/http/frontend.py` resolves these settings and rejects path
+traversal, NUL bytes, and API or asset paths when serving the SPA index.
 
 ## Routes
 
@@ -59,13 +89,15 @@ Run the checks for both apps from the repository root with `make lint`,
 | `/`                     | Public        | Landing page; signed-in users go to dashboard  |
 | `/login`                | Guest only    | Sign in (`POST /v1/login`)                     |
 | `/register`             | Guest only    | Create an account (`POST /v1/register`)        |
-| `/set-password`         | Guest only    | Finish invited account setup                   |
-| `/dashboard`            | Authenticated | Channel directory with search                  |
-| `/channels/[channelId]` | Authenticated | Threads in a channel; start a thread           |
-| `/threads/[threadId]`   | Authenticated | Thread and replies, with inline editing        |
+| `/set-password`         | Invitation    | Finish invited account setup                   |
+| `/dashboard`            | Authenticated | Channel directory with search; admins create channels |
+| `/channels/[slug]`      | Authenticated | Threads in a channel; start a thread           |
+| `/threads/[slug]`       | Authenticated | Thread and replies, with inline editing        |
+| `/users/[username]`     | Authenticated | Member profile (name, username, join date)     |
 | `/workflows`            | Authenticated | Start an AI workflow run and follow it         |
 | `/admin/users`          | `users:read`  | Users, with role assignment                    |
 | `/admin/roles`          | `roles:read`  | Roles; create and delete                       |
+| `/admin/roles/[roleId]` | `roles:read` and `permissions:read` | Choose permissions for a role |
 | `/admin/permissions`    | `permissions:read` | Permissions; create and delete            |
 | `/account`              | Authenticated | Profile, password change, account deletion     |
 | `/404`                  | Public        | Not-found fallback                             |
@@ -80,7 +112,7 @@ visitors to `/dashboard`, or to a validated internal `next` path.
 
 ## API client
 
-`frontend/src/lib/api/client.ts` is a custom `fetch` wrapper:
+`src/ignite/resources/js/lib/api/client.ts` is a custom `fetch` wrapper:
 
 - sends and expects JSON;
 - injects `Authorization: Bearer <token>` when a token is supplied;
@@ -89,15 +121,13 @@ visitors to `/dashboard`, or to a validated internal `next` path.
   `message`, and optional field `errors`;
 - reports an unreachable API as code `network_error`.
 
-Endpoint modules in `frontend/src/lib/api/` wrap the client with typed
-payloads:
-
-- `authApi` — register, login, current user, logout;
-- `usersApi` — update and delete the authenticated user.
+Endpoint modules in `src/ignite/resources/js/lib/api/` wrap the client with
+typed payloads for auth and account setup, channels, threads, replies, roles,
+permissions, users, and AI workflows.
 
 ## Session handling
 
-`AuthProvider` in `frontend/src/contexts/auth-context.tsx` owns the
+`AuthProvider` in `src/ignite/resources/js/contexts/auth-context.tsx` owns the
 session:
 
 1. On mount it reads `ignite.token` from `localStorage`.
@@ -122,9 +152,10 @@ before handling data that is more sensitive than support conversations.
 
 ## Interface
 
-All interface elements come from shadcn/ui (`src/components/ui`); pages and
-feature components compose them and add no native controls of their own. The
-palette is neutral with one indigo accent defined in `src/styles/globals.css`
+All interface elements come from shadcn/ui
+(`src/ignite/resources/js/components/ui`); pages and feature components
+compose them and add no native controls of their own. The palette is neutral
+with one indigo accent defined in `src/ignite/resources/css/globals.css`
 (`--primary`, `--accent`, `--ring`), for light and dark. Add components with
 `npx shadcn@latest add <name>`, then give each function a JSDoc comment and
 remove unused exports, which `make docs-check` and `make dead-code` enforce.
@@ -134,42 +165,46 @@ menu (pages, and channels loaded when it opens), the channel thread list can be
 searched and sorted, but only for the page shown, and Ctrl/Cmd+Enter posts a
 reply.
 
-Shared UI lives in `src/components/common`: `Hint` (tooltip wrapper),
-`RelativeTime`, `CopyButton`, `StatCard`, `SearchField` and `PagedSection`.
-Press `?` outside a text field to list the keyboard shortcuts; Ctrl/Cmd+K opens
-the jump menu. Search on the admin lists filters only the page being shown,
-because the lists are paged by the server.
+Shared UI lives in `src/ignite/resources/js/components/common`: `Hint`
+(tooltip wrapper), `RelativeTime`, `CopyButton`, `StatCard`, `SearchField`
+and `PagedSection`. Press `?` outside a text field to list the keyboard
+shortcuts; Ctrl/Cmd+K opens the jump menu. Search on the admin lists filters
+only the page being shown, because the lists are paged by the server.
 
 ## Security headers
 
-`next.config.ts` sets these on every response, built by
-`src/lib/security-headers.ts`:
+`SecurityHeadersMiddleware` in
+`src/ignite/app/http/middleware/security.py` adds these headers to every
+response produced by FastAPI:
 
 | Header | Value |
 | --- | --- |
-| `Content-Security-Policy` | `default-src 'self'`; `connect-src` limited to `'self'` and the origin of `NEXT_PUBLIC_API_URL`; `frame-ancestors 'none'`; `object-src 'none'`; `base-uri` and `form-action` `'self'`; `upgrade-insecure-requests` in production |
+| `Content-Security-Policy` | `default-src 'self'`; `connect-src` limited to `'self'` and the origin of `FRONTEND_API_URL` (falling back to `APP_URL`); `frame-ancestors 'none'`; `object-src 'none'`; `base-uri` and `form-action` `'self'`; `upgrade-insecure-requests` in production |
 | `X-Content-Type-Options` | `nosniff` |
 | `X-Frame-Options` | `DENY` |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` |
 | `Permissions-Policy` | camera, microphone, geolocation and payment off |
 | `Strict-Transport-Security` | two years with subdomains, production only |
 
-`script-src` and `style-src` keep `'unsafe-inline'`, because Next.js emits
-inline bootstrap scripts and styles and no nonce pipeline is set up. The dev
-server also gets `'unsafe-eval'` and websockets for hot reload. If the browser
-should call another origin (an analytics host, a CDN for images), add it to the
-matching directive in `security-headers.ts`, or the browser will block it.
-`NEXT_PUBLIC_API_URL` is read at build time, so rebuild after changing it.
+`script-src` and `style-src` keep `'unsafe-inline'`, because the SPA shell
+and component libraries use inline styles and no nonce pipeline is set up.
+Development adds `'unsafe-eval'` and websockets for hot reload.
+`vite.config.ts` applies the same headers to the Vite dev and preview servers
+using `VITE_API_URL` or `http://127.0.0.1:8000`, so local previews match
+FastAPI. If the browser should call another origin (an analytics host, a CDN
+for images), add it to the matching directive in `security.py` and mirror it in
+`src/ignite/resources/js/lib/security-headers.ts`, or the browser will block
+it. `VITE_API_URL` is embedded at build time, so rebuild after changing it.
 
 ## Form errors
 
-`frontend/src/lib/form-errors.ts` maps `ApiError` field errors to inputs.
-Codes without field errors, such as `email_already_registered`, are
+`src/ignite/resources/js/lib/form-errors.ts` maps `ApiError` field errors to
+inputs. Codes without field errors, such as `email_already_registered`, are
 mapped to the relevant field where possible; other failures such as
 `too_many_requests` or `network_error` render in a form-level alert.
 
-Client-side validation in `frontend/src/lib/validation.ts` mirrors the
-API rules:
+Client-side validation in `src/ignite/resources/js/lib/validation.ts` mirrors
+the API rules:
 
 | Field    | Rule                                      |
 | -------- | ----------------------------------------- |

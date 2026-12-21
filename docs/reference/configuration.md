@@ -1,8 +1,8 @@
 # Configuration reference
 
 Configuration is loaded once per process from
-`backend/src/ignite/config/*.yaml`, with `${VAR}` placeholders resolved from the
-environment. A `.env` file in `backend/` is loaded first without overriding
+`src/ignite/config/*.yaml`, with `${VAR}` placeholders resolved from the
+environment. A `.env` file in the repository root is loaded first without overriding
 existing process variables.
 
 ## `app.yaml`
@@ -78,6 +78,9 @@ Tests use the same connection with the database name suffixed by `_test`.
 | `http.profiling.slow_request_ms` | `500` | Slow-request log threshold |
 | `http.profiling.header` | `Server-Timing` | Timing header name |
 | `http.json.ignore_paths` | `["/docs","/redoc","/openapi.json"]` | Paths exempt from JSON enforcement |
+| `http.frontend.enabled` | `FRONTEND_ENABLED` | empty | Serve the built SPA; empty auto-enables in production when the built `index.html` exists |
+| `http.frontend.public_dir` | `FRONTEND_PUBLIC_DIR` | empty | Built SPA directory; defaults to root `public` (or the packaged `ignite/resources/public`) |
+| `http.frontend.api_url` | `FRONTEND_API_URL` | empty | API origin allowed by CSP; empty falls back to `app.url` |
 | `http.throttle.max_attempts` | `5` | Requests per fixed window; required, no code default |
 | `http.throttle.window_seconds` | `60` | Window length in seconds; sent as `Retry-After`; required |
 | `http.throttle.login_account.max_attempts` | `HTTP_THROTTLE_LOGIN_ACCOUNT_MAX_ATTEMPTS` | `10` | Failed logins per account per window, from any address |
@@ -97,7 +100,7 @@ CORS origins come from `CORS_ALLOW_ORIGINS`; the other CORS settings are edited 
 | --- | --- | --- | --- |
 | `filesystems.default` | `FILESYSTEM_DISK` | `local` | Disk used when none is named |
 | `filesystems.disks.<name>.driver` | - | `local` | `local` or `s3` |
-| `filesystems.disks.<name>.root` | - | `storage/app/...` | Root folder, relative to `backend/` |
+| `filesystems.disks.<name>.root` | - | `storage/app/...` | Root folder, relative to the repository root |
 | `filesystems.disks.<name>.url` | - | empty | Public base URL; omit for a private disk |
 | `filesystems.disks.<name>.bucket` | `AWS_BUCKET` | empty | S3 bucket name (`s3` only) |
 | `filesystems.disks.<name>.region` | `AWS_DEFAULT_REGION` | `us-east-1` | S3 region (`s3` only) |
@@ -112,7 +115,7 @@ CORS origins come from `CORS_ALLOW_ORIGINS`; the other CORS settings are edited 
 | --- | --- | --- | --- |
 | `logging.level` | `LOG_LEVEL` | `INFO` | Standard logging level |
 | `logging.json` | `LOG_JSON` | `false` | JSON renderer instead of console |
-| `logging.path` | `LOG_PATH` | `storage/logs/ignite.log` | Log file, also written alongside the console; relative to `backend/` |
+| `logging.path` | `LOG_PATH` | `storage/logs/ignite.log` | Log file, also written alongside the console; relative to the repository root |
 
 ## `mail.yaml`
 
@@ -187,12 +190,14 @@ LOG_LEVEL LOG_JSON LOG_PATH
 MAIL_MAILER MAIL_FROM RESEND_API_KEY RESEND_BASE_URL
 QUEUE_CONCURRENCY QUEUE_POLL_INTERVAL QUEUE_RETRY_AFTER QUEUE_GC_EVERY_JOBS
 PROFILING_ENABLED HTTP_TRUST_PROXY HTTP_TRUSTED_PROXIES CORS_ALLOW_ORIGINS
+FRONTEND_ENABLED FRONTEND_PUBLIC_DIR FRONTEND_API_URL
 METRICS_ENABLED SENTRY_DSN SENTRY_TRACES_SAMPLE_RATE
 OTEL_ENABLED OTEL_SERVICE_NAME OTEL_EXPORTER_OTLP_ENDPOINT
 OPENAI_API_KEY OPENAI_BASE_URL AI_TEMPERATURE
 ```
 
-`.env.example` is the canonical local template. Compose additionally
+`.env.example` is the canonical local template. The Vite build also reads
+`VITE_API_URL` from the root `.env` at build time. Compose additionally
 recognises `APP_PORT` and `REDIS_PORT` for published ports.
 
 ## Loading and coercion

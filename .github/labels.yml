@@ -47,7 +47,7 @@
   description: "Python API, services, and domain logic"
 - name: "area: frontend"
   color: "5319e7"
-  description: "Next.js web application"
+  description: "Vite React web application"
 - name: "area: api"
   color: "1d76db"
   description: "HTTP API contracts and endpoints"

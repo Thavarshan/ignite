@@ -203,4 +203,4 @@ class RecordingMailer:
 ```
 
 Bind the fake in a test provider or call the job directly with it. The
-test suite's `backend/tests/unit/fakes/` package contains similar doubles.
+test suite's `tests/unit/fakes/` package contains similar doubles.

@@ -4,44 +4,53 @@ __pycache__/
 *$py.class
 *.so
 .Python
-build/
-dist/
-wheels/
-*.egg-info/
-.eggs/
-
-# Virtual environments
 .venv/
 venv/
 ENV/
 env/
-
-# uv
-# Keep uv.lock committed.
-
-# Testing
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.pyright/
 .coverage
 .coverage.*
-htmlcov/
 coverage.xml
-test-results/
+htmlcov/
 .benchmarks/
 
-# Type checking
-.pyright/
-.mypy_cache/
-
-# Ruff
-.ruff_cache/
-
-# Jupyter
-.ipynb_checkpoints/
+# Packaging
+dist/
+build/
+wheels/
+*.egg-info/
+.eggs/
 
 # Environment variables
 .env
 .env.*
 !.env.example
+
+# Node
+node_modules/
+.vite/
+*.tsbuildinfo
+
+# Frontend build output
+/public/
+
+# Tooling and test output
+/cache/
+.cache/
+site/
+.tmp/
+/coverage/
+/test-results/
+/playwright-report/
+/blob-report/
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
 
 # Secrets
 *.pem
@@ -57,18 +66,9 @@ credentials/
 *.swp
 *.swo
 *~
-
-# macOS
-.DS_Store
-.AppleDouble
-.LSOverride
-._*
+.ipynb_checkpoints/
 
 # Logs
 *.log
 logs/
-
-# Build artifacts
-site/
-.cache/
-.tmp/
+npm-debug.log*

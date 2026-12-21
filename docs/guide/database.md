@@ -263,7 +263,7 @@ async with translating_integrity_errors(
 `ignite migrate` builds its Alembic configuration in code, pointing at the
 packaged migrations, so it works from an installed wheel. `migrations/env.py`
 builds the database URL from the same configuration as the application. The
-Alembic CLI (`uv run alembic ...`) reads the repository's `backend/alembic.ini`.
+Alembic CLI (`uv run alembic ...`) reads the repository's `alembic.ini`.
 
 ```bash
 make migrate            # upgrade to head

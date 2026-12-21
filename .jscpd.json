@@ -1,0 +1,10 @@
+{
+  "threshold": 0,
+  "minLines": 10,
+  "minTokens": 50,
+  "path": ["./src/ignite/resources/js"],
+  "ignore": ["**/components/ui/**", "**/tests/**"],
+  "reporters": ["console"],
+  "absolute": true,
+  "gitignore": true
+}

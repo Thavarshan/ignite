@@ -35,11 +35,11 @@ only needs a reachable maintenance connection.
 ## Running tests
 
 ```bash
-make test                 # backend suite, frontend suites, and end-to-end
-make unit-test            # backend/tests/unit and frontend/tests/unit
-make integration-test     # backend/tests/integration and frontend/tests/integration
+make test                 # Python suite, frontend suites, and end-to-end
+make unit-test            # tests/unit and src/ignite/resources/js/tests/unit
+make integration-test     # tests/integration and src/ignite/resources/js/tests/integration
 make e2e                  # Playwright tests against a freshly seeded database
-make coverage             # backend and frontend, both with 95% gates
+make coverage             # Python and frontend, both with 95% gates
 make test ARGS="-k queue" # pass pytest arguments
 ```
 
@@ -66,7 +66,7 @@ Unknown markers and unknown config keys fail the run.
 
 ## Fixtures
 
-`backend/tests/conftest.py` provides:
+`tests/conftest.py` provides:
 
 | Fixture | Scope | Purpose |
 | --- | --- | --- |
@@ -106,7 +106,7 @@ error handlers, routes, services, and database.
 
 ## Writing a unit test
 
-Use the doubles in `backend/tests/unit/fakes/` for transports and dispatchers:
+Use the doubles in `tests/unit/fakes/` for transports and dispatchers:
 
 ```python
 from tests.unit.fakes import RecordingMailer
@@ -141,7 +141,7 @@ same standard to Python and TypeScript:
 | `lint` | Ruff lint rules and import ordering | ESLint with strict typescript-eslint rules |
 | `format-check` | Ruff formatting | Prettier, 80 columns |
 | `docs-check` | Multiline docstrings and Interrogate | JSDoc on exported functions |
-| `comments-check` | Ruff `ERA001` | Parses comments with the TypeScript compiler |
+| `comments-check` | Ruff `ERA001` | Python comment scanner (`ignite.tooling.comments`) |
 | `line-length-check` | 80-column source limit | ESLint `max-len` at 80 columns |
 | `syntax-check` | Parse files without importing | TypeScript compiler |
 | `types` | Pyright strict | TypeScript strict mode |
@@ -152,7 +152,7 @@ same standard to Python and TypeScript:
 | `duplication` | Pylint duplicate code | jscpd, zero tolerance |
 | `deps-check` | Deptry | Knip |
 | `coverage` | Pytest, 95% branch coverage | Vitest, 95% lines, branches, functions and statements |
-| `build` | Wheel and source distribution | `next build` |
+| `build` | Wheel and source distribution | `vite build` |
 
 Security checks are separate:
 
@@ -172,7 +172,7 @@ smoke test, so it needs a running PostgreSQL and Docker.
 
 ## Frontend tests
 
-The web app has three layers, all under `frontend/tests/`:
+The web app has three layers, all under `src/ignite/resources/js/tests/`:
 
 ```text
 tests/
@@ -183,13 +183,14 @@ tests/
 ```
 
 Vitest runs the `unit` and `integration` projects. Coverage is measured over
-every file in `frontend/src`, and the run fails below 95% for lines, branches,
+every file in `src/ignite/resources/js/` (excluding tests and the
+`main.tsx` entry point), and the run fails below 95% for lines, branches,
 functions, or statements:
 
 ```bash
-npm --prefix frontend run unit-test
-npm --prefix frontend run integration-test
-npm --prefix frontend run coverage   # thresholds enforced
+npm run unit-test
+npm run integration-test
+npm run coverage   # thresholds enforced
 ```
 
 Integration tests mock the API with MSW. The server rejects unhandled
@@ -204,7 +205,7 @@ job installs it with `--with-deps`.
 
 End-to-end runs use the log mailer (`MAIL_MAILER=log`) with JSON logs. The
 invitation spec runs the mail worker itself and reads the link from
-`backend/storage/logs/ignite.log`.
+`storage/logs/ignite.log`.
 
 ## Documentation checks
 
@@ -214,8 +215,8 @@ The Python source requires complete docstrings:
 make docs-check
 ```
 
-Interrogate fails below 100%. `backend/scripts/check_python_standards.py` also
-enforces multiline docstrings and the 80-column limit.
+Interrogate fails below 100%. `uv run python -m ignite.tooling
+python-standards` also enforces multiline docstrings and the 80-column limit.
 
 The Markdown documentation is built separately:
 

@@ -8,7 +8,7 @@ Authorization: Bearer <token>
 ```
 
 Return the configured model catalog and the default model identifier.
-The catalog is read from `backend/src/ignite/config/models.yaml`.
+The catalog is read from `src/ignite/config/models.yaml`.
 
 ### Response `200 OK`
 

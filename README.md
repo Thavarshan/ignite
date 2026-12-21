@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Thavarshan/ignite/actions/workflows/ci.yml/badge.svg)](https://github.com/Thavarshan/ignite/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-blue.svg)](backend/pyproject.toml)
+[![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-blue.svg)](pyproject.toml)
 
 🎫 Building an AI-powered customer support platform for conversations, ticket
 workflows, and human-in-the-loop assistance.
@@ -52,11 +52,13 @@ can be audited back to a run, a prompt, and a person.
   LangGraph graph backed by a LangChain chat model, and read the persisted
   result (`POST`/`GET /v1/workflows/runs`). Completions are cached per
   user, model, and temperature. The model catalog lives in
-  `backend/src/ignite/config/models.yaml` and is provider-configurable via
+  `src/ignite/config/models.yaml` and is provider-configurable via
   `OPENAI_API_KEY` / `OPENAI_BASE_URL`.
-- **Web application** — a Next.js app (`frontend/`) with sign-in,
-  registration, a channel directory, thread pages, an AI workflows page,
-  and admin screens for users, roles, and permissions.
+- **Web application** — a Vite + React single-page app under
+  `src/ignite/resources/js` with sign-in, registration, a channel directory,
+  thread pages, an AI workflows page, and admin screens for users, roles,
+  and permissions. Vite builds it into the root `public` directory, which
+  FastAPI serves with SPA fallback in production.
 - **Engineering gates** — strict typing (Pyright and Mypy), linting,
   architecture contracts, and a 95% branch-coverage requirement enforced
   in CI for both applications.
@@ -94,13 +96,14 @@ as implemented until the roadmap and release notes say so.
 
 ## Architecture overview
 
-Ignite is a layered, dependency-injected monorepo: a Python API in
-`backend/` and a Next.js web app in `frontend/`, sharing tooling at the
-root.
+Ignite is a layered, dependency-injected application with a Python API in
+`src/ignite` and a Vite + React web app in `src/ignite/resources/js`, sharing
+tooling at the root. The production Vite build is emitted to the root
+`public` directory and served by FastAPI alongside the JSON API.
 
 ```text
-Browser (Next.js, frontend/)
-  └─ HTTP JSON API (FastAPI, /v1)
+Browser (Vite + React SPA, src/ignite/resources/js)
+  └─ FastAPI HTTP layer (SPA assets + JSON API under /v1)
       └─ middleware → controller → action → service → repository
           └─ PostgreSQL (SQLAlchemy/Alembic)
           ├─ events → listeners → queue jobs / mail / notifications
@@ -121,7 +124,7 @@ the [project structure](docs/getting-started/structure.md) for details.
 | --- | --- |
 | Backend | Python 3.12+, FastAPI, SQLAlchemy, PostgreSQL, Alembic, Redis, Dishka |
 | AI | LangChain, LangGraph (provider-agnostic through a model catalog) |
-| Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS, shadcn/ui, Radix UI, Lucide |
+| Frontend | Vite, React 19, TypeScript, Tailwind CSS, shadcn/ui, Radix UI, Lucide |
 | Tooling | uv, GNU Make, Docker Compose, Pre-commit |
 | Quality | Ruff, Pyright, Mypy, pytest, ESLint, Vitest, Playwright |
 | Documentation | Zensical (`docs/`, `zensical.toml`) |
@@ -141,14 +144,14 @@ Node.js 20.9+ with npm, PostgreSQL, and (optionally) Docker.
 git clone https://github.com/Thavarshan/ignite.git
 cd ignite
 make install
-cp backend/.env.example backend/.env
+cp .env.example .env
 make key-generate
 ```
 
 `make install` installs backend dependencies with uv and frontend
 dependencies with npm (including the Playwright browser).
 `make key-generate` writes the application key that signs JWTs to
-`backend/.env`; keep it secret and stable per environment.
+`.env`; keep it secret and stable per environment.
 
 Prepare the database, then seed roles and the default administrator:
 
@@ -165,9 +168,11 @@ make serve       # API at http://127.0.0.1:8000, frontend at http://localhost:30
 make queue-work  # in a second terminal: processes mail and AI jobs
 ```
 
-The frontend reads `NEXT_PUBLIC_API_URL` from `frontend/.env.local`
-(copy `frontend/.env.example`). Interactive API documentation is at
-`http://127.0.0.1:8000/docs` once the API is running.
+The frontend reads `VITE_API_URL` at build time (development defaults to
+`http://127.0.0.1:8000` and production builds call the same origin); set
+it in the root `.env` to point the browser client at another API host.
+Interactive API documentation is at `http://127.0.0.1:8000/docs` once the
+API is running.
 
 Useful everyday targets: `make about`, `make migrate`,
 `make migrate-rollback`, `make migration NAME="add a table"`,
@@ -175,8 +180,8 @@ Useful everyday targets: `make about`, `make migrate`,
 
 ## Configuration
 
-Configuration lives in YAML under `backend/src/ignite/config/` and is
-overridden from `backend/.env` (see `backend/.env.example` for every
+Configuration lives in YAML under `src/ignite/config/` and is
+overridden from the root `.env` (see `.env.example` for every
 variable). The main groups are `APP_*`, `DB_*`, `AUTH_*`/`JWT_*`,
 `MAIL_*`/`RESEND_*`, `QUEUE_*`, `LOG_*`, and the AI provider settings
 (`OPENAI_API_KEY`, `OPENAI_BASE_URL`, `AI_TEMPERATURE`). The JWT secret is
@@ -205,14 +210,15 @@ gates on every pull request, ending with the
 ## Docker development
 
 ```bash
-cp backend/.env.example backend/.env
+cp .env.example .env
 docker compose up --build
 ```
 
 PostgreSQL, Redis, and the API (migrations run on start) are served at
-`http://127.0.0.1:8000`. The frontend is not containerized yet — run it
-with `make serve-web`. Queue workers are not started by Compose; run one
-with `make queue-work ARGS="--queue ai"` or
+`http://127.0.0.1:8000`. The Docker image builds the Vite frontend and
+FastAPI serves the built SPA from `public`. Queue
+workers are not started by Compose; run one with
+`make queue-work ARGS="--queue ai"` or
 `docker compose run --rm app ignite queue:work`. Verify the image with
 `make docker-check`.
 

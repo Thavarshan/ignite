@@ -24,29 +24,29 @@ repos:
     hooks:
       - id: pyright
         name: Pyright strict type check
-        entry: uv --directory backend run pyright
+        entry: uv run pyright
         language: system
         types: [python]
         pass_filenames: false
       - id: python-source-standards
         name: Multiline docstrings in production code
-        entry: uv --directory backend run python scripts/check_python_standards.py --docblocks-only
+        entry: uv run python -m ignite.tooling python-standards --docblocks-only
         language: system
         pass_filenames: false
       - id: bandit
         name: Bandit security analysis
-        entry: uv --directory backend run bandit -r src -q
+        entry: uv run bandit -r src -q
         language: system
         pass_filenames: false
       - id: frontend-format
         name: Prettier format check
-        entry: npm --prefix frontend run format-check
+        entry: npm run format-check
         language: system
-        files: ^frontend/
+        files: ^src/ignite/resources/js/
         pass_filenames: false
       - id: frontend-lint
         name: ESLint strict lint
-        entry: npm --prefix frontend run lint
+        entry: npm run lint
         language: system
-        files: ^frontend/
+        files: ^src/ignite/resources/js/
         pass_filenames: false

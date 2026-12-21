@@ -42,10 +42,18 @@ All notable changes to this project will be documented here.
   longest job timeout.
 - Support thread auto-assignment takes a per-channel advisory lock, so
   concurrent requests no longer pick the same agent.
+- The SPA is now a Vite + React application under
+  `src/ignite/resources/js` (instead of a Next.js app), served by FastAPI
+  from the root `public` directory. Repository
+  tooling, docs, CI, and Docker use the consolidated root layout; the
+  browser API origin is configured with `VITE_API_URL` (replacing
+  `NEXT_PUBLIC_API_URL`), and FastAPI serving is controlled by
+  `FRONTEND_ENABLED`, `FRONTEND_PUBLIC_DIR`, and `FRONTEND_API_URL`.
 - The frontend sends a Content-Security-Policy, `X-Content-Type-Options`,
   `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and (in
-  production) HSTS. `connect-src` allows `NEXT_PUBLIC_API_URL`; add any other
-  origin the app must call to `src/lib/security-headers.ts`.
+  production) HSTS. `connect-src` allows `VITE_API_URL`; add any other
+  origin the app must call to
+  `src/ignite/resources/js/lib/security-headers.ts`.
 - Documented: failed login stays `422 invalid_credentials`, and roles and
   permissions are listable by any signed-in user by design.
 
@@ -53,7 +61,7 @@ All notable changes to this project will be documented here.
   the README is now a product landing page that separates implemented
   behaviour from planned work, and the documentation site gained product
   overview and roadmap pages (`docs/product/`). The Python package
-  description in `backend/pyproject.toml` matches the new positioning.
+  description in `pyproject.toml` matches the new positioning.
   No application code, API contracts, or dependencies changed.
 - Community health files improved: richer bug report and feature request
   templates, a pull request template, security reporting guidance in
