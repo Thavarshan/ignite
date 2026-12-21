@@ -1,4 +1,8 @@
-"""Defer API responses until request-scoped dependencies have closed."""
+"""Defer API responses until request-scoped dependencies have closed.
+
+This middleware ensures clients do not observe a successful API response
+before request-scoped transaction cleanup has completed.
+"""
 
 from __future__ import annotations
 
@@ -17,7 +21,11 @@ class DeferApiResponseMiddleware:
     """
 
     def __init__(self, app: ASGIApp) -> None:
-        """Store the wrapped ASGI application."""
+        """Store the wrapped ASGI application.
+
+        Args:
+            app: The ASGI application to wrap.
+        """
         self.app = app
 
     async def __call__(
@@ -37,6 +45,11 @@ class DeferApiResponseMiddleware:
         messages: list[Message] = []
 
         async def buffer(message: Message) -> None:
+            """Collect response messages until the request scope closes.
+
+            Args:
+                message: A response message emitted by the inner ASGI app.
+            """
             messages.append(message)
 
         await self.app(scope, receive, buffer)
