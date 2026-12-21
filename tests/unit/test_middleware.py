@@ -12,6 +12,9 @@ from starlette.responses import JSONResponse
 
 from ignite.app.exceptions import TooManyRequestsError
 from ignite.app.http.middleware.cors import CorsMiddleware
+from ignite.app.http.middleware.defer_api_response import (
+    DeferApiResponseMiddleware,
+)
 from ignite.app.http.middleware.force_json import (
     ForceJsonMiddleware,
     accepts_json,
@@ -31,7 +34,7 @@ from tests.unit.fakes.middleware_container import MiddlewareContainer
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
-    from starlette.types import Receive, Scope, Send
+    from starlette.types import Message, Receive, Scope, Send
 
     from ignite.app.http.middleware import MiddlewareClass
 
@@ -98,6 +101,62 @@ def test_matches_path_accepts_exact_and_nested_paths() -> None:
     assert matches_path("/v1/", ["/v1"])
     assert not matches_path("/v2/users", ["/v1"])
     assert not matches_path("/v1/users", [])
+
+
+async def test_api_response_is_sent_after_inner_request_finishes() -> None:
+    """Wait for request-scope cleanup before sending the API response."""
+    app_finished = False
+    sent: list[Message] = []
+
+    async def inner(scope: Scope, receive: Receive, send: Send) -> None:
+        nonlocal app_finished
+        await send(
+            {"type": "http.response.start", "status": 200, "headers": []},
+        )
+        await send({"type": "http.response.body", "body": b"{}"})
+        app_finished = True
+
+    async def capture(message: Message) -> None:
+        assert app_finished
+        sent.append(message)
+
+    middleware = DeferApiResponseMiddleware(inner)
+    await middleware(
+        cast("Scope", {"type": "http", "path": "/v1/roles"}),
+        cast("Receive", None),
+        cast("Send", capture),
+    )
+
+    assert [message["type"] for message in sent] == [
+        "http.response.start",
+        "http.response.body",
+    ]
+
+
+async def test_non_api_response_is_passed_through() -> None:
+    """Do not buffer responses outside the versioned API."""
+    sent: list[Message] = []
+
+    async def inner(scope: Scope, receive: Receive, send: Send) -> None:
+        await send(
+            {"type": "http.response.start", "status": 200, "headers": []},
+        )
+        await send({"type": "http.response.body", "body": b"ok"})
+
+    async def capture(message: Message) -> None:
+        sent.append(message)
+
+    middleware = DeferApiResponseMiddleware(inner)
+    await middleware(
+        cast("Scope", {"type": "http", "path": "/health"}),
+        cast("Receive", None),
+        cast("Send", capture),
+    )
+
+    assert [message["type"] for message in sent] == [
+        "http.response.start",
+        "http.response.body",
+    ]
 
 
 def test_accepts_json() -> None:

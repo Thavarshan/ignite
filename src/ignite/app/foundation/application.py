@@ -22,6 +22,9 @@ from ignite.app.http.frontend import (
     resolve_frontend,
     spa_response,
 )
+from ignite.app.http.middleware.defer_api_response import (
+    DeferApiResponseMiddleware,
+)
 from ignite.app.observability.tracing import instrument_app
 from ignite.app.support.garbage import collect_garbage, configure_garbage
 
@@ -200,6 +203,7 @@ class Application:
             enabled=self.config.get_bool("observability.tracing.enabled"),
         )
         setup_dishka(container, app)
+        app.add_middleware(DeferApiResponseMiddleware)
         configure_garbage(self.config)
         return app
 
