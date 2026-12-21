@@ -304,7 +304,12 @@ describe("admin permissions page", () => {
       ),
       http.put(apiUrl("/v1/permissions/1"), async ({ request }) => {
         bodies.push(await readBody(request));
-        return HttpResponse.json(threadsRead);
+        return HttpResponse.json(
+          makePermission({
+            ...threadsRead,
+            description: "Updated thread description.",
+          }),
+        );
       }),
     );
     renderPage(<AdminPermissionsPage />);
@@ -323,12 +328,24 @@ describe("admin permissions page", () => {
       within(dialog).getByRole("combobox", { name: "Action" }),
     ).toHaveTextContent("Read");
     await userEvent.clear(within(dialog).getByLabelText("Description"));
+    await userEvent.type(
+      within(dialog).getByLabelText("Description"),
+      "Updated thread description.",
+    );
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Save permission" }),
     );
 
     expect(await screen.findByText("Permission updated")).toBeInTheDocument();
-    expect(bodies).toEqual([{ name: "threads:read", description: null }]);
+    expect(bodies).toEqual([
+      {
+        name: "threads:read",
+        description: "Updated thread description.",
+      },
+    ]);
+    expect(rowFor("threads:read")).toHaveTextContent(
+      "Updated thread description.",
+    );
   });
 
   it("deletes a permission after confirmation and reloads the list", async () => {

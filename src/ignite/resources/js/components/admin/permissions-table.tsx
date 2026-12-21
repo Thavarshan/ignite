@@ -21,7 +21,7 @@ interface PermissionsTableProps {
   canUpdate: boolean;
   canDelete: boolean;
   onDelete: (permissionId: number) => Promise<void>;
-  onSaved: () => void;
+  onSaved: (permission: Permission) => void;
 }
 
 /**

@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/auth-context";
 import { useApiResource } from "@/hooks/use-api-resource";
 import { useRequireAuth } from "@/hooks/use-require-auth";
-import { permissionsApi } from "@/lib/api";
+import { permissionsApi, type Permission } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { matchesQuery, normalizeQuery } from "@/lib/search";
 
@@ -36,13 +36,18 @@ function PermissionsContent({ token }: { token: string }) {
   const { can } = useAuth();
   const [offset, setOffset] = useState(0);
   const [query, setQuery] = useState("");
+  const [updatedPermissions, setUpdatedPermissions] = useState<
+    Record<number, Permission>
+  >({});
   const allowed = can("permissions:read");
   const permissions = useApiResource(
     allowed ? `permissions:${token}:${offset}` : null,
     () => permissionsApi.list(token, { limit: PAGE_SIZE, offset }),
   );
 
-  const all = permissions.data?.data ?? [];
+  const all = (permissions.data?.data ?? []).map(
+    (permission) => updatedPermissions[permission.id] ?? permission,
+  );
   const needle = normalizeQuery(query);
   const rows = all.filter((permission) =>
     matchesQuery(needle, permission.name, permission.description),
@@ -108,8 +113,12 @@ function PermissionsContent({ token }: { token: string }) {
                 canUpdate={can("permissions:update")}
                 canDelete={can("permissions:delete")}
                 onDelete={handleDelete}
-                onSaved={() => {
-                  permissions.reload();
+                onSaved={(permission) => {
+                  // The update response is fresher than the paginated list.
+                  setUpdatedPermissions((previous) => ({
+                    ...previous,
+                    [permission.id]: permission,
+                  }));
                 }}
               />
             ) : null}
