@@ -100,10 +100,14 @@ test("an administrator chooses a resource and action, and edits a permission", a
     );
     await dialog.getByLabel("Description", { exact: true }).fill(description);
     await dialog.getByRole("button", { name: "Save permission" }).click();
-
     await expect(page.getByText("Permission updated")).toBeVisible();
-    await expect(await showPermissionRow(page, "replies:read")).toContainText(
-      description,
-    );
+    const updatedRow = await showPermissionRow(page, "replies:read");
+    await updatedRow.getByRole("button", { name: "Edit" }).click();
+    const updatedDialog = page.getByRole("dialog", {
+      name: "Edit permission",
+    });
+    await expect(
+      updatedDialog.getByLabel("Description", { exact: true }),
+    ).toHaveValue(description);
   });
 });
