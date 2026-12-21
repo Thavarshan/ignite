@@ -238,7 +238,7 @@ export function AppShell({
   return (
     <TooltipProvider>
       <div className="flex min-h-screen flex-col bg-background">
-        <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur supports-backdrop-filter:bg-background/60">
           <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-6">
             <Link
               href="/dashboard"
