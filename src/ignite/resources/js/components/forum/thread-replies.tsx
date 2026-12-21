@@ -199,21 +199,21 @@ function ReplyItem({
   return (
     <li>
       <Card className="transition-colors hover:border-foreground/20">
-        <CardContent className="space-y-3 pt-6">
+        <CardContent className="space-y-3">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-2">
               <UserAvatar name={reply.author.name} className="size-8" />
-              <span className="text-sm font-medium">
+              <div className="text-sm font-medium flex flex-col">
                 <Link
                   href={`/users/${reply.author.username}`}
                   className="hover:underline"
                 >
                   {reply.author.name}
                 </Link>
-                <span className="ml-1 text-xs font-normal text-muted-foreground">
+                <span className="text-xs font-normal text-muted-foreground">
                   @{reply.author.username}
                 </span>
-              </span>
+              </div>
               {byThreadAuthor ? (
                 <Badge variant="secondary">Author</Badge>
               ) : null}

@@ -37,7 +37,7 @@ export function ThreadPost({
 }: ThreadPostProps) {
   return (
     <Card className="shadow-sm">
-      <CardContent className="space-y-5 pt-6">
+      <CardContent className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <UserAvatar name={thread.author.name} className="size-11" />

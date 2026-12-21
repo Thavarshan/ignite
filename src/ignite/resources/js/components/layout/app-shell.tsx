@@ -282,7 +282,7 @@ export function AppShell({
 
               <Separator
                 orientation="vertical"
-                className="mx-1 hidden h-5 sm:block"
+                className="mx-1 my-auto hidden h-5 sm:block"
               />
               <Tooltip>
                 <TooltipTrigger asChild>
