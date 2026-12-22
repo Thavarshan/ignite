@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import threading
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
@@ -12,7 +13,9 @@ from fastapi.testclient import TestClient
 from starlette.requests import Request
 
 from ignite.app.foundation import Application
+from ignite.app.foundation.loader import load_config
 from ignite.app.http.controllers.health import HealthController
+from ignite.app.queue.worker import QueueWorker
 from ignite.app.support.repository import Config
 from ignite.bootstrap import create_container
 from ignite.bootstrap.app import create_app
@@ -55,6 +58,46 @@ async def test_health_check_reports_unavailable_database() -> None:
         )
 
     assert raised.value.status_code == 503
+
+
+def test_lifespan_runs_configured_queue_worker(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Start the configured queues and stop the worker before closing DI."""
+    calls: dict[str, object] = {}
+    started = threading.Event()
+    stopped = threading.Event()
+    monkeypatch.setenv("QUEUE_WORKERS_IN_WEB", "true")
+    monkeypatch.setenv("QUEUE_CONCURRENCY", "1")
+    load_config.cache_clear()
+
+    async def work(
+        _worker: QueueWorker,
+        *,
+        queues: tuple[str, ...],
+        concurrency: int,
+        once: bool = False,
+    ) -> None:
+        del once
+        calls["queues"] = queues
+        calls["concurrency"] = concurrency
+        started.set()
+        try:
+            await asyncio.Future()
+        finally:
+            stopped.set()
+
+    monkeypatch.setattr(QueueWorker, "work", work)
+    try:
+        app = create_app()
+        with TestClient(app):
+            assert started.wait(timeout=2)
+
+        assert calls["queues"] == ("default", "mail", "ai")
+        assert calls["concurrency"] == 1
+        assert stopped.is_set()
+    finally:
+        load_config.cache_clear()
 
 
 def test_configure_accepts_custom_config() -> None:

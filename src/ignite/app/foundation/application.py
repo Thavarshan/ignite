@@ -7,6 +7,7 @@ handlers.
 
 from __future__ import annotations
 
+import asyncio
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Any
 
@@ -26,6 +27,7 @@ from ignite.app.http.middleware.defer_api_response import (
     DeferApiResponseMiddleware,
 )
 from ignite.app.observability.tracing import instrument_app
+from ignite.app.queue.worker import QueueWorker
 from ignite.app.support.garbage import collect_garbage, configure_garbage
 
 if TYPE_CHECKING:
@@ -251,7 +253,7 @@ class Application:
     @staticmethod
     @asynccontextmanager
     async def _lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-        """Close the Dishka container and collect garbage on shutdown.
+        """Run optional in-process queue workers and close the container.
 
         Args:
             app: Application whose container is closed.
@@ -259,7 +261,28 @@ class Application:
         Yields:
             Control to the running application.
         """
-        yield
         container: AsyncContainer = app.state.container
-        await container.close()
-        collect_garbage()
+        worker_task: asyncio.Task[None] | None = None
+        config = app.state.config
+        if config.get_bool("queue.run_in_web_process"):
+            worker = await container.get(QueueWorker)
+            queues = tuple(
+                dict.fromkeys(
+                    (*config.require("queue.default_queues"), "ai"),
+                ),
+            )
+            worker_task = asyncio.create_task(
+                worker.work(
+                    queues=queues,
+                    concurrency=config.require_int("queue.concurrency"),
+                ),
+                name="ignite-queue-worker",
+            )
+        try:
+            yield
+        finally:
+            if worker_task is not None:
+                worker_task.cancel()
+                await asyncio.gather(worker_task, return_exceptions=True)
+            await container.close()
+            collect_garbage()

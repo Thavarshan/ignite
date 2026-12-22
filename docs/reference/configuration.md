@@ -146,6 +146,7 @@ No environment placeholders are used in this file. Edit it to add models.
 | `queue.poll_interval` | `QUEUE_POLL_INTERVAL` | `0.5` | Seconds between empty polls |
 | `queue.retry_after` | `QUEUE_RETRY_AFTER` | `300` | Seconds before a reservation is stale; keep above every job timeout |
 | `queue.gc_every_jobs` | `QUEUE_GC_EVERY_JOBS` | `100` | Jobs between worker GC runs |
+| `queue.run_in_web_process` | `QUEUE_WORKERS_IN_WEB` | `false` | Run all configured queues, including `ai`, in the web app lifespan |
 | `queue.default_queues` | — | `default`, `mail` | Queues `queue:work` processes without `--queue`; `ai` is excluded on purpose |
 
 ## `events.yaml`
