@@ -36,6 +36,7 @@ from ignite.database.factories.user import UserFactory
 from ignite.database.seeders.database_seeder import DatabaseSeeder
 from ignite.database.seeders.demo_data import DemoDataSeeder
 from ignite.database.seeders.forums import ForumSeeder
+from ignite.database.seeders.load_test import LoadTestSeeder
 from ignite.database.seeders.rbac import RbacSeeder
 from ignite.database.seeders.users import UserSeeder
 
@@ -68,6 +69,7 @@ class DatabaseServiceProvider(Provider):
         self.provide(UserSeeder, scope=Scope.REQUEST)
         self.provide(ForumSeeder, scope=Scope.REQUEST)
         self.provide(DemoDataSeeder, scope=Scope.REQUEST)
+        self.provide(LoadTestSeeder, scope=Scope.REQUEST)
         self.provide(self.database_seeder, scope=Scope.REQUEST)
         self.provide(RbacSeeder, scope=Scope.REQUEST)
         self.provide(self.session, scope=Scope.REQUEST)
@@ -77,6 +79,7 @@ class DatabaseServiceProvider(Provider):
         config: Config,
         rbac: RbacSeeder,
         demo_data: DemoDataSeeder,
+        load_test: LoadTestSeeder,
     ) -> DatabaseSeeder:
         """Compose the default seeder from its ordered components.
 
@@ -84,11 +87,12 @@ class DatabaseServiceProvider(Provider):
             config: Application configuration.
             rbac: Built-in RBAC and admin seeder.
             demo_data: Local demo dataset seeder.
+            load_test: Large local load-test dataset seeder.
 
         Returns:
             The application database seeder.
         """
-        return DatabaseSeeder(config, rbac, demo_data)
+        return DatabaseSeeder(config, rbac, demo_data, load_test)
 
     def database_health(self, engine: AsyncEngine) -> DatabaseHealth:
         """Build the database health check on the shared engine.

@@ -6,7 +6,7 @@
 	license-check complexity dead-code duplication \
 	deps-check lock-check workflows-check build docker-check check ci \
 	fix clean hooks hooks-check key-generate migrate migration-check migrate-rollback \
-	migrate-current migrate-history migrate-refresh migrate\:refresh migration rbac-seed seed seed-load seed-load-purge queue-work \
+	migrate-current migrate-history migrate-refresh migrate\:refresh migration rbac-seed seed seed-demo seed-load seed-load-purge queue-work \
 	queue-status queue-clear throttle-clear docs-serve docs-build serve-api serve-web \
 	serve-queue serve-ai
 
@@ -73,7 +73,7 @@ e2e: ## Run the Playwright tests against a freshly recreated database (E2E_DB).
 	@PGPASSWORD="$${DB_PASSWORD:-$${PGPASSWORD:-}}" createdb -h 127.0.0.1 -U postgres $(E2E_DB)
 	DB_DATABASE=$(E2E_DB) uv run ignite migrate
 	DB_DATABASE=$(E2E_DB) uv run ignite rbac:seed
-	DB_DATABASE=$(E2E_DB) uv run ignite db:seed
+	DB_DATABASE=$(E2E_DB) uv run ignite db:seed-demo
 	DB_DATABASE=$(E2E_DB) $(NPM) e2e
 
 coverage: ## Run tests with the enforced 95% coverage gates for both apps.
@@ -250,8 +250,11 @@ migrate-history: ## Show the database migration history.
 migration: ## Create a migration (NAME="add a table").
 	uv run alembic revision --autogenerate -m "$(NAME)"
 
-seed: ## Seed the database with records.
+seed: ## Seed demo fixtures plus 1M local users and 1M threads.
 	uv run ignite db:seed
+
+seed-demo: ## Seed only the small local demo workspace.
+	uv run ignite db:seed-demo
 
 seed-load: ## Seed ~10,000 threads and replies for local load and pagination tests (ARGS for options).
 	uv run ignite db:seed-load $(ARGS)

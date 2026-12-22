@@ -59,20 +59,25 @@ make migrate
 docker compose run --rm app ignite migrate
 ```
 
-Seed the built-in roles and permissions, configured administrator, and the
-local demo workspace:
+For a quick local demo, seed the built-in roles and permissions, configured
+administrator, and the small demo workspace:
 
 ```bash
-make seed
+make rbac-seed
+make seed-demo
 ```
 
-`make seed` is local-only and repeatable. It creates demo accounts
+`make seed-demo` is local-only and repeatable. It creates demo accounts
 (`agent@ignite.test`, `customer@ignite.test`, and
 `contributor@ignite.test`, all with password `password123`), a pending
 invitation account, discussion data, activity history, and AI workflow
 examples. The configured administrator defaults to
 `admin@example.com` / `password123` in local development. See the
 [console reference](../reference/console.md#seeding) for details.
+
+For load testing, `make seed` also creates one million users and one million
+threads (plus 25 channels and 30,000 replies). This may take several minutes
+and use substantial database storage; it remains restricted to `APP_ENV=local`.
 
 To seed only roles, permissions, grants, and the configured administrator
 without demo content, use:

@@ -4,8 +4,22 @@ All notable changes to this project will be documented here.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
+### Added
+
+- A repeatable, batched local load-test dataset with at least one million users
+  and one million threads, plus channels and replies. `make seed-demo` remains
+  available for a small demo-only setup.
+- `migrate:refresh`, a local-only command that rebuilds the schema through
+  Alembic from `base` to `head`.
+- Durable user activity histories and a redesigned profile activity timeline.
+
 ### Changed
 
+- `make seed` now includes the million-record load-test dataset by default.
+- GitHub Actions E2E setup uses the small demo-only seed to keep browser tests
+  fast and deterministic.
 - Frontend UX pass across admin, account, workflow, profile and auth pages:
   tooltips on icon buttons, relative times with the exact date on hover, copy
   buttons (links, IDs, emails), at-a-glance stat cards, client-side search of
@@ -180,6 +194,16 @@ All notable changes to this project will be documented here.
 - Register, login, password setup, and user updates return `422` for a
   password over 72 bytes instead of failing with a `500`. bcrypt cannot hash
   more, and the limit counts bytes, so multi-byte characters reach it sooner.
+- Bandit accepts the documented local-only demo password without weakening the
+  security scan.
+- Profile activity history now has matching loading, empty, error, pagination,
+  and dark-mode avatar states.
+
+### Breaking
+
+- `make seed` now creates a large local dataset and requires substantial time
+  and database storage. Use `make seed-demo` for the previous lightweight
+  sample-data workflow.
 
 ## [0.1.0] - Initial release
 

@@ -116,20 +116,30 @@ make seed
 ```
 
 `db:seed` is local-only (`APP_ENV=local`) and idempotently seeds the built-in
-RBAC catalog, configured administrator, and a complete demo workspace. It
-includes agent, customer, contributor, and pending-invitation accounts;
-multiple channels and discussions with different reply and assignment states;
-safe account activity histories; and completed and failed AI run examples.
-It does not manufacture queue or outbox records, though normal RBAC event
-listeners may enqueue role-change notifications the first time it runs.
+RBAC catalog, configured administrator, a complete demo workspace, and a large
+load-test dataset: 1,000,000 users, 25 channels, 1,000,000 threads, and 30,000
+replies. The demo workspace includes agent, customer, contributor, and
+pending-invitation accounts; discussions with different reply and assignment
+states; safe account activity histories; and completed and failed AI run
+examples. The high-volume seed is batched but may take several minutes and
+requires substantial database storage. Use `make seed-demo` for only the small
+demo workspace. The seeder does not manufacture queue or outbox records, though
+normal RBAC event listeners may enqueue role-change notifications the first
+time it runs.
 
 The configured administrator uses `auth.admin.email` and
 `auth.admin.password` (default `admin@example.com` / `password123` locally).
 The other active demo accounts use `password123`:
 `agent@ignite.test`, `customer@ignite.test`, and
 `contributor@ignite.test`. `invited@ignite.test` is deliberately pending
-invitation. Rerunning `make seed` keeps these records and does not duplicate
-them.
+invitation. Load-test accounts use `loadtest-default-*@example.com` and the
+password `password123`; `make seed-load-purge` removes load-test accounts and
+their related content. Rerunning `make seed` keeps seeded records and does not
+duplicate them.
+
+`db:seed-demo` seeds only the small demo workspace and requires that
+`rbac:seed` has already created the built-in roles and administrator. It is
+used by the E2E target to avoid creating millions of records for browser tests.
 
 ## Queue inspection
 
@@ -215,6 +225,7 @@ Named commands live in `ignite.routes.console.COMMANDS`:
 | `migrate:refresh` | `migrate_refresh` |
 | `migrate:rollback` | `migrate_rollback` |
 | `db:seed` | `seed` |
+| `db:seed-demo` | `seed_demo` |
 | `queue:status` | `queue_status` |
 | `queue:clear` | `queue_clear` |
 | `rbac:seed` | `rbac_seed` |
@@ -243,7 +254,8 @@ seeding and queue inspection.
 | `make migrate-current` | `uv run alembic current` |
 | `make migrate-history` | `uv run alembic history` |
 | `make migration` | `uv run alembic revision --autogenerate` |
-| `make seed` | `uv run ignite db:seed` |
+| `make seed` | `uv run ignite db:seed` (demo plus 1M users and threads) |
+| `make seed-demo` | `uv run ignite db:seed-demo` |
 | `make queue-work` | `uv run ignite queue:work $(ARGS)` |
 | `make queue-status` | `uv run ignite queue:status` |
 | `make queue-clear` | `uv run ignite queue:clear` |

@@ -81,11 +81,12 @@ async def test_database_seeder_runs_default_seeders() -> None:
         Config({"app": {"env": "local"}}),
         _RecordingSeeder("rbac", calls),
         _RecordingSeeder("demo", calls),
+        _RecordingSeeder("load-test", calls),
     )
 
     await seeder.run()
 
-    assert calls == ["rbac", "demo"]
+    assert calls == ["rbac", "demo", "load-test"]
 
 
 class _RecordingSeeder(Seeder):
@@ -106,6 +107,7 @@ async def test_database_seeder_rejects_non_local_environment() -> None:
         Config({"app": {"env": "production"}}),
         _RecordingSeeder("rbac", calls),
         _RecordingSeeder("demo", calls),
+        _RecordingSeeder("load-test", calls),
     )
 
     with pytest.raises(RuntimeError, match="APP_ENV=local"):

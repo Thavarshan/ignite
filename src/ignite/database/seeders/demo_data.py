@@ -25,7 +25,7 @@ from ignite.app.models.workflow_run import WorkflowRunRecord
 from ignite.app.support.repository import Config  # noqa: TC001 — Dishka resolves it.
 from ignite.database.seeders.seeder import Seeder
 
-DEMO_PASSWORD = "password123"  # noqa: S105 — local-only demo credentials.
+DEMO_PASSWORD = "password123"  # noqa: S105  # nosec B105
 
 
 @dataclass(frozen=True)

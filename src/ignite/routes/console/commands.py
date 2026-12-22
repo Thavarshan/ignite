@@ -102,12 +102,21 @@ def migrate_refresh() -> None:
 
 
 def seed() -> None:
-    """Seed the database with records.
+    """Seed the full local dataset, including load-test records.
 
-    The database with records is seeded.
+    The database is seeded with demo and load-test records.
     """
     asyncio.run(seed_database())
-    print("Database seeding completed successfully.")
+    print("Database and load-test seeding completed successfully.")
+
+
+def seed_demo() -> None:
+    """Seed only the small local demo dataset.
+
+    This path deliberately excludes the high-volume load-test data.
+    """
+    asyncio.run(seed_demo_database())
+    print("Demo database seeding completed successfully.")
 
 
 async def seed_database() -> None:
@@ -119,6 +128,24 @@ async def seed_database() -> None:
 
     async with console_container() as container, container() as request:
         seeder = await request.get(DatabaseSeeder)
+        await seeder.run()
+
+
+async def seed_demo_database() -> None:
+    """Seed demo fixtures without the large load-test dataset.
+
+    Only local development environments may create shared-password accounts.
+    """
+    from ignite.database.seeders.demo_data import DemoDataSeeder
+
+    async with console_container() as container, container() as request:
+        config = await request.get(Config)
+        if config.require_str("app.env") != "local":
+            message = (
+                "Demo database seeding is available only with APP_ENV=local."
+            )
+            raise SystemExit(message)
+        seeder = await request.get(DemoDataSeeder)
         await seeder.run()
 
 

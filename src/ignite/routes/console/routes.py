@@ -14,6 +14,7 @@ from ignite.routes.console.commands import (
     queue_status,
     rbac_seed,
     seed,
+    seed_demo,
     throttle_clear,
 )
 
@@ -24,6 +25,7 @@ COMMANDS = {
     "migrate:refresh": migrate_refresh,
     "migrate:rollback": migrate_rollback,
     "db:seed": seed,
+    "db:seed-demo": seed_demo,
     "rbac:seed": rbac_seed,
     "queue:status": queue_status,
     "queue:clear": queue_clear,

@@ -326,12 +326,16 @@ class UserSeeder(Seeder):
         await self.users.create_many(10)
 ```
 
-`DatabaseSeeder` runs the RBAC seeder first, then `DemoDataSeeder`, which
-creates stable local accounts, role assignments, channels, threads, replies,
-safe activity records, and finished AI workflow history. Seed records use
-stable identifiers so `make seed` can be run repeatedly. It is restricted to
-`APP_ENV=local`; high-volume pagination data is provided separately by
-`db:seed-load`.
+`DatabaseSeeder` runs the RBAC seeder, `DemoDataSeeder`, and the default
+`LoadTestSeeder`. The demo seeder creates stable local accounts, role
+assignments, channels, threads, replies, safe activity records, and finished AI
+workflow history. The load-test seeder ensures there are at least one million
+users, one million threads, 25 channels, and 30,000 replies, inserting in
+batches. Seed records use stable identifiers so `make seed` can be run
+repeatedly; the operation is local-only (`APP_ENV=local`) and can require
+substantial time and database storage. Use `make seed-demo` for the small demo
+dataset only. The separate `db:seed-load` command remains available for adding
+custom-sized load-test fixtures.
 
 ## Connection and migration troubleshooting
 

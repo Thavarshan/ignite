@@ -29,6 +29,8 @@ from ignite.routes.console.commands import (
     report_queue_status,
     seed,
     seed_database,
+    seed_demo,
+    seed_demo_database,
     work_queue,
 )
 
@@ -54,6 +56,7 @@ def test_commands_are_registered() -> None:
         "migrate:refresh",
         "migrate:rollback",
         "db:seed",
+        "db:seed-demo",
         "rbac:seed",
         "queue:status",
         "queue:clear",
@@ -196,6 +199,27 @@ def test_seed_reports_success(
     assert "completed successfully" in capsys.readouterr().out
 
 
+def test_seed_demo_reports_success(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Report a completed demo-only seed."""
+
+    async def fake_seed() -> None:
+        return None
+
+    monkeypatch.setattr(
+        "ignite.routes.console.commands.seed_demo_database",
+        fake_seed,
+    )
+
+    seed_demo()
+
+    assert "Demo database seeding completed successfully" in (
+        capsys.readouterr().out
+    )
+
+
 def test_rbac_seed_reports_success(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -252,6 +276,55 @@ async def test_seed_runs_database_seeder(
     await seed_database()
 
     assert events == ["ran", "closed"]
+
+
+@pytest.mark.parametrize("environment", ["local", "production"])
+async def test_seed_demo_runs_only_in_local_environment(
+    monkeypatch: pytest.MonkeyPatch,
+    environment: str,
+) -> None:
+    """Seed the small demo dataset without invoking the load-test seeder."""
+    events: list[str] = []
+    config = Config({"app": {"env": environment}})
+
+    class FakeSeeder:
+        async def run(self) -> None:
+            events.append("demo")
+
+    class FakeRequest:
+        async def __aenter__(self) -> FakeRequest:
+            return self
+
+        async def __aexit__(
+            self,
+            _exc_type: object,
+            exc: object,
+            _traceback: object,
+        ) -> None:
+            return None
+
+        async def get(self, dependency: type[Any]) -> Any:
+            return config if dependency is Config else FakeSeeder()
+
+    class FakeContainer:
+        def __call__(self) -> FakeRequest:
+            return FakeRequest()
+
+        async def close(self) -> None:
+            events.append("closed")
+
+    monkeypatch.setattr(
+        "ignite.bootstrap.create_container",
+        lambda: FakeContainer(),
+    )
+
+    if environment == "local":
+        await seed_demo_database()
+        assert events == ["demo", "closed"]
+    else:
+        with pytest.raises(SystemExit, match="APP_ENV=local"):
+            await seed_demo_database()
+        assert events == ["closed"]
 
 
 def test_queue_work_delegates_to_asyncio(

@@ -22,6 +22,7 @@ from ignite.app.models.user import User
 from ignite.app.support.repository import Config
 from ignite.database.seeders import load_test
 from ignite.database.seeders.load_test import (
+    LoadTestSeeder,
     moment,
     purge_load_test,
     seed_load_test,
@@ -124,6 +125,56 @@ async def test_seed_load_test_reports_missing_default_role(
         seed=5,
     )
     assert assigned is False
+
+
+async def test_default_load_test_seeder_is_repeatable_and_local_only(
+    session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Ensure the default load dataset is seeded once in local development."""
+    session.add(Role(name="User", slug="user"))
+    await session.flush()
+    monkeypatch.setattr(load_test, "DEFAULT_LOAD_USERS", 3)
+    monkeypatch.setattr(load_test, "DEFAULT_LOAD_CHANNELS", 2)
+    monkeypatch.setattr(load_test, "DEFAULT_LOAD_THREADS", 4)
+    monkeypatch.setattr(load_test, "DEFAULT_LOAD_REPLIES", 2)
+    seeder = LoadTestSeeder(
+        Config({"app": {"env": "local"}}),
+        session,
+    )
+
+    await seeder.run()
+    await seeder.run()
+
+    assert await _count(session, User) == 3
+    assert await _count(session, Channel) == 2
+    assert await _count(session, Thread) == 4
+    assert await _count(session, Reply) == 2
+
+    monkeypatch.setattr(load_test, "DEFAULT_LOAD_USERS", 5)
+    monkeypatch.setattr(load_test, "DEFAULT_LOAD_CHANNELS", 3)
+    monkeypatch.setattr(load_test, "DEFAULT_LOAD_THREADS", 6)
+    monkeypatch.setattr(load_test, "DEFAULT_LOAD_REPLIES", 4)
+
+    await seeder.run()
+
+    assert await _count(session, User) == 5
+    assert await _count(session, Channel) == 3
+    assert await _count(session, Thread) == 6
+    assert await _count(session, Reply) == 4
+
+
+async def test_default_load_test_seeder_refuses_non_local(
+    session: AsyncSession,
+) -> None:
+    """Keep the large default fixture restricted to local development."""
+    seeder = LoadTestSeeder(
+        Config({"app": {"env": "production"}}),
+        session,
+    )
+
+    with pytest.raises(RuntimeError, match="APP_ENV=local"):
+        await seeder.run()
 
 
 def test_seed_load_wrapper_runs_async_command(
