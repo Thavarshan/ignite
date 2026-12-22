@@ -1,6 +1,7 @@
 # Ignite
 
 [![CI](https://github.com/Thavarshan/ignite/actions/workflows/ci.yml/badge.svg)](https://github.com/Thavarshan/ignite/actions/workflows/ci.yml)
+[![Docs](https://github.com/Thavarshan/ignite/actions/workflows/docs.yml/badge.svg)](https://github.com/Thavarshan/ignite/actions/workflows/docs.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-blue.svg)](pyproject.toml)
 
@@ -12,6 +13,8 @@ platform for customer support operations: multi-tenant workspaces, support
 tickets and conversations, team assignment and routing, and AI assistance
 for classification, suggested responses, and resolution — with humans in
 control of what is sent and executed.
+
+**[Read the documentation](https://thavarshan.github.io/ignite/)**
 
 > **Status: alpha, in active development.** The support-ticket product
 > described above is the direction of travel, not a finished feature set.

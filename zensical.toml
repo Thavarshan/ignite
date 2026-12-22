@@ -2,6 +2,7 @@
 site_name = "Ignite"
 site_description = "🎫 Building an AI-powered customer support platform for conversations, ticket workflows, and human-in-the-loop assistance."
 site_author = "Thavarshan"
+site_url = "https://thavarshan.github.io/ignite/"
 copyright = "Copyright &copy; 2026 Thavarshan"
 repo_url = "https://github.com/Thavarshan/ignite"
 repo_name = "Thavarshan/ignite"
