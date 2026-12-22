@@ -18,7 +18,7 @@ interface ProfileSummaryProps {
 export function ProfileSummary({ profile, isSelf }: ProfileSummaryProps) {
   return (
     <Card className="max-w-xl">
-      <CardContent className="flex items-center gap-4 pt-6">
+      <CardContent className="flex items-center gap-4">
         <UserAvatar name={profile.name} className="size-14" />
         <div className="space-y-1 leading-tight">
           <p className="flex items-center gap-2 font-medium">
