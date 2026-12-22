@@ -80,7 +80,7 @@ frontend settings in `.env`:
 | --- | --- |
 | `FRONTEND_ENABLED` | `true`/`false`; empty auto-enables in production when the build exists |
 | `FRONTEND_PUBLIC_DIR` | Alternate built directory; relative paths resolve from the repository root |
-| `FRONTEND_API_URL` | API origin allowed by CSP; empty falls back to `APP_URL` |
+| `FRONTEND_API_URL` | API origin allowed by CSP; empty falls back to `APP_API_URL` |
 
 `src/ignite/app/http/frontend.py` resolves these settings and rejects path
 traversal, NUL bytes, and API or asset paths when serving the SPA index.
@@ -184,7 +184,7 @@ response produced by FastAPI:
 
 | Header | Value |
 | --- | --- |
-| `Content-Security-Policy` | `default-src 'self'`; `connect-src` limited to `'self'` and the origin of `FRONTEND_API_URL` (falling back to `APP_URL`); `frame-ancestors 'none'`; `object-src 'none'`; `base-uri` and `form-action` `'self'`; `upgrade-insecure-requests` in production |
+| `Content-Security-Policy` | `default-src 'self'`; `connect-src` limited to `'self'` and the origin of `FRONTEND_API_URL` (falling back to `APP_API_URL`); `frame-ancestors 'none'`; `object-src 'none'`; `base-uri` and `form-action` `'self'`; `upgrade-insecure-requests` in production |
 | `X-Content-Type-Options` | `nosniff` |
 | `X-Frame-Options` | `DENY` |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` |

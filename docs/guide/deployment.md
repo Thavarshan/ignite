@@ -117,7 +117,7 @@ Each process opens its own database engine and Redis client.
 - Set `FRONTEND_ENABLED=true` when serving the build behind a proxy path that
   does not use automatic production detection, or set `FRONTEND_ENABLED=false`
   if a separate web server serves the static SPA build. Set
-  `FRONTEND_API_URL` (or `APP_URL`) to the public API origin allowed by CSP.
+  `FRONTEND_API_URL` (or `APP_API_URL`) to the public API origin allowed by CSP.
 - Set `VITE_API_URL` in `.env` before building the image so the browser client
   uses the public API origin; Compose passes it as a build argument.
   Rebuild the image after changing it.

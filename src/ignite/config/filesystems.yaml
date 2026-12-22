@@ -12,7 +12,7 @@ disks:
   public:
     driver: local
     root: "storage/app/public"
-    url: "${APP_URL:-http://localhost:8000}/storage"
+    url: "${APP_API_URL:-http://localhost:8000}/storage"
 
   # Objects in an AWS S3 bucket. Empty credentials use the AWS default chain.
   s3:

@@ -6,7 +6,7 @@ The backend reads and writes files through named disks, like Laravel's
 | Disk | Root | Public URL | Use |
 | --- | --- | --- | --- |
 | `local` | `storage/app/private` | none | Private files, never served directly |
-| `public` | `storage/app/public` | `APP_URL/storage` | Files that may be served publicly |
+| `public` | `storage/app/public` | `APP_API_URL/storage` | Files that may be served publicly |
 
 The default disk is `local`. Set `FILESYSTEM_DISK` to change it.
 
