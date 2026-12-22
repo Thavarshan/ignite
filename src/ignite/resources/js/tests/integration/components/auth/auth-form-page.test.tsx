@@ -82,6 +82,19 @@ describe("AuthFormPage", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
+  it("shows the brand and two-column authentication layout", () => {
+    const { container } = renderPage();
+
+    expect(screen.getByRole("link", { name: "Ignite" })).toHaveAttribute(
+      "href",
+      "/",
+    );
+    expect(container.querySelector("main")?.children).toHaveLength(2);
+    expect(
+      screen.getByRole("complementary", { name: "What Ignite offers" }),
+    ).toBeInTheDocument();
+  });
+
   it("sets the document title", () => {
     const { title } = renderPage();
 
