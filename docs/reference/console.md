@@ -106,17 +106,24 @@ directory and then from the package location. For an installed wheel,
 ## Seeding
 
 ```bash
-ignite db:seed
-```
-
-Builds the container, opens a request scope, resolves `DatabaseSeeder`, and
-runs the default seeders. `UserSeeder` creates ten users with hashed
-passwords and `ForumSeeder` creates an author user with a sample channel,
-thread, and replies.
-
-```bash
 make seed
 ```
+
+`db:seed` is local-only (`APP_ENV=local`) and idempotently seeds the built-in
+RBAC catalog, configured administrator, and a complete demo workspace. It
+includes agent, customer, contributor, and pending-invitation accounts;
+multiple channels and discussions with different reply and assignment states;
+safe account activity histories; and completed and failed AI run examples.
+It does not manufacture queue or outbox records, though normal RBAC event
+listeners may enqueue role-change notifications the first time it runs.
+
+The configured administrator uses `auth.admin.email` and
+`auth.admin.password` (default `admin@example.com` / `password123` locally).
+The other active demo accounts use `password123`:
+`agent@ignite.test`, `customer@ignite.test`, and
+`contributor@ignite.test`. `invited@ignite.test` is deliberately pending
+invitation. Rerunning `make seed` keeps these records and does not duplicate
+them.
 
 ## Queue inspection
 

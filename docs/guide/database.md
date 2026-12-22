@@ -321,8 +321,12 @@ class UserSeeder(Seeder):
         await self.users.create_many(10)
 ```
 
-`DatabaseSeeder` composes the default seeders (`UserSeeder` and
-`ForumSeeder`). Run them with `make seed`.
+`DatabaseSeeder` runs the RBAC seeder first, then `DemoDataSeeder`, which
+creates stable local accounts, role assignments, channels, threads, replies,
+safe activity records, and finished AI workflow history. Seed records use
+stable identifiers so `make seed` can be run repeatedly. It is restricted to
+`APP_ENV=local`; high-volume pagination data is provided separately by
+`db:seed-load`.
 
 ## Connection and migration troubleshooting
 

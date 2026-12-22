@@ -34,6 +34,7 @@ from ignite.database.factories.role import RoleFactory
 from ignite.database.factories.thread import ThreadFactory
 from ignite.database.factories.user import UserFactory
 from ignite.database.seeders.database_seeder import DatabaseSeeder
+from ignite.database.seeders.demo_data import DemoDataSeeder
 from ignite.database.seeders.forums import ForumSeeder
 from ignite.database.seeders.rbac import RbacSeeder
 from ignite.database.seeders.users import UserSeeder
@@ -66,9 +67,28 @@ class DatabaseServiceProvider(Provider):
         self.provide(RoleFactory, scope=Scope.REQUEST)
         self.provide(UserSeeder, scope=Scope.REQUEST)
         self.provide(ForumSeeder, scope=Scope.REQUEST)
-        self.provide(DatabaseSeeder, scope=Scope.REQUEST)
+        self.provide(DemoDataSeeder, scope=Scope.REQUEST)
+        self.provide(self.database_seeder, scope=Scope.REQUEST)
         self.provide(RbacSeeder, scope=Scope.REQUEST)
         self.provide(self.session, scope=Scope.REQUEST)
+
+    def database_seeder(
+        self,
+        config: Config,
+        rbac: RbacSeeder,
+        demo_data: DemoDataSeeder,
+    ) -> DatabaseSeeder:
+        """Compose the default seeder from its ordered components.
+
+        Args:
+            config: Application configuration.
+            rbac: Built-in RBAC and admin seeder.
+            demo_data: Local demo dataset seeder.
+
+        Returns:
+            The application database seeder.
+        """
+        return DatabaseSeeder(config, rbac, demo_data)
 
     def database_health(self, engine: AsyncEngine) -> DatabaseHealth:
         """Build the database health check on the shared engine.

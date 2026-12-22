@@ -1,39 +1,49 @@
-"""Database seeder.
+"""Compose the safe, local demo database seeders.
 
-This module implements the database seeder.
+This module implements the default database seeding workflow.
 """
 
-from ignite.database.seeders.forums import (
-    ForumSeeder,
-)
+from ignite.app.support.repository import Config
 from ignite.database.seeders.seeder import Seeder
-from ignite.database.seeders.users import (
-    UserSeeder,
-)
 
 
 class DatabaseSeeder(Seeder):
-    """Run the application's default seeders.
+    """Seed RBAC and the complete local demo dataset.
 
     Attributes:
-        users: User seeder.
-        forums: Forum seeder.
+        config: Application configuration.
+        rbac: Built-in roles, permissions, and administrator seeder.
+        demo_data: Accounts, forum, activity, and AI history seeder.
     """
 
-    def __init__(self, users: UserSeeder, forums: ForumSeeder) -> None:
-        """Store the seeders to run.
+    def __init__(
+        self,
+        config: Config,
+        rbac: Seeder,
+        demo_data: Seeder,
+    ) -> None:
+        """Store configuration and the component seeders.
 
         Args:
-            users: User seeder.
-            forums: Forum seeder.
+            config: Application configuration.
+            rbac: Built-in RBAC seeder.
+            demo_data: Local demo dataset seeder.
         """
-        self.users = users
-        self.forums = forums
+        self.config = config
+        self.rbac = rbac
+        self.demo_data = demo_data
 
     async def run(self) -> None:
-        """Run every default seeder.
+        """Seed the complete dataset, only in a local environment.
 
-        Every default seeder runs in declaration order.
+        RBAC is created first so demo users can be assigned the built-in
+        roles. Refuse to create accounts with a shared demo password outside
+        local development.
         """
-        await self.users.run()
-        await self.forums.run()
+        if self.config.require_str("app.env") != "local":
+            message = (
+                "Demo database seeding is available only with APP_ENV=local."
+            )
+            raise RuntimeError(message)
+        await self.rbac.run()
+        await self.demo_data.run()
