@@ -137,6 +137,7 @@ async def seed_demo_database() -> None:
     Only local development environments may create shared-password accounts.
     """
     from ignite.database.seeders.demo_data import DemoDataSeeder
+    from ignite.database.seeders.rbac import RbacSeeder
 
     async with console_container() as container, container() as request:
         config = await request.get(Config)
@@ -145,8 +146,10 @@ async def seed_demo_database() -> None:
                 "Demo database seeding is available only with APP_ENV=local."
             )
             raise SystemExit(message)
-        seeder = await request.get(DemoDataSeeder)
-        await seeder.run()
+        rbac = await request.get(RbacSeeder)
+        await rbac.run()
+        demo = await request.get(DemoDataSeeder)
+        await demo.run()
 
 
 def rbac_seed() -> None:

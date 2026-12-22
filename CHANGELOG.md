@@ -4,6 +4,12 @@ All notable changes to this project will be documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- `db:seed-demo` now seeds RBAC and the configured administrator before demo
+  fixtures, so it works on a freshly migrated database without a separate
+  `rbac:seed` step.
+
 ## [0.2.0] - 2026-12-23
 
 ### Added

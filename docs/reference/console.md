@@ -137,9 +137,9 @@ password `password123`; `make seed-load-purge` removes load-test accounts and
 their related content. Rerunning `make seed` keeps seeded records and does not
 duplicate them.
 
-`db:seed-demo` seeds only the small demo workspace and requires that
-`rbac:seed` has already created the built-in roles and administrator. It is
-used by the E2E target to avoid creating millions of records for browser tests.
+`db:seed-demo` seeds the built-in RBAC catalog, configured administrator, and
+small demo workspace without creating load-test records. It is used by the E2E
+target to avoid creating millions of records for browser tests.
 
 ## Queue inspection
 

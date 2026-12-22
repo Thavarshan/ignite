@@ -63,7 +63,6 @@ For a quick local demo, seed the built-in roles and permissions, configured
 administrator, and the small demo workspace:
 
 ```bash
-make rbac-seed
 make seed-demo
 ```
 

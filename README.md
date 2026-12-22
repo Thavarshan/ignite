@@ -157,7 +157,6 @@ Prepare the database, then seed roles and the default administrator:
 
 ```bash
 make migrate
-make rbac-seed
 make seed-demo   # small demo data
 # make seed      # optional: also creates 1M users and 1M threads for load testing
 ```

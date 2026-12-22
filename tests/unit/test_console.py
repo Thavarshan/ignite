@@ -13,6 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from ignite.app.foundation.loader import load_config
 from ignite.app.repositories.rate_limit import SqlRateLimitRepository
 from ignite.app.support.repository import Config
+from ignite.database.seeders.demo_data import DemoDataSeeder
+from ignite.database.seeders.rbac import RbacSeeder
 from ignite.routes.console import COMMANDS, queue_work
 from ignite.routes.console.commands import (
     about,
@@ -288,8 +290,17 @@ async def test_seed_demo_runs_only_in_local_environment(
     config = Config({"app": {"env": environment}})
 
     class FakeSeeder:
+        def __init__(self, name: str) -> None:
+            self.name = name
+
         async def run(self) -> None:
-            events.append("demo")
+            events.append(self.name)
+
+    dependencies: dict[type[Any], Any] = {
+        Config: config,
+        RbacSeeder: FakeSeeder("rbac"),
+        DemoDataSeeder: FakeSeeder("demo"),
+    }
 
     class FakeRequest:
         async def __aenter__(self) -> FakeRequest:
@@ -304,7 +315,7 @@ async def test_seed_demo_runs_only_in_local_environment(
             return None
 
         async def get(self, dependency: type[Any]) -> Any:
-            return config if dependency is Config else FakeSeeder()
+            return dependencies[dependency]
 
     class FakeContainer:
         def __call__(self) -> FakeRequest:
@@ -320,7 +331,7 @@ async def test_seed_demo_runs_only_in_local_environment(
 
     if environment == "local":
         await seed_demo_database()
-        assert events == ["demo", "closed"]
+        assert events == ["rbac", "demo", "closed"]
     else:
         with pytest.raises(SystemExit, match="APP_ENV=local"):
             await seed_demo_database()
