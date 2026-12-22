@@ -34,6 +34,7 @@ from ignite.app.contracts import (
 from ignite.app.events import (
     ChannelCreated,
     DeferredEventDispatcher,
+    PasswordResetRequested,
     RoleAssigned,
     SyncEventDispatcher,
     UserAuthenticated,
@@ -70,6 +71,7 @@ from ignite.app.repositories.rate_limit import SqlRateLimiter
 from ignite.app.repositories.role import SqlRoleRepository
 from ignite.app.repositories.thread import SqlThreadRepository
 from ignite.app.repositories.user import SqlUserRepository
+from ignite.app.repositories.user_activity import SqlUserActivityRepository
 from ignite.app.repositories.workflow_run import SqlWorkflowRunRepository
 from ignite.app.services.auth import AuthService
 from ignite.app.services.channel import ChannelService
@@ -325,27 +327,50 @@ async def test_event_provider_wires_listeners(
     jobs = RecordingJobDispatcher()
     notifier = RecordingNotifier()
     broadcaster = RecordingBroadcaster()
-    notifications = provider.notification_listeners(
+    activities = SqlUserActivityRepository(session)
+    request_listeners = provider.request_event_listeners(
         jobs,
         notifier,
         SqlThreadRepository(session),
         SqlUserRepository(session),
         SqlRoleRepository(session),
+        activities,
     )
     dispatcher = provider.sync_dispatcher(
         SendWelcomeEmail(jobs),
         SendAccountUpdatedEmail(jobs),
         SendAccountDeletedEmail(jobs),
         NotifyAccountChange(notifier),
-        notifications,
+        request_listeners,
         broadcaster,
     )
 
     assert isinstance(dispatcher, EventDispatcher)
     assert isinstance(dispatcher, SyncEventDispatcher)
 
+    ada = await SqlUserRepository(session).add(
+        User(
+            name="Ada",
+            username="ada",
+            email="ada@example.com",
+            password="hash",
+        ),
+    )
+    grace = await SqlUserRepository(session).add(
+        User(
+            name="Grace",
+            username="grace",
+            email="grace@example.com",
+            password="hash",
+        ),
+    )
+
     await dispatcher.dispatch(
-        UserRegistered(user_id=1, name="Ada", email="ada@example.com"),
+        UserRegistered(
+            user_id=ada.id,
+            name="Ada",
+            email="ada@example.com",
+        ),
     )
 
     assert len(jobs.jobs) == 1
@@ -353,12 +378,19 @@ async def test_event_provider_wires_listeners(
     assert len(broadcaster.broadcasts) == 1
 
     await dispatcher.dispatch(
-        UserAuthenticated(user_id=1, email="ada@example.com"),
+        UserAuthenticated(user_id=ada.id, email="ada@example.com"),
     )
 
     assert len(jobs.jobs) == 1
     assert len(notifier.notifications) == 1
     assert len(broadcaster.broadcasts) == 1
+
+    await dispatcher.dispatch(PasswordResetRequested(user_id=ada.id))
+    activity = await activities.list_for_user(ada.id)
+    assert "security.password_reset_requested" in {
+        entry.action for entry in activity
+    }
+    assert len(jobs.jobs) == 2
 
     channel = ChannelCreated(
         channel_id=1,
@@ -367,16 +399,20 @@ async def test_event_provider_wires_listeners(
         user_id=1,
     )
     await dispatcher.dispatch(channel)
-    await dispatcher.dispatch(RoleAssigned(user_id=1, role_id=2))
+    await dispatcher.dispatch(RoleAssigned(user_id=ada.id, role_id=2))
 
     assert ("channels", channel) in broadcaster.broadcasts
     assert len(broadcaster.broadcasts) == 2
 
     await dispatcher.dispatch(
-        UserInvited(user_id=2, name="Grace", email="grace@example.com"),
+        UserInvited(
+            user_id=grace.id,
+            name="Grace",
+            email="grace@example.com",
+        ),
     )
 
-    assert len(jobs.jobs) == 2
+    assert len(jobs.jobs) == 3
 
 
 async def test_container_resolves_contracts() -> None:

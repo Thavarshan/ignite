@@ -5,6 +5,8 @@ import { ListSkeleton } from "@/components/common/list-skeleton";
 import { ProfileSummary } from "@/components/common/profile-summary";
 import { ResourceView } from "@/components/common/resource-view";
 import { AppShell } from "@/components/layout/app-shell";
+import { UserActivityTimeline } from "@/components/common/user-activity-timeline";
+import { useAuth } from "@/contexts/auth-context";
 import { useApiResource } from "@/hooks/use-api-resource";
 import { useRequireAuth } from "@/hooks/use-require-auth";
 import { usersApi, type User } from "@/lib/api";
@@ -35,12 +37,14 @@ function ProfileContent({
   username: string;
   viewer: User | null;
 }) {
+  const { isAdmin } = useAuth();
   const profile = useApiResource(
     username ? `user:${token}:${username}` : null,
     () => usersApi.get(token, username),
   );
 
   const name = profile.data?.name ?? "Profile";
+  const isSelf = viewer?.username === profile.data?.username;
 
   return (
     <>
@@ -61,10 +65,15 @@ function ProfileContent({
           skeleton={<ListSkeleton rows={1} rowClassName="h-24 w-full" />}
         >
           {profile.data ? (
-            <ProfileSummary
-              profile={profile.data}
-              isSelf={viewer?.username === profile.data.username}
-            />
+            <div className="space-y-6">
+              <ProfileSummary profile={profile.data} isSelf={isSelf} />
+              {isSelf || isAdmin ? (
+                <UserActivityTimeline
+                  token={token}
+                  username={profile.data.username}
+                />
+              ) : null}
+            </div>
           ) : null}
         </ResourceView>
       </AppShell>

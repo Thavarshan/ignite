@@ -109,23 +109,33 @@ class RoleManager(Protocol):
         self,
         user_id: int,
         role_ids: Sequence[int],
+        *,
+        actor_user_id: int | None = None,
     ) -> Sequence[Role]:
         """Replace the roles assigned to the user with ``user_id``.
 
         Args:
             user_id: Identifier of the user.
             role_ids: Identifiers of the roles to assign.
+            actor_user_id: Identifier of the user making the change.
 
         Returns:
             Every role assigned to the user afterwards.
         """
         ...
 
-    async def detach_role(self, user_id: int, role_id: int) -> None:
+    async def detach_role(
+        self,
+        user_id: int,
+        role_id: int,
+        *,
+        actor_user_id: int | None = None,
+    ) -> None:
         """Remove the role with ``role_id`` from the user with ``user_id``.
 
         Args:
             user_id: Identifier of the user.
             role_id: Identifier of the role.
+            actor_user_id: Identifier of the user making the change.
         """
         ...

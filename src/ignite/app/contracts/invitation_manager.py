@@ -26,6 +26,7 @@ class InvitationManager(Protocol):
         name: str,
         email: str,
         role: Role = Role.USER,
+        actor_user_id: int | None = None,
     ) -> User:
         """Create a user with ``role`` and send an invitation to set a password.
 
@@ -33,16 +34,23 @@ class InvitationManager(Protocol):
             name: Name of the record.
             email: Email address.
             role: Predefined role assigned to the new user.
+            actor_user_id: Identifier of the user creating the invitation.
 
         Returns:
             The new user.
         """
         ...
 
-    async def resend_invitation(self, user: User) -> None:
+    async def resend_invitation(
+        self,
+        user: User,
+        *,
+        actor_user_id: int | None = None,
+    ) -> None:
         """Queue a new invitation email for a user who has not set a password.
 
         Args:
             user: User still waiting on their invitation.
+            actor_user_id: Identifier of the user resending it.
         """
         ...

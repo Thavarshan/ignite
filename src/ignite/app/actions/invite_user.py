@@ -29,6 +29,7 @@ class InviteUserAction:
         name: str,
         email: str,
         role: Role = Role.USER,
+        actor_user_id: int | None = None,
     ) -> User:
         """Create a user with ``role`` and send the invitation.
 
@@ -36,6 +37,7 @@ class InviteUserAction:
             name: Name of the record.
             email: Email address.
             role: Predefined role assigned to the new user.
+            actor_user_id: Identifier of the inviting user.
 
         Returns:
             The new user.
@@ -44,4 +46,5 @@ class InviteUserAction:
             name=name,
             email=email,
             role=role,
+            actor_user_id=actor_user_id,
         )

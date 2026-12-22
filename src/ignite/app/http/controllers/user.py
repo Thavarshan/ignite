@@ -12,6 +12,7 @@ from ignite.app.actions.delete_user import DeleteUserAction
 from ignite.app.actions.invite_user import InviteUserAction
 from ignite.app.actions.resend_invitation import ResendInvitationAction
 from ignite.app.actions.update_user import UpdateUserAction
+from ignite.app.contracts.activity_manager import ActivityManager
 from ignite.app.contracts.user_manager import (
     UserManager,
 )
@@ -20,6 +21,10 @@ from ignite.app.http.requests.invite_user import InviteUserRequest
 from ignite.app.http.requests.paginate import PaginateRequest
 from ignite.app.http.requests.update_user import UpdateUserRequest
 from ignite.app.http.resources.user import UserResource
+from ignite.app.http.resources.user_activity import (
+    UserActivityPageResource,
+    UserActivityResource,
+)
 from ignite.app.http.resources.user_profile import UserProfileResource
 from ignite.app.http.resources.users import UsersResource
 from ignite.app.models.user import User
@@ -86,6 +91,7 @@ class UserController(Controller):
             name=request.name,
             email=request.email,
             role=request.role,
+            actor_user_id=current.id,
         )
         return UserResource.model_validate(created)
 
@@ -108,7 +114,7 @@ class UserController(Controller):
         """
         self.authorize(policy.create(current))
         record = await users.get_by_username(username)
-        await action.execute(record)
+        await action.execute(record, actor_user_id=current.id)
 
     async def show(
         self,
@@ -134,6 +140,41 @@ class UserController(Controller):
             return UserResource.model_validate(record)
         self.authorize(policy.view_profile(current, record))
         return UserProfileResource.model_validate(record)
+
+    async def activity(
+        self,
+        username: str,
+        current: FromDishka[User],
+        users: FromDishka[UserManager],
+        activities: FromDishka[ActivityManager],
+        page: Annotated[PaginateRequest, Query()],
+        policy: FromDishka[UserPolicy],
+    ) -> UserActivityPageResource:
+        """Return an authorized user's activity timeline.
+
+        Args:
+            username: Username whose activity is requested.
+            current: Authenticated caller.
+            users: User manager resolving the profile owner.
+            activities: Activity timeline manager.
+            page: Pagination query parameters.
+            policy: User authorization policy.
+
+        Returns:
+            One page of activity and its total count.
+        """
+        record = await users.get_by_username(username)
+        self.authorize(policy.view_activity(current, record))
+        return UserActivityPageResource(
+            data=[
+                UserActivityResource.model_validate(item)
+                for item in await activities.list_for_user(
+                    record.id,
+                    page.page(),
+                )
+            ],
+            total=await activities.count_for_user(record.id),
+        )
 
     async def update(
         self,

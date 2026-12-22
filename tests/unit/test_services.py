@@ -3,7 +3,12 @@
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ignite.app.events import UserDeleted, UserRegistered, UserUpdated
+from ignite.app.events import (
+    PasswordChanged,
+    UserDeleted,
+    UserRegistered,
+    UserUpdated,
+)
 from ignite.app.exceptions import (
     EmailAlreadyRegisteredError,
     InvalidCredentialsError,
@@ -142,9 +147,12 @@ async def test_update_fields(
     assert updated.email == "ada.lovelace@example.com"
     assert updated.token_version == 1
     assert verify_password("new-password", updated.password)
-    event = dispatcher.events[-1]
+    event = next(
+        item for item in dispatcher.events if isinstance(item, UserUpdated)
+    )
     assert isinstance(event, UserUpdated)
     assert event.name == "Ada Lovelace"
+    assert isinstance(dispatcher.events[-1], PasswordChanged)
 
 
 async def test_update_allows_same_email(

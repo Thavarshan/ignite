@@ -12,6 +12,7 @@ from ignite.app.enums.resource import Resource
 from ignite.app.policies.access import (
     allows_owned_action,
     has_permission,
+    is_admin,
     permission_name_for,
 )
 
@@ -70,6 +71,18 @@ class UserPolicy:
             Whether the condition holds.
         """
         return True
+
+    def view_activity(self, user: User, record: User) -> bool:
+        """Allow the profile owner or an administrator to view activity.
+
+        Args:
+            user: Authenticated user.
+            record: User whose history is requested.
+
+        Returns:
+            Whether the user may view this activity timeline.
+        """
+        return user.id == record.id or is_admin(user)
 
     def update(self, user: User, record: User) -> bool:
         """Allow updating only one's own record with the update permission.

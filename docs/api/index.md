@@ -24,6 +24,7 @@ and documentation endpoints.
 | `GET` | `/v1/workflows/runs/{run_id}` | Yes | No | Read a run owned by the caller |
 | `GET` | `/v1/users` | Yes | No | List the caller's own record |
 | `GET` | `/v1/users/{username}` | Yes | No | Read the caller's own record |
+| `GET` | `/v1/users/{username}/activity` | Yes | No | Read the caller's activity (or any user's as an administrator) |
 | `PUT` | `/v1/users/{username}` | Yes | No | Update the caller's own record |
 | `DELETE` | `/v1/users/{username}` | Yes | No | Delete the caller's own record |
 | `GET` | `/v1/channels` | Yes | No | List forum channels |

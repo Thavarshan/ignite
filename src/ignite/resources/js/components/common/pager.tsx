@@ -10,14 +10,24 @@ interface PagerProps {
   offset: number;
   limit: number;
   count: number;
+  total?: number;
+  loading?: boolean;
   onOffsetChange: (offset: number) => void;
 }
 
-/** Offset pager. The API does not return totals, so "next" is enabled when a
- * full page was received. */
-export function Pager({ offset, limit, count, onOffsetChange }: PagerProps) {
+/** Offset pager for APIs with or without a total count. */
+export function Pager({
+  offset,
+  limit,
+  count,
+  total,
+  loading = false,
+  onOffsetChange,
+}: PagerProps) {
   const hasPrevious = offset > 0;
-  const hasNext = count >= limit;
+  const hasNext = total === undefined ? count >= limit : offset + count < total;
+  const canGoPrevious = hasPrevious && !loading;
+  const canGoNext = hasNext && !loading;
 
   if (!hasPrevious && !hasNext) {
     return null;
@@ -29,13 +39,13 @@ export function Pager({ offset, limit, count, onOffsetChange }: PagerProps) {
         <PaginationItem>
           <PaginationPrevious
             href="#"
-            aria-disabled={!hasPrevious}
+            aria-disabled={!canGoPrevious}
             className={
-              hasPrevious ? undefined : "pointer-events-none opacity-50"
+              canGoPrevious ? undefined : "pointer-events-none opacity-50"
             }
             onClick={(event) => {
               event.preventDefault();
-              if (hasPrevious) {
+              if (canGoPrevious) {
                 onOffsetChange(Math.max(0, offset - limit));
               }
             }}
@@ -44,11 +54,11 @@ export function Pager({ offset, limit, count, onOffsetChange }: PagerProps) {
         <PaginationItem>
           <PaginationNext
             href="#"
-            aria-disabled={!hasNext}
-            className={hasNext ? undefined : "pointer-events-none opacity-50"}
+            aria-disabled={!canGoNext}
+            className={canGoNext ? undefined : "pointer-events-none opacity-50"}
             onClick={(event) => {
               event.preventDefault();
-              if (hasNext) {
+              if (canGoNext) {
                 onOffsetChange(offset + limit);
               }
             }}

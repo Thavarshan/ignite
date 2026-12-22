@@ -27,6 +27,7 @@ from ignite.app.models import (
     Role,
     Thread,
     User,
+    UserActivityRecord,
     WorkflowRunRecord,
 )
 from ignite.database import Base, build_database_url
@@ -50,6 +51,7 @@ REGISTERED_MODELS = (
     Role,
     Thread,
     User,
+    UserActivityRecord,
     WorkflowRunRecord,
 )
 target_metadata = Base.metadata

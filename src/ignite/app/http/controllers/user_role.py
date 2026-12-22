@@ -84,6 +84,7 @@ class UserRoleController(Controller):
                 for role in await action.execute(
                     user_id,
                     request.role_ids,
+                    actor_user_id=current.id,
                 )
             ],
         )
@@ -110,4 +111,8 @@ class UserRoleController(Controller):
         record = await users.get_by_username(username, for_update=True)
         user_id = record.id
         self.authorize(policy.manage_roles(current, record))
-        await action.execute(user_id, role_id)
+        await action.execute(
+            user_id,
+            role_id,
+            actor_user_id=current.id,
+        )

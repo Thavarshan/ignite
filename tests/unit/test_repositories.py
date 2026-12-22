@@ -2,6 +2,7 @@
 
 import asyncio
 from datetime import UTC, datetime, timedelta
+from uuid import uuid4
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
@@ -13,6 +14,7 @@ from ignite.app.repositories.rate_limit import (
     SqlRateLimitRepository,
 )
 from ignite.app.repositories.user import SqlUserRepository
+from ignite.app.repositories.user_activity import SqlUserActivityRepository
 
 
 async def test_add_flushes_generated_values(session: AsyncSession) -> None:
@@ -69,6 +71,44 @@ async def test_find_by_email_and_exists(session: AsyncSession) -> None:
     assert await repository.email_exists("ada@example.com")
     assert await repository.find_by_email("missing@example.com") is None
     assert not await repository.email_exists("missing@example.com")
+
+
+async def test_user_activity_record_is_idempotent(
+    session: AsyncSession,
+) -> None:
+    """Ignore a redelivered event without duplicating its activity row."""
+    user = await SqlUserRepository(session).add(
+        User(
+            name="Ada",
+            username="ada",
+            email="ada@example.com",
+            password="hash",
+        ),
+    )
+    repository = SqlUserActivityRepository(session)
+    event_id = uuid4()
+    occurred_at = datetime.now(UTC)
+    await repository.record(
+        event_id=event_id,
+        user_id=user.id,
+        actor_user_id=user.id,
+        action="auth.login",
+        details=None,
+        occurred_at=occurred_at,
+    )
+    await repository.record(
+        event_id=event_id,
+        user_id=user.id,
+        actor_user_id=user.id,
+        action="auth.logout",
+        details=None,
+        occurred_at=occurred_at,
+    )
+
+    entries = await repository.list_for_user(user.id)
+    assert len(entries) == 1
+    assert entries[0].action == "auth.login"
+    assert await repository.count_for_user(user.id) == 1
 
 
 async def test_delete_removes_record(session: AsyncSession) -> None:

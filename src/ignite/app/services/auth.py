@@ -118,9 +118,18 @@ class AuthService(DispatchesEvents, Authenticator):
             email=email,
             password=password,
         )
-        await assign_predefined_role(self.roles, user.id, role)
+        await assign_predefined_role(
+            self.roles,
+            user.id,
+            role,
+            actor_user_id=user.id,
+        )
         await self.dispatch(
-            UserRegistered(user_id=user.id, name=user.name, email=user.email),
+            UserRegistered(
+                user_id=user.id,
+                name=user.name,
+                email=user.email,
+            ),
         )
         return self._result(user)
 
@@ -136,7 +145,10 @@ class AuthService(DispatchesEvents, Authenticator):
         """
         user = await self.users.authenticate(email=email, password=password)
         await self.dispatch(
-            UserAuthenticated(user_id=user.id, email=user.email),
+            UserAuthenticated(
+                user_id=user.id,
+                email=user.email,
+            ),
         )
         return self._result(user)
 
@@ -271,7 +283,10 @@ class AuthService(DispatchesEvents, Authenticator):
         """
         await self.users.revoke_tokens(user.id)
         await self.dispatch(
-            UserLoggedOut(user_id=user.id, email=user.email),
+            UserLoggedOut(
+                user_id=user.id,
+                email=user.email,
+            ),
         )
 
     def _result(self, user: User) -> AuthResult:

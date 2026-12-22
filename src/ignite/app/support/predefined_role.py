@@ -12,6 +12,8 @@ async def assign_predefined_role(
     roles: RoleManager,
     user_id: int,
     role: Role,
+    *,
+    actor_user_id: int | None = None,
 ) -> None:
     """Attach the seeded role matching ``role`` to the user.
 
@@ -22,6 +24,7 @@ async def assign_predefined_role(
         roles: Role manager that owns the role assignments.
         user_id: Identifier of the user receiving the role.
         role: Predefined role to assign.
+        actor_user_id: Identifier of the user assigning the role.
 
     Raises:
         RoleNotFoundError: When an elevated role has not been seeded.
@@ -34,4 +37,8 @@ async def assign_predefined_role(
         if role is not Role.USER:
             raise RoleNotFoundError
         return
-    await roles.sync_roles(user_id, [match.id])
+    await roles.sync_roles(
+        user_id,
+        [match.id],
+        actor_user_id=actor_user_id,
+    )

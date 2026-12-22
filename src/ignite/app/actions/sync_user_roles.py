@@ -28,14 +28,21 @@ class SyncUserRolesAction:
         self,
         user_id: int,
         role_ids: Sequence[int],
+        *,
+        actor_user_id: int | None = None,
     ) -> Sequence[Role]:
         """Assign ``role_ids`` to the user, replacing previous roles.
 
         Args:
             user_id: Identifier of the user.
             role_ids: Identifiers of the roles to assign.
+            actor_user_id: Identifier of the user making the change.
 
         Returns:
             Every role assigned to the user afterwards.
         """
-        return await self.roles.sync_roles(user_id, role_ids)
+        return await self.roles.sync_roles(
+            user_id,
+            role_ids,
+            actor_user_id=actor_user_id,
+        )

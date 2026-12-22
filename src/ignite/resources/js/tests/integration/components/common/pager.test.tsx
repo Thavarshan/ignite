@@ -112,4 +112,40 @@ describe("Pager", () => {
 
     expect(onOffsetChange).not.toHaveBeenCalled();
   });
+
+  it("renders no controls for an exactly full single page", () => {
+    const { container } = render(
+      <Pager
+        offset={0}
+        limit={20}
+        count={20}
+        total={20}
+        onOffsetChange={vi.fn()}
+      />,
+    );
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("disables navigation while a page is loading", () => {
+    render(
+      <Pager
+        offset={20}
+        limit={20}
+        count={20}
+        total={40}
+        loading
+        onOffsetChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("link", PREVIOUS)).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    expect(screen.getByRole("link", NEXT)).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+  });
 });

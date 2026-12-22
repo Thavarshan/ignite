@@ -226,6 +226,50 @@ Changing the password:
 The response succeeds, but the token used for the update no longer works.
 Log in with the new password to obtain a fresh token.
 
+## View a user's activity
+
+```http
+GET /v1/users/{username}/activity?limit=20&offset=0
+Authorization: Bearer <token>
+```
+
+The profile owner and administrators can read this durable, newest-first
+timeline. Other signed-in members receive `403`, even when their role has
+`users:read` for its existing owner-scoped user operations.
+
+### Response `200 OK`
+
+```json
+{
+  "data": [
+    {
+      "id": 42,
+      "action": "security.password_changed",
+      "details": {"method": "password_reset"},
+      "occurred_at": "2026-12-22T17:20:00Z",
+      "actor_name": "Ada Lovelace"
+    }
+  ],
+  "total": 42
+}
+```
+
+The profile UI groups entries by date. The first version records account
+creation/invitations and updates, successful sign-ins and sign-outs, password
+reset requests and changes, role assignments/removals, and thread/reply
+creation. Passwords, reset tokens, email values, and reply bodies are never
+included in the activity details. Entries are written from the transactional
+event outbox and retained independently of its short delivery-retention window.
+
+### Errors
+
+| Status | Code | Cause |
+| --- | --- | --- |
+| `401` | `unauthenticated` | Missing or invalid token |
+| `403` | `forbidden` | Caller is neither the profile owner nor an administrator |
+| `404` | `user_not_found` | No user with that username |
+| `422` | `validation_error` | Invalid pagination parameter |
+
 ## Delete a user
 
 ```http

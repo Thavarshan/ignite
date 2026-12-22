@@ -208,6 +208,8 @@ class RoleService(DispatchesEvents, RoleManager):
         self,
         user_id: int,
         role_ids: Sequence[int],
+        *,
+        actor_user_id: int | None = None,
     ) -> Sequence[Role]:
         """Replace the roles assigned to the user with ``user_id``.
 
@@ -216,6 +218,7 @@ class RoleService(DispatchesEvents, RoleManager):
         Args:
             user_id: Identifier of the user.
             role_ids: Identifiers of the roles to assign.
+            actor_user_id: Identifier of the user making the change.
 
         Returns:
             Every role assigned to the user afterwards.
@@ -230,14 +233,30 @@ class RoleService(DispatchesEvents, RoleManager):
         await self.roles.replace_for_user(user_id, unique_ids)
         await forget_user_snapshot(self.cache, user_id)
         for role_id in attach:
-            await self.dispatch(RoleAssigned(user_id=user_id, role_id=role_id))
+            await self.dispatch(
+                RoleAssigned(
+                    user_id=user_id,
+                    role_id=role_id,
+                    actor_user_id=actor_user_id,
+                ),
+            )
         for role_id in detach:
             await self.dispatch(
-                RoleUnassigned(user_id=user_id, role_id=role_id)
+                RoleUnassigned(
+                    user_id=user_id,
+                    role_id=role_id,
+                    actor_user_id=actor_user_id,
+                ),
             )
         return await self.roles.for_user(user_id)
 
-    async def detach_role(self, user_id: int, role_id: int) -> None:
+    async def detach_role(
+        self,
+        user_id: int,
+        role_id: int,
+        *,
+        actor_user_id: int | None = None,
+    ) -> None:
         """Remove the role with ``role_id`` from the user with ``user_id``.
 
         Detaching a role that is not assigned is a no-op.
@@ -245,6 +264,7 @@ class RoleService(DispatchesEvents, RoleManager):
         Args:
             user_id: Identifier of the user.
             role_id: Identifier of the role.
+            actor_user_id: Identifier of the user making the change.
         """
         await self._require_user(user_id)
         await self.get(role_id)
@@ -255,7 +275,11 @@ class RoleService(DispatchesEvents, RoleManager):
         await self.roles.detach_from_user(user_id, role_id)
         await forget_user_snapshot(self.cache, user_id)
         await self.dispatch(
-            RoleUnassigned(user_id=user_id, role_id=role_id),
+            RoleUnassigned(
+                user_id=user_id,
+                role_id=role_id,
+                actor_user_id=actor_user_id,
+            ),
         )
 
     async def _guard_last_admin(

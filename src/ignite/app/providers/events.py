@@ -5,6 +5,7 @@ This module implements the domain event service provider.
 
 from dishka import Provider, Scope
 
+from ignite.app.contracts.activity_manager import ActivityManager
 from ignite.app.contracts.broadcaster import Broadcaster
 from ignite.app.contracts.event_dispatcher import EventDispatcher
 from ignite.app.contracts.job_dispatcher import JobDispatcher
@@ -19,6 +20,7 @@ from ignite.app.events import (
     ChannelUpdated,
     DeferredEventDispatcher,
     OutboxRelay,
+    PasswordChanged,
     PasswordResetRequested,
     PermissionAssigned,
     PermissionCreated,
@@ -61,12 +63,13 @@ from ignite.app.listeners import (
     NotifyAssignedAgent,
     NotifyReplyAuthor,
     NotifyRoleChange,
+    RecordUserActivity,
     SendAccountDeletedEmail,
     SendAccountUpdatedEmail,
     SendPasswordResetEmail,
     SendWelcomeEmail,
 )
-from ignite.app.listeners.notification_listeners import NotificationListeners
+from ignite.app.listeners.request_event_listeners import RequestEventListeners
 from ignite.app.listeners.send_invitation_email import SendInvitationEmail
 from ignite.app.repositories.outbox import SqlOutboxRepository
 from ignite.app.support.repository import Config
@@ -89,7 +92,7 @@ class EventServiceProvider(Provider):
         self.provide(SendAccountUpdatedEmail, scope=Scope.REQUEST)
         self.provide(SendAccountDeletedEmail, scope=Scope.REQUEST)
         self.provide(NotifyAccountChange, scope=Scope.APP)
-        self.provide(self.notification_listeners, scope=Scope.REQUEST)
+        self.provide(self.request_event_listeners, scope=Scope.REQUEST)
         self.provide(self.sync_dispatcher, scope=Scope.REQUEST)
         self.provide(
             SqlOutboxRepository,
@@ -100,15 +103,16 @@ class EventServiceProvider(Provider):
         self.provide(self.outbox_relay, scope=Scope.REQUEST)
         self.provide(self.dispatcher, scope=Scope.REQUEST)
 
-    def notification_listeners(
+    def request_event_listeners(
         self,
         jobs: JobDispatcher,
         notifier: Notifier,
         threads: ThreadRepository,
         users: UserRepository,
         roles: RoleRepository,
-    ) -> NotificationListeners:
-        """Build the listeners that notify users about activity.
+        activities: ActivityManager,
+    ) -> RequestEventListeners:
+        """Build the request-scoped event listeners.
 
         Args:
             jobs: Jobs to dispatch.
@@ -116,16 +120,18 @@ class EventServiceProvider(Provider):
             threads: Thread repository.
             users: User repository.
             roles: Role repository.
+            activities: User activity manager.
 
         Returns:
-            The bundle of notification listeners.
+            The request-scoped event listeners.
         """
-        return NotificationListeners(
+        return RequestEventListeners(
             reply_author=NotifyReplyAuthor(jobs, notifier, threads, users),
             role_change=NotifyRoleChange(jobs, notifier, roles, users),
             user_invited=SendInvitationEmail(jobs),
             assigned_agent=NotifyAssignedAgent(jobs, notifier, users),
             password_reset=SendPasswordResetEmail(jobs),
+            record_activity=RecordUserActivity(activities),
         )
 
     def sync_dispatcher(
@@ -134,7 +140,7 @@ class EventServiceProvider(Provider):
         updated: SendAccountUpdatedEmail,
         deleted: SendAccountDeletedEmail,
         notify: NotifyAccountChange,
-        notifications: NotificationListeners,
+        listeners: RequestEventListeners,
         broadcaster: Broadcaster,
     ) -> SyncEventDispatcher:
         """Provide the dispatcher with the default listener map.
@@ -148,7 +154,7 @@ class EventServiceProvider(Provider):
             updated: Send account updated email supplied by the caller.
             deleted: Send account deleted email supplied by the caller.
             notify: Notify account change supplied by the caller.
-            notifications: Notification listeners supplied by the caller.
+            listeners: Request-scoped event listeners supplied by the caller.
             broadcaster: Broadcaster supplied by the caller.
 
         Returns:
@@ -166,37 +172,64 @@ class EventServiceProvider(Provider):
         log_role = LogRoleEvent()
         broadcast_permission = BroadcastPermissionEvent(broadcaster)
         log_permission = LogPermissionEvent()
+        record_activity = listeners.record_activity
         return SyncEventDispatcher(
             {
-                UserRegistered: [welcome, notify, broadcast_user, log_user],
-                UserInvited: [notifications.user_invited],
-                UserUpdated: [updated, notify, broadcast_user, log_user],
+                UserRegistered: [
+                    welcome,
+                    notify,
+                    broadcast_user,
+                    log_user,
+                    record_activity,
+                ],
+                UserInvited: [listeners.user_invited, record_activity],
+                UserUpdated: [
+                    updated,
+                    notify,
+                    broadcast_user,
+                    log_user,
+                    record_activity,
+                ],
                 UserDeleted: [deleted, notify, broadcast_user, log_user],
-                UserAuthenticated: [log_user],
-                UserLoggedOut: [log_user],
-                PasswordResetRequested: [notifications.password_reset],
+                UserAuthenticated: [log_user, record_activity],
+                UserLoggedOut: [log_user, record_activity],
+                PasswordChanged: [record_activity],
+                PasswordResetRequested: [
+                    listeners.password_reset,
+                    record_activity,
+                ],
                 ChannelCreated: [broadcast_channel, log_channel],
                 ChannelUpdated: [broadcast_channel, log_channel],
                 ChannelDeleted: [broadcast_channel, log_channel],
                 ThreadCreated: [
                     broadcast_thread,
                     log_thread,
-                    notifications.assigned_agent,
+                    listeners.assigned_agent,
+                    record_activity,
                 ],
                 ThreadUpdated: [broadcast_thread, log_thread],
                 ThreadDeleted: [broadcast_thread, log_thread],
                 ReplyCreated: [
                     broadcast_reply,
                     log_reply,
-                    notifications.reply_author,
+                    listeners.reply_author,
+                    record_activity,
                 ],
                 ReplyUpdated: [broadcast_reply, log_reply],
                 ReplyDeleted: [broadcast_reply, log_reply],
                 RoleCreated: [broadcast_role, log_role],
                 RoleUpdated: [broadcast_role, log_role],
                 RoleDeleted: [broadcast_role, log_role],
-                RoleAssigned: [log_role, notifications.role_change],
-                RoleUnassigned: [log_role, notifications.role_change],
+                RoleAssigned: [
+                    log_role,
+                    listeners.role_change,
+                    record_activity,
+                ],
+                RoleUnassigned: [
+                    log_role,
+                    listeners.role_change,
+                    record_activity,
+                ],
                 PermissionCreated: [broadcast_permission, log_permission],
                 PermissionUpdated: [broadcast_permission, log_permission],
                 PermissionDeleted: [broadcast_permission, log_permission],

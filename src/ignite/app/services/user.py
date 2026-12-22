@@ -23,7 +23,12 @@ from ignite.app.contracts.user_repository import (
     UserRepository,
 )
 from ignite.app.enums.role import Role as RoleName
-from ignite.app.events import PasswordResetRequested, UserDeleted, UserUpdated
+from ignite.app.events import (
+    PasswordChanged,
+    PasswordResetRequested,
+    UserDeleted,
+    UserUpdated,
+)
 from ignite.app.exceptions import (
     EmailAlreadyRegisteredError,
     InvalidCredentialsError,
@@ -250,6 +255,13 @@ class UserService(DispatchesEvents, UserManager):
                 email=user.email,
             ),
         )
+        if password is not None:
+            await self.dispatch(
+                PasswordChanged(
+                    user_id=user.id,
+                    method="profile",
+                ),
+            )
         return user
 
     async def issue_setup_token(self, user_id: int) -> str:
@@ -297,6 +309,12 @@ class UserService(DispatchesEvents, UserManager):
         user.token_version = (user.token_version or 0) + 1
         user = await self._persist(user)
         await forget_user_snapshot(self.cache, user.id)
+        await self.dispatch(
+            PasswordChanged(
+                user_id=user.id,
+                method="invitation_setup",
+            ),
+        )
         return user
 
     async def request_password_reset(self, email: str) -> None:
@@ -365,6 +383,12 @@ class UserService(DispatchesEvents, UserManager):
         user.token_version = (user.token_version or 0) + 1
         user = await self._persist(user)
         await forget_user_snapshot(self.cache, user.id)
+        await self.dispatch(
+            PasswordChanged(
+                user_id=user.id,
+                method="password_reset",
+            ),
+        )
         return user
 
     async def revoke_tokens(self, user_id: int) -> None:

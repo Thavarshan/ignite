@@ -220,6 +220,7 @@ additional orchestration is needed (`me`, `models`, `users.index`,
 | `GET` | `/v1/workflows/runs/{run_id}` | `WorkflowController.show` | authenticate |
 | `GET` | `/v1/users` | `UserController.index` | authenticate |
 | `GET` | `/v1/users/{username}` | `UserController.show` | authenticate |
+| `GET` | `/v1/users/{username}/activity` | `UserController.activity` | authenticate |
 | `PUT` | `/v1/users/{username}` | `UserController.update` | authenticate |
 | `DELETE` | `/v1/users/{username}` | `UserController.destroy` | authenticate |
 | `GET` | `/v1/channels` | `ChannelController.index` | authenticate |

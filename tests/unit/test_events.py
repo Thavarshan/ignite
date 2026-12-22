@@ -10,6 +10,7 @@ from ignite.app.events import (
     UserRegistered,
     UserUpdated,
 )
+from ignite.app.events.codec import deserialize
 from ignite.bootstrap import create_container
 from tests.unit.fakes import MemoryOutbox, RecordingDispatcher
 
@@ -21,6 +22,21 @@ def test_event_exposes_name_and_timestamp() -> None:
     assert event.event_name == "UserRegistered"
     assert event.occurred_at.tzinfo is UTC
     assert isinstance(event.occurred_at, datetime)
+
+
+def test_legacy_event_payload_gets_a_stable_identifier() -> None:
+    """Keep old outbox rows idempotent when they lack an event identifier."""
+    payload = {
+        "occurred_at": "2026-12-22T12:00:00+00:00",
+        "user_id": 5,
+        "name": "Ada",
+        "email": "ada@example.com",
+    }
+
+    first = deserialize("UserRegistered", payload)
+    second = deserialize("UserRegistered", payload)
+
+    assert first.event_id == second.event_id
 
 
 async def test_dispatcher_calls_listeners_in_order() -> None:

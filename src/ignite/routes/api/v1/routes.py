@@ -88,6 +88,10 @@ routes.post(
 routes.get("/users/{username}", (UserController, "show")).middleware(
     authenticate,
 )
+routes.get(
+    "/users/{username}/activity",
+    (UserController, "activity"),
+).middleware(authenticate)
 routes.put("/users/{username}", (UserController, "update")).middleware(
     authenticate, throttle_writes
 )

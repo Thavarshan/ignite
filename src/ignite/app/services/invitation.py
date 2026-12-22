@@ -55,6 +55,7 @@ class InvitationService(DispatchesEvents, InvitationManager):
         name: str,
         email: str,
         role: Role = Role.USER,
+        actor_user_id: int | None = None,
     ) -> User:
         """Create a user with ``role`` and invite them to set a password.
 
@@ -65,6 +66,7 @@ class InvitationService(DispatchesEvents, InvitationManager):
             name: Name of the record.
             email: Email address.
             role: Predefined role assigned to the new user.
+            actor_user_id: Identifier of the user making the invitation.
 
         Returns:
             The new user.
@@ -75,29 +77,51 @@ class InvitationService(DispatchesEvents, InvitationManager):
             password=secrets.token_urlsafe(32),
             invitation_pending=True,
         )
-        await assign_predefined_role(self.roles, user.id, role)
-        await self._send(user)
+        await assign_predefined_role(
+            self.roles,
+            user.id,
+            role,
+            actor_user_id=actor_user_id,
+        )
+        await self._send(user, actor_user_id=actor_user_id)
         return user
 
-    async def resend_invitation(self, user: User) -> None:
+    async def resend_invitation(
+        self,
+        user: User,
+        *,
+        actor_user_id: int | None = None,
+    ) -> None:
         """Queue a new invitation email, which replaces the previous link.
 
         Args:
             user: User still waiting on their invitation.
+            actor_user_id: Identifier of the user resending it.
 
         Raises:
             InvitationNotPendingError: The user already set a password.
         """
         if not user.invitation_pending:
             raise InvitationNotPendingError
-        await self._send(user)
+        await self._send(user, actor_user_id=actor_user_id)
 
-    async def _send(self, user: User) -> None:
+    async def _send(
+        self,
+        user: User,
+        *,
+        actor_user_id: int | None = None,
+    ) -> None:
         """Dispatch the event that asks for an invitation email.
 
         Args:
             user: User to invite.
+            actor_user_id: Identifier of the user making the invitation.
         """
         await self.dispatch(
-            UserInvited(user_id=user.id, name=user.name, email=user.email),
+            UserInvited(
+                user_id=user.id,
+                name=user.name,
+                email=user.email,
+                actor_user_id=actor_user_id,
+            ),
         )

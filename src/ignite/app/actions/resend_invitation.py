@@ -22,10 +22,19 @@ class ResendInvitationAction:
         """
         self.invitations: InvitationManager = invitations
 
-    async def execute(self, user: User) -> None:
+    async def execute(
+        self,
+        user: User,
+        *,
+        actor_user_id: int | None = None,
+    ) -> None:
         """Issue a new invitation link for ``user``.
 
         Args:
             user: User still waiting on their invitation.
+            actor_user_id: Identifier of the user resending it.
         """
-        await self.invitations.resend_invitation(user)
+        await self.invitations.resend_invitation(
+            user,
+            actor_user_id=actor_user_id,
+        )

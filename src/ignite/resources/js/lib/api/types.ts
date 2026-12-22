@@ -9,6 +9,19 @@ export interface User {
 
 export type UserProfile = Pick<User, "name" | "username" | "created_at">;
 
+export interface UserActivity {
+  id: number;
+  action: string;
+  details: Record<string, string | number> | null;
+  occurred_at: string;
+  actor_name: string | null;
+}
+
+export interface UserActivityPage {
+  data: UserActivity[];
+  total: number;
+}
+
 export interface AuthResponse {
   token: string;
   token_type: string;

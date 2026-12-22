@@ -13,6 +13,7 @@ from ignite.app.models.reply import Reply
 from ignite.app.models.role import Role
 from ignite.app.models.thread import Thread
 from ignite.app.models.user import User
+from ignite.app.models.user_activity import UserActivityRecord
 from ignite.app.models.workflow_run import WorkflowRunRecord
 
 __all__ = [
@@ -26,5 +27,6 @@ __all__ = [
     "Role",
     "Thread",
     "User",
+    "UserActivityRecord",
     "WorkflowRunRecord",
 ]

@@ -96,6 +96,56 @@ async def test_show_another_user_returns_public_profile(
     }
 
 
+async def test_activity_is_owner_and_admin_only(
+    client: httpx.AsyncClient,
+) -> None:
+    """Keep account activity private from unrelated signed-in users."""
+    owner = await register_user(client)
+    other = await register_user(
+        client,
+        name="Grace",
+        email="grace@example.com",
+    )
+    username = owner["user"]["username"]
+
+    owner_response = await client.get(
+        f"/v1/users/{username}/activity",
+        headers=auth_header(owner["token"]),
+    )
+    forbidden_response = await client.get(
+        f"/v1/users/{username}/activity",
+        headers=auth_header(other["token"]),
+    )
+    admin_response = await client.get(
+        f"/v1/users/{username}/activity",
+        headers=await admin_headers(client),
+    )
+
+    assert owner_response.status_code == 200
+    activities = owner_response.json()["data"]
+    assert {entry["action"] for entry in activities} >= {
+        "account.registered",
+        "access.role_assigned",
+    }
+    assert all("email" not in entry for entry in activities)
+    assert all("event_id" not in entry for entry in activities)
+    assert all("actor_user_id" not in entry for entry in activities)
+    assert "ada@example.com" not in owner_response.text
+    assert "password" not in owner_response.text
+    assert forbidden_response.status_code == 403
+    assert admin_response.status_code == 200
+    assert admin_response.json()["total"] >= 2
+
+
+async def test_activity_requires_authentication(
+    client: httpx.AsyncClient,
+) -> None:
+    """Require authentication before accessing an activity timeline."""
+    response = await client.get("/v1/users/ada/activity")
+
+    assert response.status_code == 401
+
+
 async def test_show_missing_user(client: httpx.AsyncClient) -> None:
     """Return 404 for an unknown user."""
     registered = await register_user(client)

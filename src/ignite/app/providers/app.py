@@ -44,6 +44,7 @@ from ignite.app.actions.update_role import UpdateRoleAction
 from ignite.app.actions.update_thread import UpdateThreadAction
 from ignite.app.actions.update_user import UpdateUserAction
 from ignite.app.ai.model_catalog import ModelCatalog
+from ignite.app.contracts.activity_manager import ActivityManager
 from ignite.app.contracts.cache import Cache
 from ignite.app.contracts.channel_manager import ChannelManager
 from ignite.app.contracts.channel_repository import ChannelRepository
@@ -68,6 +69,7 @@ from ignite.app.repositories.reply import SqlReplyRepository
 from ignite.app.repositories.role import SqlRoleRepository
 from ignite.app.repositories.thread import SqlThreadRepository
 from ignite.app.repositories.user import SqlUserRepository
+from ignite.app.repositories.user_activity import SqlUserActivityRepository
 from ignite.app.services.channel import ChannelService
 from ignite.app.services.invitation import InvitationService
 from ignite.app.services.permission import PermissionService
@@ -99,6 +101,8 @@ class AppServiceProvider(Provider):
         for request_source in (
             SqlUserRepository,
             self.user_repository,
+            SqlUserActivityRepository,
+            self.activity_manager,
             self.user_service,
             self.user_manager,
             InvitationService,
@@ -155,6 +159,20 @@ class AppServiceProvider(Provider):
             DetachRolePermissionAction,
         ):
             self.provide(request_source, scope=Scope.REQUEST)
+
+    def activity_manager(
+        self,
+        repository: SqlUserActivityRepository,
+    ) -> ActivityManager:
+        """Expose the activity repository through its application contract.
+
+        Args:
+            repository: SQL activity repository.
+
+        Returns:
+            The repository through the activity manager contract.
+        """
+        return repository
 
     def hasher(self) -> Hasher:
         """Provide the configured password hasher.

@@ -7,6 +7,7 @@ import type {
   Role,
   UpdateUserInput,
   User,
+  UserActivityPage,
   UserProfile,
 } from "./types";
 
@@ -27,6 +28,17 @@ export const usersApi = {
 
   get(token: string, username: string): Promise<UserProfile> {
     return apiRequest<UserProfile>(`/v1/users/${username}`, { token });
+  },
+
+  activity(
+    token: string,
+    username: string,
+    page: Page = {},
+  ): Promise<UserActivityPage> {
+    return apiRequest<UserActivityPage>(
+      withQuery(`/v1/users/${username}/activity`, page),
+      { token },
+    );
   },
 
   update(

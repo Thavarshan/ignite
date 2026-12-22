@@ -20,6 +20,8 @@ export type {
   Thread,
   UpdateUserInput,
   User,
+  UserActivity,
+  UserActivityPage,
   WorkflowRun,
   WorkflowStatus,
 } from "./types";

@@ -21,11 +21,22 @@ class DetachUserRoleAction:
         """
         self.roles: RoleManager = roles
 
-    async def execute(self, user_id: int, role_id: int) -> None:
+    async def execute(
+        self,
+        user_id: int,
+        role_id: int,
+        *,
+        actor_user_id: int | None = None,
+    ) -> None:
         """Remove the role with ``role_id`` from the user.
 
         Args:
             user_id: Identifier of the user.
             role_id: Identifier of the role.
+            actor_user_id: Identifier of the user making the change.
         """
-        await self.roles.detach_role(user_id, role_id)
+        await self.roles.detach_role(
+            user_id,
+            role_id,
+            actor_user_id=actor_user_id,
+        )
