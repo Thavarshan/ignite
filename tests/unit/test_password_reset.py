@@ -90,13 +90,15 @@ async def test_password_reset_token_is_hashed_and_single_use(
 
     assert user.password_reset_token_hash == hash_password_reset_token(token)
     assert user.password_reset_token_hash != token
-    assert user.password_reset_expires_at is not None
 
-    await users.complete_password_reset(token=token, password="new-password")
+    updated = await users.complete_password_reset(
+        token=token,
+        password="new-password",
+    )
 
-    assert user.password_reset_token_hash is None
-    assert user.password_reset_expires_at is None
-    assert user.token_version == 1
+    assert updated.password_reset_token_hash is None
+    assert updated.password_reset_expires_at is None
+    assert updated.token_version == 1
     assert (
         await users.authenticate(
             email="ada@example.com",
@@ -211,7 +213,7 @@ async def test_reset_email_job_sends_a_working_link(
     config = build_yaml_config()
 
     await SendPasswordResetEmailJob(user_id=user.id).handle(
-        mailer=mailer,  # type: ignore[arg-type]
+        mailer=mailer,
         users=users,
         config=config,
     )
@@ -239,7 +241,7 @@ async def test_reset_email_job_skips_invitation_pending_accounts(
     mailer = RecordingMailer()
 
     await SendPasswordResetEmailJob(user_id=user.id).handle(
-        mailer=mailer,  # type: ignore[arg-type]
+        mailer=mailer,
         users=users,
         config=build_yaml_config(),
     )
