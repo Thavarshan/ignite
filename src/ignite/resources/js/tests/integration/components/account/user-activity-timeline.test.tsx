@@ -62,7 +62,40 @@ describe("UserActivityTimeline", () => {
       <UserActivityTimeline token={TOKEN} username={user.username} />,
     );
 
-    expect(await screen.findByText("No activity yet.")).toBeInTheDocument();
+    expect(await screen.findByText("No activity yet")).toBeInTheDocument();
+  });
+
+  it("does not repeat the profile owner as the actor on their own timeline", async () => {
+    server.use(
+      ...signIn({ user }),
+      http.get(
+        apiUrl(`/v1/users/${user.username}/activity`),
+        () =>
+          HttpResponse.json({
+            total: 1,
+            data: [
+              {
+                id: 1,
+                action: "auth.login",
+                details: null,
+                occurred_at: "2026-12-22T10:30:00Z",
+                actor_name: user.name,
+              },
+            ],
+          }),
+      ),
+    );
+    renderSignedIn(
+      <UserActivityTimeline
+        token={TOKEN}
+        username={user.username}
+        isSelf
+        profileName={user.name}
+      />,
+    );
+
+    expect(await screen.findByText("Signed in")).toBeInTheDocument();
+    expect(screen.queryByText(`by ${user.name}`)).not.toBeInTheDocument();
   });
 
   it("paginates through a long activity history", async () => {

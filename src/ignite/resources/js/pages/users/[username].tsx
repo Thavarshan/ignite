@@ -71,6 +71,8 @@ function ProfileContent({
                 <UserActivityTimeline
                   token={token}
                   username={profile.data.username}
+                  isSelf={isSelf}
+                  profileName={profile.data.name}
                 />
               ) : null}
             </div>
