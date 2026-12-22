@@ -13,6 +13,7 @@ from ignite.app.auth.guards import authenticate
 from ignite.app.http.controllers.auth import AuthController
 from ignite.app.http.controllers.channel import ChannelController
 from ignite.app.http.controllers.model import ModelController
+from ignite.app.http.controllers.password_reset import PasswordResetController
 from ignite.app.http.controllers.password_setup import PasswordSetupController
 from ignite.app.http.controllers.permission import PermissionController
 from ignite.app.http.controllers.reply import ReplyController
@@ -39,6 +40,16 @@ routes.post(
     status_code=status.HTTP_201_CREATED,
 ).middleware(throttle)
 routes.post("/login", (AuthController, "login")).middleware(throttle)
+routes.post(
+    "/password/forgot",
+    (PasswordResetController, "request"),
+    status_code=status.HTTP_202_ACCEPTED,
+).middleware(throttle)
+routes.post(
+    "/password/reset",
+    (PasswordResetController, "reset"),
+    status_code=status.HTTP_204_NO_CONTENT,
+).middleware(throttle)
 routes.get("/me", (AuthController, "me")).middleware(authenticate)
 routes.get("/models", (ModelController, "index")).middleware(authenticate)
 routes.get("/workflows/runs", (WorkflowController, "index")).middleware(

@@ -218,7 +218,9 @@ seeding and queue inspection.
 | Target | Runs |
 | --- | --- |
 | `make install` | `uv sync --group dev` and `npm ci` |
-| `make serve` | `uv run ignite serve` and `npm run dev` |
+| `make serve` | API, Vite, default/mail worker, and separate AI worker |
+| `make serve-queue` | `uv run ignite queue:work` (default and mail queues) |
+| `make serve-ai` | `uv run ignite queue:work --queue ai --concurrency $(AI_QUEUE_CONCURRENCY)` |
 | `make about` | `uv run ignite about` |
 | `make key-generate` | `uv run ignite key:generate` |
 | `make migrate` | `uv run ignite migrate` |

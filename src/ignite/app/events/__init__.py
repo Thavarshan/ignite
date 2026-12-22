@@ -10,6 +10,7 @@ from ignite.app.events.deferred_dispatcher import DeferredEventDispatcher
 from ignite.app.events.dispatcher import SyncEventDispatcher
 from ignite.app.events.event import Event
 from ignite.app.events.outbox_relay import OutboxRelay
+from ignite.app.events.password_reset_requested import PasswordResetRequested
 from ignite.app.events.permission_assigned import PermissionAssigned
 from ignite.app.events.permission_created import PermissionCreated
 from ignite.app.events.permission_deleted import PermissionDeleted
@@ -40,6 +41,7 @@ __all__ = [
     "DeferredEventDispatcher",
     "Event",
     "OutboxRelay",
+    "PasswordResetRequested",
     "PermissionAssigned",
     "PermissionCreated",
     "PermissionDeleted",

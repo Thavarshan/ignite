@@ -7,6 +7,8 @@ guards:
     algorithm: "${JWT_ALGORITHM:-HS256}"
     ttl: "${JWT_TTL:-3600}"
     issuer: "${JWT_ISSUER:-ignite}"
+password_reset:
+  ttl_seconds: "${AUTH_PASSWORD_RESET_TTL:-3600}"
 admin:
   name: "${ADMIN_NAME:-Admin}"
   email: "${ADMIN_EMAIL:-admin@example.com}"

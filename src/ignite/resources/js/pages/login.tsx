@@ -2,6 +2,7 @@ import { useState, type SubmitEvent } from "react";
 import { AuthFormPage } from "@/components/auth/auth-form-page";
 import { EmailField } from "@/components/auth/email-field";
 import { FormField } from "@/components/auth/form-field";
+import Link from "@/lib/link";
 import { useAuth } from "@/contexts/auth-context";
 import { useAuthPage } from "@/hooks/use-auth-page";
 import { useFormSubmission } from "@/hooks/use-form-submission";
@@ -74,6 +75,14 @@ export default function LoginPage() {
         error={fieldErrors.password}
         disabled={submitting}
       />
+      <div className="-mt-2 text-right text-sm">
+        <Link
+          href="/forgot-password"
+          className="font-medium text-foreground underline underline-offset-4"
+        >
+          Forgot password?
+        </Link>
+      </div>
     </AuthFormPage>
   );
 }

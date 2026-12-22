@@ -21,6 +21,7 @@ interface AuthFormPageProps {
   submitting: boolean;
   submitLabel: string;
   pendingLabel: string;
+  submitDisabled?: boolean;
   onSubmit: (event: SubmitEvent<HTMLFormElement>) => void;
   children: ReactNode;
 }
@@ -44,6 +45,7 @@ export function AuthFormPage({
   submitting,
   submitLabel,
   pendingLabel,
+  submitDisabled = false,
   onSubmit,
   children,
 }: AuthFormPageProps) {
@@ -74,7 +76,11 @@ export function AuthFormPage({
         <form onSubmit={onSubmit} noValidate className="space-y-4">
           {formError ? <FormAlert message={formError} /> : null}
           {children}
-          <Button type="submit" className="w-full" disabled={submitting}>
+          <Button
+            type="submit"
+            className="w-full"
+            disabled={submitting || submitDisabled}
+          >
             {submitting ? (
               <>
                 <Loader2 className="animate-spin" />

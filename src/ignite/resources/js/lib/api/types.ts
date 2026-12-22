@@ -37,6 +37,15 @@ export interface SetPasswordInput {
   password: string;
 }
 
+export interface RequestPasswordResetInput {
+  email: string;
+}
+
+export interface CompletePasswordResetInput {
+  token: string;
+  password: string;
+}
+
 export interface UpdateUserInput {
   name?: string | null;
   email?: string | null;

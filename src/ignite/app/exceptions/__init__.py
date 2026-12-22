@@ -25,6 +25,9 @@ from ignite.app.exceptions.invalid_credentials_error import (
 )
 from ignite.app.exceptions.invalid_job_error import InvalidJobError
 from ignite.app.exceptions.invalid_model_error import InvalidModelError
+from ignite.app.exceptions.invalid_password_reset_token_error import (
+    InvalidPasswordResetTokenError,
+)
 from ignite.app.exceptions.invalid_path_error import InvalidPathError
 from ignite.app.exceptions.invalid_permission_name_error import (
     InvalidPermissionNameError,
@@ -81,6 +84,7 @@ __all__ = [
     "InvalidCredentialsError",
     "InvalidJobError",
     "InvalidModelError",
+    "InvalidPasswordResetTokenError",
     "InvalidPathError",
     "InvalidPermissionNameError",
     "InvalidSetupTokenError",

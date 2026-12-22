@@ -111,6 +111,12 @@ uv run ignite queue:work --queue mail --concurrency 8
 uv run ignite queue:work --once
 ```
 
+During local development, `make serve` starts a worker for the configured
+default queues (`default` and `mail`) and a separate AI worker. The AI worker
+defaults to concurrency `2`; override it with
+`make serve AI_QUEUE_CONCURRENCY=4`. The separate process keeps long AI runs
+from delaying email delivery.
+
 Options:
 
 | Option | Meaning |

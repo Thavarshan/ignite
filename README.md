@@ -165,8 +165,13 @@ make seed        # optional sample data
 
 ```bash
 make serve       # API at http://127.0.0.1:8000, frontend at http://localhost:3000
-make queue-work  # in a second terminal: processes mail and AI jobs
 ```
+
+`make serve` also starts workers for the `default`/`mail` queues and the
+separate `ai` queue, so queued emails and background work are processed while
+developing. Set `AI_QUEUE_CONCURRENCY` to change the AI worker concurrency
+(default `2`). To run only the default and mail worker separately, use
+`make queue-work`.
 
 The frontend reads `VITE_API_URL` at build time (development defaults to
 `http://127.0.0.1:8000` and production builds call the same origin); set

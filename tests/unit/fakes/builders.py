@@ -69,6 +69,7 @@ def build_user_service(
         hasher=BcryptHasher(),
         events=events,
         roles=SqlRoleRepository(session),
+        config=build_yaml_config(),
         cache=cache,
     )
 

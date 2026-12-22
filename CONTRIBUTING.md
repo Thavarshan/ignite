@@ -26,9 +26,9 @@ make migrate
 make rbac-seed
 ```
 
-Then run the app with `make serve` (API on
-`http://127.0.0.1:8000`, frontend on `http://localhost:3000`) and a queue
-worker with `make queue-work` in a second terminal. See the
+Then run the full local app with `make serve` (API on
+`http://127.0.0.1:8000`, frontend on `http://localhost:3000`, plus default,
+mail, and AI queue workers). See the
 [installation guide](docs/getting-started/installation.md) and the
 [README](README.md) for the full walkthrough.
 

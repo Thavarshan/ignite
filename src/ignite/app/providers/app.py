@@ -5,6 +5,9 @@ This module implements the application service provider.
 
 from dishka import Provider, Scope
 
+from ignite.app.actions.complete_password_reset import (
+    CompletePasswordResetAction,
+)
 from ignite.app.actions.complete_password_setup import (
     CompletePasswordSetupAction,
 )
@@ -27,6 +30,7 @@ from ignite.app.actions.invite_user import InviteUserAction
 from ignite.app.actions.login import LoginUserAction
 from ignite.app.actions.logout_user import LogoutUserAction
 from ignite.app.actions.register_user import RegisterUserAction
+from ignite.app.actions.request_password_reset import RequestPasswordResetAction
 from ignite.app.actions.resend_invitation import ResendInvitationAction
 from ignite.app.actions.run_workflow import RunWorkflowAction
 from ignite.app.actions.sync_role_permissions import (
@@ -72,6 +76,7 @@ from ignite.app.services.role import RoleService
 from ignite.app.services.thread import ThreadService
 from ignite.app.services.user import UserService
 from ignite.app.support.hashing import BcryptHasher
+from ignite.app.support.repository import Config
 
 
 class AppServiceProvider(Provider):
@@ -124,6 +129,8 @@ class AppServiceProvider(Provider):
             InviteUserAction,
             ResendInvitationAction,
             CompletePasswordSetupAction,
+            RequestPasswordResetAction,
+            CompletePasswordResetAction,
             LoginUserAction,
             LogoutUserAction,
             RunWorkflowAction,
@@ -177,6 +184,7 @@ class AppServiceProvider(Provider):
         roles: RoleRepository,
         hasher: Hasher,
         events: EventDispatcher,
+        config: Config,
         cache: Cache,
     ) -> UserService:
         """Build the user service with the shared cache.
@@ -186,6 +194,7 @@ class AppServiceProvider(Provider):
             roles: Role repository.
             hasher: Password hasher.
             events: Event dispatcher.
+            config: Application settings.
             cache: Cache holding user snapshots.
 
         Returns:
@@ -196,6 +205,7 @@ class AppServiceProvider(Provider):
             hasher=hasher,
             events=events,
             roles=roles,
+            config=config,
             cache=cache,
         )
 

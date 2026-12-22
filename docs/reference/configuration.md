@@ -25,6 +25,7 @@ existing process variables.
 | `auth.guards.api.algorithm` | `JWT_ALGORITHM` | `HS256` | JWT signing algorithm |
 | `auth.guards.api.ttl` | `JWT_TTL` | `3600` | Token lifetime in seconds |
 | `auth.guards.api.issuer` | `JWT_ISSUER` | `ignite` | Required `iss` claim |
+| `auth.password_reset.ttl_seconds` | `AUTH_PASSWORD_RESET_TTL` | `3600` | Password reset token lifetime in seconds |
 
 ## `cache.yaml`
 
@@ -89,6 +90,8 @@ Tests use the same connection with the database name suffixed by `_test`.
 | `http.throttle.writes.window_seconds` | `60` | Window for the per-user write limit |
 | `http.throttle.invitations.max_attempts` | `HTTP_THROTTLE_INVITATIONS_MAX_ATTEMPTS` | `10` | Invitation emails per user per window |
 | `http.throttle.invitations.window_seconds` | `3600` | Window for the invitation limit |
+| `http.throttle.password_reset.max_attempts` | `HTTP_THROTTLE_PASSWORD_RESET_MAX_ATTEMPTS` | `5` | Password reset requests per normalized email per window |
+| `http.throttle.password_reset.window_seconds` | `HTTP_THROTTLE_PASSWORD_RESET_WINDOW_SECONDS` | `900` | Window for the per-email reset limit |
 | `http.trust_proxy` | `HTTP_TRUST_PROXY` | `false` | Read the client address from `X-Forwarded-For` |
 | `http.trusted_proxies` | `HTTP_TRUSTED_PROXIES` | `1` | Proxies in front of the app; the client is this many entries from the right of `X-Forwarded-For` |
 
@@ -181,6 +184,7 @@ No environment placeholders are used in this file. Edit it to add models.
 ```text
 APP_NAME APP_ENV APP_DEBUG APP_KEY APP_URL APP_WEB_URL ADMIN_NAME ADMIN_EMAIL ADMIN_PASSWORD
 AUTH_GUARD AUTH_REGISTRATION JWT_ALGORITHM JWT_TTL JWT_ISSUER
+AUTH_PASSWORD_RESET_TTL
 CACHE_DRIVER REDIS_URL CACHE_USER_TTL
 DB_CONNECTION DB_DRIVER DB_HOST DB_PORT DB_DATABASE DB_USERNAME
 DB_PASSWORD DB_POOL_SIZE DB_MAX_OVERFLOW DB_ECHO DB_RATE_LIMIT_POOL_SIZE
@@ -190,6 +194,7 @@ LOG_LEVEL LOG_JSON LOG_PATH
 MAIL_MAILER MAIL_FROM RESEND_API_KEY RESEND_BASE_URL
 QUEUE_CONCURRENCY QUEUE_POLL_INTERVAL QUEUE_RETRY_AFTER QUEUE_GC_EVERY_JOBS
 PROFILING_ENABLED HTTP_TRUST_PROXY HTTP_TRUSTED_PROXIES CORS_ALLOW_ORIGINS
+HTTP_THROTTLE_PASSWORD_RESET_MAX_ATTEMPTS HTTP_THROTTLE_PASSWORD_RESET_WINDOW_SECONDS
 FRONTEND_ENABLED FRONTEND_PUBLIC_DIR FRONTEND_API_URL
 METRICS_ENABLED SENTRY_DSN SENTRY_TRACES_SAMPLE_RATE
 OTEL_ENABLED OTEL_SERVICE_NAME OTEL_EXPORTER_OTLP_ENDPOINT

@@ -261,3 +261,76 @@ The password is set. The user then signs in with `POST /v1/login`.
 
 - Clears the setup token so the link cannot be used again.
 - Increments `users.token_version`, which signs out any existing sessions.
+
+## Request password reset
+
+```http
+POST /v1/password/forgot
+Content-Type: application/json
+```
+
+Request a password reset email. The same response is returned whether the
+address belongs to an active account, an invitation-pending account, or no
+account, so the endpoint does not reveal account existence. Eligible reset
+emails are queued for delivery.
+
+### Request body
+
+```json
+{
+  "email": "ada@example.com"
+}
+```
+
+### Response `202 Accepted`
+
+```json
+{
+  "message": "If an account exists for that email, password reset instructions will be sent."
+}
+```
+
+Requests are rate-limited per client address and normalized email. An
+additional per-email limit is configured by
+`HTTP_THROTTLE_PASSWORD_RESET_MAX_ATTEMPTS` and
+`HTTP_THROTTLE_PASSWORD_RESET_WINDOW_SECONDS`.
+
+## Complete password reset
+
+```http
+POST /v1/password/reset
+Content-Type: application/json
+```
+
+Complete a reset using the single-use token from the email link. Reset tokens
+are stored as hashes and expire after one hour by default; configure the
+lifetime with `AUTH_PASSWORD_RESET_TTL`.
+
+### Request body
+
+```json
+{
+  "token": "<token from the reset link>",
+  "password": "a new password"
+}
+```
+
+`password` must be at least 8 characters and at most 72 bytes in UTF-8.
+
+### Response `204 No Content`
+
+The password is changed. Sign in with the new password.
+
+### Errors
+
+| Status | Code | Cause |
+| --- | --- | --- |
+| `422` | `invalid_password_reset_token` | The link is unknown, already used, or expired |
+| `422` | `validation_error` | The password is too short or too long |
+| `429` | `too_many_requests` | Too many requests from one client |
+
+### Side effects
+
+- Clears the reset token so the link cannot be used again.
+- Increments `users.token_version`, invalidating existing sessions.
+- Clears any pending invitation setup token.

@@ -48,6 +48,29 @@ class SqlUserRepository(Repository[User], UserRepository):
         )
         return result.one_or_none()
 
+    async def find_by_password_reset_token_hash(
+        self,
+        token_hash: str,
+        *,
+        for_update: bool = False,
+    ) -> User | None:
+        """Return the user holding the reset token hash, or ``None``.
+
+        Args:
+            token_hash: SHA-256 digest stored on the user.
+            for_update: Lock the matching row until the transaction ends.
+
+        Returns:
+            The matching user, or ``None``.
+        """
+        statement = select(User).where(
+            User.password_reset_token_hash == token_hash,
+        )
+        if for_update:
+            statement = statement.with_for_update()
+        result = await self.session.scalars(statement)
+        return result.one_or_none()
+
     async def find_by_username(self, username: str) -> User | None:
         """Return the user with ``username`` or ``None``.
 

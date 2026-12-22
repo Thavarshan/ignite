@@ -23,10 +23,11 @@ from ignite.app.contracts.user_repository import (
     UserRepository,
 )
 from ignite.app.enums.role import Role as RoleName
-from ignite.app.events import UserDeleted, UserUpdated
+from ignite.app.events import PasswordResetRequested, UserDeleted, UserUpdated
 from ignite.app.exceptions import (
     EmailAlreadyRegisteredError,
     InvalidCredentialsError,
+    InvalidPasswordResetTokenError,
     InvalidSetupTokenError,
     UserNotFoundError,
 )
@@ -35,6 +36,7 @@ from ignite.app.pagination.page import Page
 from ignite.app.support.administrators import ensure_another_administrator
 from ignite.app.support.hashing import BcryptHasher
 from ignite.app.support.lookup import require_found
+from ignite.app.support.repository import Config
 from ignite.app.support.slug import unique_slug
 from ignite.app.support.transactions import translating_integrity_errors
 
@@ -49,6 +51,18 @@ def hash_setup_token(token: str) -> str:
 
     Args:
         token: Raw setup token.
+
+    Returns:
+        The hexadecimal SHA-256 digest of ``token``.
+    """
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def hash_password_reset_token(token: str) -> str:
+    """Return the SHA-256 hash stored in place of a password reset token.
+
+    Args:
+        token: Raw password reset token.
 
     Returns:
         The hexadecimal SHA-256 digest of ``token``.
@@ -72,6 +86,7 @@ class UserService(DispatchesEvents, UserManager):
         hasher: Hasher,
         events: EventDispatcher,
         roles: RoleRepository,
+        config: Config,
         cache: Cache | None = None,
     ) -> None:
         """Store the repository, hasher, dispatcher and cache.
@@ -82,12 +97,14 @@ class UserService(DispatchesEvents, UserManager):
             events: Event dispatcher.
             roles: Role repository.
             cache: Cache holding user snapshots, when configured.
+            config: Application settings.
         """
         self.users: UserRepository = users
         self.hasher: Hasher = hasher
         self.events: EventDispatcher = events
         self.roles: RoleRepository = roles
         self.cache: Cache | None = cache
+        self.config = config
 
     async def list(self, page: Page | None = None) -> Sequence[User]:
         """Return every user, or one page of them.
@@ -276,6 +293,74 @@ class UserService(DispatchesEvents, UserManager):
         user.setup_token_hash = None
         user.setup_token_expires_at = None
         user.invitation_pending = False
+        user.password = self.hasher.hash(password)
+        user.token_version = (user.token_version or 0) + 1
+        user = await self._persist(user)
+        await forget_user_snapshot(self.cache, user.id)
+        return user
+
+    async def request_password_reset(self, email: str) -> None:
+        """Queue a password reset for an eligible account, if it exists.
+
+        Args:
+            email: Address supplied by the unauthenticated user.
+        """
+        user = await self.users.find_by_email(email)
+        if user is None or user.invitation_pending:
+            return
+        await self.dispatch(PasswordResetRequested(user_id=user.id))
+
+    async def issue_password_reset_token(self, user_id: int) -> str:
+        """Create a fresh hashed password reset token for ``user_id``.
+
+        Args:
+            user_id: Identifier of the account to reset.
+
+        Returns:
+            The raw token to include in the email link.
+        """
+        user = await self.get(user_id)
+        token = secrets.token_urlsafe(32)
+        user.password_reset_token_hash = hash_password_reset_token(token)
+        ttl = self.config.require_int("auth.password_reset.ttl_seconds")
+        user.password_reset_expires_at = datetime.now(UTC) + timedelta(
+            seconds=ttl,
+        )
+        await self.users.save(user)
+        return token
+
+    async def complete_password_reset(
+        self,
+        *,
+        token: str,
+        password: str,
+    ) -> User:
+        """Set a new password and consume the reset token atomically.
+
+        Args:
+            token: Raw reset token from the email link.
+            password: New password selected by the user.
+
+        Returns:
+            The updated account.
+
+        Raises:
+            InvalidPasswordResetTokenError: If the token is invalid or expired.
+        """
+        user = await self.users.find_by_password_reset_token_hash(
+            hash_password_reset_token(token),
+            for_update=True,
+        )
+        if (
+            user is None
+            or user.password_reset_expires_at is None
+            or user.password_reset_expires_at <= datetime.now(UTC)
+        ):
+            raise InvalidPasswordResetTokenError
+        user.password_reset_token_hash = None
+        user.password_reset_expires_at = None
+        user.setup_token_hash = None
+        user.setup_token_expires_at = None
         user.password = self.hasher.hash(password)
         user.token_version = (user.token_version or 0) + 1
         user = await self._persist(user)

@@ -1,7 +1,9 @@
 import { apiRequest } from "./client";
 import type {
   AuthResponse,
+  CompletePasswordResetInput,
   LoginInput,
+  RequestPasswordResetInput,
   RegisterInput,
   SetPasswordInput,
   User,
@@ -24,6 +26,22 @@ export const authApi = {
 
   setPassword(input: SetPasswordInput): Promise<void> {
     return apiRequest<undefined>("/v1/password/setup", {
+      method: "POST",
+      body: input,
+    });
+  },
+
+  requestPasswordReset(
+    input: RequestPasswordResetInput,
+  ): Promise<{ message: string }> {
+    return apiRequest<{ message: string }>("/v1/password/forgot", {
+      method: "POST",
+      body: input,
+    });
+  },
+
+  resetPassword(input: CompletePasswordResetInput): Promise<void> {
+    return apiRequest<undefined>("/v1/password/reset", {
       method: "POST",
       body: input,
     });

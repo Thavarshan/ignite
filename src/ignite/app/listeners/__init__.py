@@ -29,6 +29,9 @@ from ignite.app.listeners.send_account_deleted_email import (
 from ignite.app.listeners.send_account_updated_email import (
     SendAccountUpdatedEmail,
 )
+from ignite.app.listeners.send_password_reset_email import (
+    SendPasswordResetEmail,
+)
 from ignite.app.listeners.send_welcome_email import SendWelcomeEmail
 
 __all__ = [
@@ -50,5 +53,6 @@ __all__ = [
     "NotifyRoleChange",
     "SendAccountDeletedEmail",
     "SendAccountUpdatedEmail",
+    "SendPasswordResetEmail",
     "SendWelcomeEmail",
 ]

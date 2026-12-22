@@ -19,6 +19,7 @@ from ignite.app.events import (
     ChannelUpdated,
     DeferredEventDispatcher,
     OutboxRelay,
+    PasswordResetRequested,
     PermissionAssigned,
     PermissionCreated,
     PermissionDeleted,
@@ -62,6 +63,7 @@ from ignite.app.listeners import (
     NotifyRoleChange,
     SendAccountDeletedEmail,
     SendAccountUpdatedEmail,
+    SendPasswordResetEmail,
     SendWelcomeEmail,
 )
 from ignite.app.listeners.notification_listeners import NotificationListeners
@@ -123,6 +125,7 @@ class EventServiceProvider(Provider):
             role_change=NotifyRoleChange(jobs, notifier, roles, users),
             user_invited=SendInvitationEmail(jobs),
             assigned_agent=NotifyAssignedAgent(jobs, notifier, users),
+            password_reset=SendPasswordResetEmail(jobs),
         )
 
     def sync_dispatcher(
@@ -171,6 +174,7 @@ class EventServiceProvider(Provider):
                 UserDeleted: [deleted, notify, broadcast_user, log_user],
                 UserAuthenticated: [log_user],
                 UserLoggedOut: [log_user],
+                PasswordResetRequested: [notifications.password_reset],
                 ChannelCreated: [broadcast_channel, log_channel],
                 ChannelUpdated: [broadcast_channel, log_channel],
                 ChannelDeleted: [broadcast_channel, log_channel],

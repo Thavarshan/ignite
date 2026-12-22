@@ -28,8 +28,11 @@ make serve
 ```
 
 The API listens on `http://127.0.0.1:8000` and the Vite development server
-listens on `http://localhost:3000`. Use `make serve-api` or `make serve-web`
-to run either side separately.
+listens on `http://localhost:3000`. `make serve` also starts workers for the
+`default`, `mail`, and `ai` queues. The AI worker runs separately so long AI
+jobs do not block mail delivery. Set `AI_QUEUE_CONCURRENCY` to change its
+concurrency (default `2`). Use `make serve-api`, `make serve-web`,
+`make serve-queue`, or `make serve-ai` to run individual processes.
 
 The frontend reads `VITE_API_URL` at build time (Vite loads the root `.env`,
 and Docker accepts it as a build argument); when unset, the development
@@ -89,6 +92,8 @@ traversal, NUL bytes, and API or asset paths when serving the SPA index.
 | `/`                     | Public        | Landing page; signed-in users go to dashboard  |
 | `/login`                | Guest only    | Sign in (`POST /v1/login`)                     |
 | `/register`             | Guest only    | Create an account (`POST /v1/register`)        |
+| `/forgot-password`      | Public        | Request a password reset email                  |
+| `/reset-password`       | Reset link    | Choose a new password from a reset email       |
 | `/set-password`         | Invitation    | Finish invited account setup                   |
 | `/dashboard`            | Authenticated | Channel directory with search; admins create channels |
 | `/channels/[slug]`      | Authenticated | Threads in a channel; start a thread           |

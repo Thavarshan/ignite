@@ -153,6 +153,42 @@ class UserManager(Protocol):
         """
         ...
 
+    async def request_password_reset(self, email: str) -> None:
+        """Queue reset instructions for an eligible account, if one exists.
+
+        Args:
+            email: Email address supplied by the unauthenticated user.
+        """
+        ...
+
+    async def issue_password_reset_token(self, user_id: int) -> str:
+        """Issue a single-use password reset token for ``user_id``.
+
+        Args:
+            user_id: Identifier of the account to reset.
+
+        Returns:
+            The raw token to include in the reset email.
+        """
+        ...
+
+    async def complete_password_reset(
+        self,
+        *,
+        token: str,
+        password: str,
+    ) -> User:
+        """Set a new password and consume the reset token atomically.
+
+        Args:
+            token: Raw reset token from the email link.
+            password: New password chosen by the user.
+
+        Returns:
+            The updated user.
+        """
+        ...
+
     async def revoke_tokens(self, user_id: int) -> None:
         """Invalidate every outstanding token for the user.
 

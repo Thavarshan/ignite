@@ -9,9 +9,11 @@ import AdminRolesPage from "@/pages/admin/roles";
 import AdminUsersPage from "@/pages/admin/users";
 import ChannelPage from "@/pages/channels/[slug]";
 import DashboardPage from "@/pages/dashboard";
+import ForgotPasswordPage from "@/pages/forgot-password";
 import HomePage from "@/pages/index";
 import LoginPage from "@/pages/login";
 import RegisterPage from "@/pages/register";
+import ResetPasswordPage from "@/pages/reset-password";
 import SetPasswordPage from "@/pages/set-password";
 import ThreadPage from "@/pages/threads/[slug]";
 import UserProfilePage from "@/pages/users/[username]";
@@ -24,6 +26,16 @@ import { resolveRoute, routeForPattern } from "@/lib/routes-react";
 const ROUTES: RouteDefinition[] = [
   { segments: [], pattern: "/", page: HomePage },
   { segments: ["login"], pattern: "/login", page: LoginPage },
+  {
+    segments: ["forgot-password"],
+    pattern: "/forgot-password",
+    page: ForgotPasswordPage,
+  },
+  {
+    segments: ["reset-password"],
+    pattern: "/reset-password",
+    page: ResetPasswordPage,
+  },
   { segments: ["register"], pattern: "/register", page: RegisterPage },
   {
     segments: ["set-password"],

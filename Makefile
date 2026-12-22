@@ -7,10 +7,12 @@
 	deps-check lock-check workflows-check build docker-check check ci \
 	fix clean hooks hooks-check key-generate migrate migration-check migrate-rollback \
 	migrate-current migrate-history migration rbac-seed seed seed-load seed-load-purge queue-work \
-	queue-status queue-clear throttle-clear docs-serve docs-build serve-api serve-web
+	queue-status queue-clear throttle-clear docs-serve docs-build serve-api serve-web \
+	serve-queue serve-ai
 
 HOST ?= 127.0.0.1
 PORT ?= 8000
+AI_QUEUE_CONCURRENCY ?= 2
 ARGS ?=
 NAME ?= change
 PYTEST := uv run pytest
@@ -30,14 +32,20 @@ install: ## Install backend and frontend dependencies.
 	npm ci
 	npm exec -- playwright install chromium
 
-serve: ## Run the API and the web app together (HOST, PORT, RELOAD=1).
-	$(MAKE) -j2 serve-api serve-web
+serve: ## Run the API, web app, and queue workers (HOST, PORT, RELOAD=1).
+	$(MAKE) -j4 serve-api serve-web serve-queue serve-ai
 
-serve-api:
+serve-api: ## Run only the API server.
 	uv run ignite serve --host $(HOST) --port $(PORT) $(if $(RELOAD),--reload)
 
-serve-web:
+serve-web: ## Run only the Vite development server.
 	$(NPM) dev
+
+serve-queue: ## Run workers for the default and mail queues.
+	uv run ignite queue:work
+
+serve-ai: ## Run the separate AI queue worker.
+	uv run ignite queue:work --queue ai --concurrency $(AI_QUEUE_CONCURRENCY)
 
 about: ## Show the application name and environment.
 	uv run ignite about

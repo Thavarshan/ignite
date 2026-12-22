@@ -91,6 +91,11 @@ The API is available at `http://127.0.0.1:8000`:
 | `POST /v1/register` | Create a user and receive a JWT |
 | `POST /v1/login` | Authenticate and receive a JWT |
 
+`make serve` also starts queue workers for `default` and `mail`, plus a
+separate worker for `ai`. Queued emails and background jobs are therefore
+processed without starting another terminal. The AI worker defaults to
+concurrency `2`; override it with `make serve AI_QUEUE_CONCURRENCY=4`.
+
 Override the bind address or enable auto-reload:
 
 ```bash
@@ -109,8 +114,8 @@ make serve-web
 
 Open `http://localhost:3000`. The frontend reads `VITE_API_URL` at build
 time from the root `.env`; development defaults to `http://127.0.0.1:8000`
-and production builds call the same origin. `make serve`
-starts the API and Vite together. In production, build with
+and production builds call the same origin. `make serve` starts the API,
+Vite, and queue workers together. In production, build with
 `npm run build`; FastAPI serves the built assets and SPA fallback when
 `APP_ENV=production` and the build exists (or when `FRONTEND_ENABLED=true`).
 See [Frontend](../guide/frontend.md) for routes, auth flow, and the API
@@ -118,8 +123,8 @@ client.
 
 ## Run a queue worker
 
-AI workflow runs and account emails are processed asynchronously. Start
-at least one worker in a second terminal:
+`make serve` starts the default/mail and AI workers along with the API and
+frontend. To run a worker separately instead:
 
 ```bash
 make queue-work

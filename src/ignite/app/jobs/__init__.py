@@ -12,6 +12,7 @@ from ignite.app.jobs.send_account_deleted_email import (
 from ignite.app.jobs.send_account_updated_email import (
     SendAccountUpdatedEmailJob,
 )
+from ignite.app.jobs.send_password_reset_email import SendPasswordResetEmailJob
 from ignite.app.jobs.send_reply_posted_email import SendReplyPostedEmailJob
 from ignite.app.jobs.send_role_changed_email import SendRoleChangedEmailJob
 from ignite.app.jobs.send_thread_assigned_email import (
@@ -25,6 +26,7 @@ __all__ = [
     "RunWorkflowJob",
     "SendAccountDeletedEmailJob",
     "SendAccountUpdatedEmailJob",
+    "SendPasswordResetEmailJob",
     "SendReplyPostedEmailJob",
     "SendRoleChangedEmailJob",
     "SendThreadAssignedEmailJob",
