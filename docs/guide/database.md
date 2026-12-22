@@ -268,10 +268,15 @@ Alembic CLI (`uv run alembic ...`) reads the repository's `alembic.ini`.
 ```bash
 make migrate            # upgrade to head
 make migrate-rollback   # downgrade one revision
+make migrate:refresh    # rebuild schema from base (local only, destructive)
 make migrate-current    # show current revision
 make migrate-history    # show history
 make migration NAME="add posts"
 ```
+
+`migrate:refresh` erases migration-managed data, then reapplies every
+migration. It refuses to run outside `APP_ENV=local`; use `make seed` afterward
+to repopulate the local demo dataset.
 
 The Docker application container runs `ignite migrate` before starting the
 server.

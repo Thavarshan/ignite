@@ -83,12 +83,18 @@ make key-generate
 ```bash
 ignite migrate           # upgrade to head
 ignite migrate:rollback  # downgrade one revision
+ignite migrate:refresh   # rebuild all migrations (local only, destructive)
 ```
 
 ```bash
 make migrate
 make migrate-rollback
+make migrate:refresh
 ```
+
+`migrate:refresh` downgrades to Alembic `base` and upgrades to `head`. It
+erases all data managed by migrations, refuses to run unless `APP_ENV=local`,
+and can be followed by `make seed` to restore the demo dataset.
 
 The following targets call Alembic directly rather than a `ignite`
 subcommand:
@@ -206,6 +212,7 @@ Named commands live in `ignite.routes.console.COMMANDS`:
 | `about` | `about` |
 | `key:generate` | `key_generate` |
 | `migrate` | `migrate` |
+| `migrate:refresh` | `migrate_refresh` |
 | `migrate:rollback` | `migrate_rollback` |
 | `db:seed` | `seed` |
 | `queue:status` | `queue_status` |
@@ -232,6 +239,7 @@ seeding and queue inspection.
 | `make key-generate` | `uv run ignite key:generate` |
 | `make migrate` | `uv run ignite migrate` |
 | `make migrate-rollback` | `uv run ignite migrate:rollback` |
+| `make migrate:refresh` / `make migrate-refresh` | `uv run ignite migrate:refresh` |
 | `make migrate-current` | `uv run alembic current` |
 | `make migrate-history` | `uv run alembic history` |
 | `make migration` | `uv run alembic revision --autogenerate` |

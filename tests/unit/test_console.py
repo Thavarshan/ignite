@@ -7,6 +7,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any
 
+import pytest
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from ignite.app.foundation.loader import load_config
@@ -20,6 +21,7 @@ from ignite.routes.console.commands import (
     clear_throttle,
     key_generate,
     migrate,
+    migrate_refresh,
     migrate_rollback,
     queue_clear,
     queue_status,
@@ -32,8 +34,6 @@ from ignite.routes.console.commands import (
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-    import pytest
 
 
 def test_about_prints_application_information(
@@ -51,6 +51,7 @@ def test_commands_are_registered() -> None:
         "about",
         "key:generate",
         "migrate",
+        "migrate:refresh",
         "migrate:rollback",
         "db:seed",
         "rbac:seed",
@@ -129,6 +130,52 @@ def test_migrate_rollback_runs_downgrade(
     migrate_rollback()
 
     assert calls == [("config", "-1")]
+
+
+def test_migrate_refresh_downgrades_then_upgrades(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Rebuild the schema from base in a local environment."""
+    calls: list[tuple[str, Any, str]] = []
+
+    def fake_downgrade(config: Any, revision: str) -> None:
+        calls.append(("downgrade", config, revision))
+
+    def fake_upgrade(config: Any, revision: str) -> None:
+        calls.append(("upgrade", config, revision))
+
+    monkeypatch.setattr("alembic.command.downgrade", fake_downgrade)
+    monkeypatch.setattr("alembic.command.upgrade", fake_upgrade)
+    monkeypatch.setattr(
+        "ignite.routes.console.commands.alembic_config",
+        lambda: "config",
+    )
+    monkeypatch.setattr(
+        "ignite.routes.console.commands.load_config",
+        lambda: Config({"app": {"env": "local"}}),
+    )
+
+    migrate_refresh()
+
+    assert calls == [
+        ("downgrade", "config", "base"),
+        ("upgrade", "config", "head"),
+    ]
+    assert "refreshed successfully" in capsys.readouterr().out
+
+
+def test_migrate_refresh_refuses_non_local_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Refuse to erase non-local database data."""
+    monkeypatch.setattr(
+        "ignite.routes.console.commands.load_config",
+        lambda: Config({"app": {"env": "production"}}),
+    )
+
+    with pytest.raises(RuntimeError, match="APP_ENV=local"):
+        migrate_refresh()
 
 
 def test_seed_reports_success(

@@ -6,7 +6,7 @@
 	license-check complexity dead-code duplication \
 	deps-check lock-check workflows-check build docker-check check ci \
 	fix clean hooks hooks-check key-generate migrate migration-check migrate-rollback \
-	migrate-current migrate-history migration rbac-seed seed seed-load seed-load-purge queue-work \
+	migrate-current migrate-history migrate-refresh migrate\:refresh migration rbac-seed seed seed-load seed-load-purge queue-work \
 	queue-status queue-clear throttle-clear docs-serve docs-build serve-api serve-web \
 	serve-queue serve-ai
 
@@ -235,6 +235,11 @@ migrate: ## Run every pending database migration.
 
 migrate-rollback: ## Roll back the latest database migration.
 	uv run ignite migrate:rollback
+
+migrate-refresh: ## Recreate the local schema from all migrations (destructive).
+	uv run ignite migrate:refresh
+
+migrate\:refresh: migrate-refresh
 
 migrate-current: ## Show the current database migration.
 	uv run alembic current

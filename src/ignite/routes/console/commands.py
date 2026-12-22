@@ -82,6 +82,25 @@ def migrate_rollback() -> None:
     command.downgrade(alembic_config(), "-1")
 
 
+def migrate_refresh() -> None:
+    """Rebuild the local database schema from all migrations.
+
+    All migration-managed data is erased before the schema is recreated.
+    """
+    from alembic import command
+
+    if load_config().require_str("app.env") != "local":
+        message = (
+            "Migration refresh is destructive and only available with "
+            "APP_ENV=local."
+        )
+        raise RuntimeError(message)
+    config = alembic_config()
+    command.downgrade(config, "base")
+    command.upgrade(config, "head")
+    print("Database migrations refreshed successfully.")
+
+
 def seed() -> None:
     """Seed the database with records.
 
