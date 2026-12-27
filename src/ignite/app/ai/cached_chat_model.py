@@ -7,20 +7,26 @@ the factory to serve repeated prompts without a model call.
 from __future__ import annotations
 
 import hashlib
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TypeVar, cast
 
 import structlog
+from pydantic import BaseModel
 
 from ignite.app.ai.safety import AiSafety
 from ignite.app.contracts.chat_model import ChatModel
+from ignite.app.contracts.streaming_chat_model import StreamingChatModel
+from ignite.app.contracts.structured_chat_model import StructuredChatModel
 
 if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
+
     from ignite.app.contracts.cache import Cache
 
 logger = structlog.get_logger(__name__)
+TModel = TypeVar("TModel", bound=BaseModel)
 
 
-class CachedChatModel(ChatModel):
+class CachedChatModel(ChatModel, StructuredChatModel, StreamingChatModel):
     """Serve exact-match prompt responses from the cache.
 
     Attributes:
@@ -73,6 +79,31 @@ class CachedChatModel(ChatModel):
         )
         await self._write(key, response)
         return response
+
+    async def complete_structured(
+        self,
+        prompt: str,
+        schema: type[TModel],
+    ) -> TModel:
+        """Delegate structured output without caching typed data.
+
+        Structured results may contain different schema types per prompt.
+        """
+        method = getattr(self._inner, "complete_structured", None)
+        if method is None:
+            raise NotImplementedError
+        return cast("TModel", await method(prompt, schema))
+
+    async def stream(self, prompt: str) -> AsyncIterator[str]:
+        """Delegate streaming without caching partial output.
+
+        The inner model controls output streaming and safety behavior.
+        """
+        method = getattr(self._inner, "stream", None)
+        if method is None:
+            raise NotImplementedError
+        async for fragment in method(prompt):
+            yield fragment
 
     def _key(self, prompt: str) -> str:
         """Return the cache key for ``prompt`` on this model.

@@ -29,4 +29,6 @@ async def test_models_lists_the_catalog(
     assert [model["id"] for model in payload["data"]] == [
         "gpt-4o-mini",
         "gpt-4o",
+        "text-embedding-3-small",
     ]
+    assert "api_key" not in str(payload)

@@ -95,10 +95,13 @@ endpoint.
 | `413` | `ai_content_rejected` | Prompt is blank or exceeds the configured limit |
 | `422` | `validation_error` | Prompt is missing or model is too long |
 | `422` | `invalid_model` | Model is not in the configured catalog |
+| `422` | `invalid_model_provider` | Model provider is not registered |
+| `422` | `unsupported_model_capability` | Catalog model or provider lacks chat support |
 | `429` | `too_many_requests` | Throttle exceeded |
 | `429` | `quota_exceeded` | The user has used their runs or tokens for the current window; `Retry-After` gives the window length in seconds |
 
-An unknown model is rejected before the run is recorded or queued.
+Unknown models, providers, and chat capabilities are rejected before the run is
+recorded or queued.
 
 ### Usage allowance
 

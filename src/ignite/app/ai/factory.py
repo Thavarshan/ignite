@@ -1,32 +1,38 @@
-"""LangChain chat model factory.
+"""Provider-aware LangChain model factories.
 
-This module implements the langChain chat model factory.
+The factories use catalog metadata to select registered provider adapters.
 """
 
-from urllib.parse import urlsplit
+from __future__ import annotations
 
-from langchain_openai import ChatOpenAI
-from pydantic import SecretStr
+import hashlib
+from typing import TYPE_CHECKING
 
 from ignite.app.ai.cached_chat_model import CachedChatModel
 from ignite.app.ai.chat_model import LangChainChatModel
-from ignite.app.ai.model_catalog import ModelCatalog
+from ignite.app.ai.embedding_model import LangChainEmbeddingModel
+from ignite.app.ai.model_capability import ModelCapability
+from ignite.app.ai.model_provider import (
+    ModelProviderRegistry,
+    default_model_provider_registry,
+)
 from ignite.app.ai.safety import AiSafety
-from ignite.app.contracts.cache import Cache
-from ignite.app.contracts.chat_model import ChatModel
 from ignite.app.contracts.chat_model_factory import ChatModelFactory
-from ignite.app.exceptions.invalid_config_error import InvalidConfigError
-from ignite.app.support.repository import Config
+from ignite.app.contracts.embedding_model_factory import EmbeddingModelFactory
+
+if TYPE_CHECKING:
+    from ignite.app.ai.model_catalog import ModelCatalog
+    from ignite.app.ai.model_definition import ModelDefinition
+    from ignite.app.contracts.cache import Cache
+    from ignite.app.contracts.chat_model import ChatModel
+    from ignite.app.contracts.embedding_model import EmbeddingModel
+    from ignite.app.support.repository import Config
 
 
 class LangChainChatModelFactory(ChatModelFactory):
-    """Create LangChain chat models for configured model identifiers.
+    """Create application chat models using catalog-selected adapters.
 
-    Attributes:
-        _config: Application configuration.
-        _catalog: Model catalog.
-        _cache: Cache holding chat completions, when configured.
-        _ai_ttl: Lifetime of cached completions in seconds.
+    The factory also applies owner-scoped completion caching.
     """
 
     def __init__(
@@ -35,19 +41,22 @@ class LangChainChatModelFactory(ChatModelFactory):
         catalog: ModelCatalog,
         cache: Cache | None = None,
         ai_ttl: int = 3600,
+        registry: ModelProviderRegistry | None = None,
     ) -> None:
-        """Store the configuration, model catalog and cache.
+        """Store application configuration and provider registrations.
 
         Args:
             config: Application configuration.
-            catalog: Model catalog.
-            cache: Cache holding chat completions, when configured.
-            ai_ttl: Lifetime of cached completions in seconds.
+            catalog: Configured model catalog.
+            cache: Optional cache for complete chat responses.
+            ai_ttl: Cache lifetime in seconds.
+            registry: Registered provider adapters.
         """
         self._config = config
         self._catalog = catalog
         self._cache = cache
         self._ai_ttl = ai_ttl
+        self._registry = registry or default_model_provider_registry()
 
     def create(
         self,
@@ -55,113 +64,115 @@ class LangChainChatModelFactory(ChatModelFactory):
         *,
         owner: int,
     ) -> ChatModel:
-        """Return the chat model for ``model`` or the configured default.
+        """Create a chat model for a catalog entry and the given owner.
 
         Args:
-            model: Model name.
-            owner: Identifier of the user the completions belong to.
+            model: Catalog identifier, or ``None`` for its chat default.
+            owner: User identifier used to isolate completion caching.
 
         Returns:
-            The chat model for ``model`` or the configured default.
+            The provider-independent chat model adapter.
         """
-        model_id = self._catalog.resolve(model)
-        base_url = self._allowed_base_url()
+        definition = self._catalog.resolve_definition(
+            model,
+            capability=ModelCapability.CHAT,
+        )
+        adapter = self._registry.validate(
+            definition.provider,
+            definition.id,
+            ModelCapability.CHAT,
+        )
         safety = AiSafety(self._config)
-
         chat_model = LangChainChatModel(
-            ChatOpenAI(
-                model=model_id,
-                api_key=SecretStr(self._config.get_str("ai.openai.api_key")),
-                base_url=base_url,
-                temperature=self._config.require_float("ai.openai.temperature"),
-                timeout=self._config.get_float(
-                    "ai.openai.timeout_seconds",
-                    30.0,
-                ),
-                max_completion_tokens=self._config.get_int(
-                    "ai.openai.max_tokens",
-                    2048,
-                ),
-                max_retries=1,
-            ),
+            adapter.create_chat_model(definition, self._config),
             safety=safety,
+            model_id=definition.id,
+            capabilities=definition.capabilities,
         )
         if self._cache is None:
             return chat_model
-        temperature = self._config.get_float("ai.openai.temperature")
         return CachedChatModel(
             chat_model,
             self._cache,
-            namespace=f"{owner}:{model_id}:{temperature}",
+            namespace=self._cache_namespace(owner, definition),
             ttl=self._ai_ttl,
             safety=safety,
         )
 
-    def _allowed_base_url(self) -> str:
-        """Require the provider URL to match an exact host allowlist."""
-        raw_url = self._config.require_str("ai.openai.base_url")
-        parsed = urlsplit(raw_url)
-        if not _provider_url_is_allowed(
-            parsed,
-            self._configured_hosts(),
-        ):
-            raise InvalidConfigError(
-                key="ai.openai.base_url",
-                reason="must use HTTPS and an explicitly allowed host.",
-            )
-        return raw_url.rstrip("/")
-
-    def _configured_hosts(self) -> set[str]:
-        """Return normalized exact provider hosts from application config."""
-        raw_hosts = self._config.get(
-            "ai.openai.allowed_hosts",
-            "api.openai.com",
+    def _cache_namespace(
+        self,
+        owner: int,
+        definition: ModelDefinition,
+    ) -> str:
+        """Scope completion caching to effective, non-secret model settings."""
+        provider = definition.provider
+        model_id = definition.id
+        parameters = definition.parameters
+        config_path = f"ai.{provider.replace('-', '_')}"
+        temperature = (
+            parameters.temperature
+            if parameters.temperature is not None
+            else self._config.get_float(f"{config_path}.temperature", 0.0)
         )
-        if isinstance(raw_hosts, str):
-            entries = raw_hosts.split(",")
-        else:
-            entries = raw_hosts
-        return {
-            str(host).strip().lower().rstrip(".")
-            for host in entries
-            if str(host).strip()
-        }
+        max_output_tokens = (
+            parameters.max_output_tokens
+            if parameters.max_output_tokens is not None
+            else self._config.get_int(f"{config_path}.max_tokens", 2048)
+        )
+        identity = "|".join(
+            (
+                provider,
+                model_id,
+                self._config.get_str(f"{config_path}.base_url"),
+                str(temperature),
+                str(max_output_tokens),
+            ),
+        )
+        fingerprint = hashlib.sha256(identity.encode()).hexdigest()
+        return f"{owner}:{fingerprint}"
 
 
-def _provider_url_is_allowed(parsed: object, hosts: set[str]) -> bool:
-    """Check URL scheme, host, port and user-supplied URL components."""
-    return (
-        _uses_https(parsed)
-        and _uses_allowed_port(parsed)
-        and _uses_allowlisted_host(parsed, hosts)
-        and _has_no_credentials_or_query(parsed)
-    )
+class LangChainEmbeddingModelFactory(EmbeddingModelFactory):
+    """Create embedding models selected from the configured catalog.
 
+    Embedding models are resolved independently from the chat default.
+    """
 
-def _uses_https(parsed: object) -> bool:
-    """Require the provider destination to use HTTPS."""
-    return getattr(parsed, "scheme", None) == "https"
+    def __init__(
+        self,
+        config: Config,
+        catalog: ModelCatalog,
+        registry: ModelProviderRegistry | None = None,
+    ) -> None:
+        """Store configuration, catalog, and provider registrations.
 
+        Args:
+            config: Application configuration.
+            catalog: Configured model catalog.
+            registry: Registered provider adapters.
+        """
+        self._config = config
+        self._catalog = catalog
+        self._registry = registry or default_model_provider_registry()
 
-def _uses_allowed_port(parsed: object) -> bool:
-    """Allow only the default HTTPS port."""
-    try:
-        return getattr(parsed, "port", None) in (None, 443)
-    except ValueError:
-        return False
+    def create(self, model: str) -> EmbeddingModel:
+        """Create embeddings from an explicitly selected catalog model.
 
+        Args:
+            model: Catalog identifier with embedding capability.
 
-def _uses_allowlisted_host(parsed: object, hosts: set[str]) -> bool:
-    """Require an exact match with a configured hostname."""
-    hostname = (getattr(parsed, "hostname", None) or "").lower().rstrip(".")
-    return hostname in hosts
-
-
-def _has_no_credentials_or_query(parsed: object) -> bool:
-    """Reject URL credentials, query strings and fragments."""
-    return (
-        getattr(parsed, "username", None) is None
-        and getattr(parsed, "password", None) is None
-        and not getattr(parsed, "query", "")
-        and not getattr(parsed, "fragment", "")
-    )
+        Returns:
+            The provider-independent embedding model adapter.
+        """
+        definition = self._catalog.resolve_definition(
+            model,
+            capability=ModelCapability.EMBEDDINGS,
+        )
+        adapter = self._registry.validate(
+            definition.provider,
+            definition.id,
+            ModelCapability.EMBEDDINGS,
+        )
+        return LangChainEmbeddingModel(
+            adapter.create_embedding_model(definition, self._config),
+        )

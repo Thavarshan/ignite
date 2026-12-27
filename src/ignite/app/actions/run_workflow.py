@@ -7,7 +7,11 @@ import math
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
+from ignite.app.ai.model_capability import ModelCapability
 from ignite.app.ai.model_catalog import ModelCatalog
+from ignite.app.ai.model_provider import (
+    ModelProviderRegistry,
+)
 from ignite.app.ai.safety import AiSafety
 from ignite.app.contracts.job_dispatcher import (
     JobDispatcher,
@@ -37,6 +41,7 @@ class RunWorkflowAction:
         catalog: ModelCatalog,
         limiter: RateLimiter,
         config: Config,
+        registry: ModelProviderRegistry,
     ) -> None:
         """Store the job dispatcher, workflow manager and model catalog.
 
@@ -46,12 +51,14 @@ class RunWorkflowAction:
             catalog: Model catalog used to validate requested models.
             limiter: Rate limiter counting each user's runs.
             config: Application configuration holding the allowance.
+            registry: Registered model provider adapters.
         """
         self.jobs: JobDispatcher = jobs
         self.workflows: WorkflowManager = workflows
         self.catalog: ModelCatalog = catalog
         self.limiter: RateLimiter = limiter
         self.config: Config = config
+        self.model_providers = registry
         self.safety = AiSafety(config)
 
     async def execute(
@@ -82,7 +89,16 @@ class RunWorkflowAction:
                 answered without counting against either.
         """
         prompt = self.safety.prepare_input(prompt)
-        model_id = self.catalog.resolve(model)
+        definition = self.catalog.resolve_definition(
+            model,
+            capability=ModelCapability.CHAT,
+        )
+        self.model_providers.validate(
+            definition.provider,
+            definition.id,
+            ModelCapability.CHAT,
+        )
+        model_id = definition.id
         if idempotency_key is not None:
             replay = await self.workflows.find_by_idempotency_key(
                 user_id,

@@ -1,8 +1,20 @@
 default: gpt-4o-mini
+defaults:
+  chat: gpt-4o-mini
+  embeddings: text-embedding-3-small
 catalog:
   - id: gpt-4o-mini
     name: GPT-4o mini
     provider: openai
+    capabilities: [chat, structured_output, streaming, tool_calling, vision]
+    context_window: 128000
   - id: gpt-4o
     name: GPT-4o
     provider: openai
+    capabilities: [chat, structured_output, streaming, tool_calling, vision]
+    context_window: 128000
+  - id: text-embedding-3-small
+    name: text-embedding-3-small
+    provider: openai
+    capabilities: [embeddings]
+    context_window: 8191

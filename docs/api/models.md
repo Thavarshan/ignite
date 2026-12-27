@@ -7,7 +7,7 @@ GET /v1/models
 Authorization: Bearer <token>
 ```
 
-Return the configured model catalog and the default model identifier.
+Return the configured model catalog and the default chat model identifier.
 The catalog is read from `src/ignite/config/models.yaml`.
 
 ### Response `200 OK`
@@ -19,7 +19,19 @@ The catalog is read from `src/ignite/config/models.yaml`.
     {
       "id": "gpt-4o-mini",
       "name": "GPT-4o mini",
-      "provider": "openai"
+      "provider": "openai",
+      "capabilities": [
+        "chat",
+        "structured_output",
+        "streaming",
+        "tool_calling",
+        "vision"
+      ],
+      "context_window": 128000,
+      "parameters": {
+        "temperature": null,
+        "max_output_tokens": null
+      }
     },
     {
       "id": "gpt-4o",
@@ -36,7 +48,10 @@ The catalog is read from `src/ignite/config/models.yaml`.
 | `data` | array | Catalog entries |
 | `data[].id` | string | Identifier accepted by workflow requests |
 | `data[].name` | string | Human-readable name |
-| `data[].provider` | string | Descriptive provider label |
+| `data[].provider` | string | Registered provider adapter identifier |
+| `data[].capabilities` | array | Operations supported by this model |
+| `data[].context_window` | integer or null | Context size when known |
+| `data[].parameters` | object | Non-secret model-specific request settings |
 
 ### Errors
 
@@ -48,16 +63,30 @@ The catalog is read from `src/ignite/config/models.yaml`.
 
 ```yaml
 default: gpt-4o-mini
+defaults:
+  chat: gpt-4o-mini
+  embeddings: text-embedding-3-small
 catalog:
   - id: gpt-4o-mini
     name: GPT-4o mini
     provider: openai
+    capabilities: [chat, structured_output, streaming, tool_calling, vision]
+    context_window: 128000
   - id: gpt-4o
     name: GPT-4o
     provider: openai
+    capabilities: [chat, structured_output, streaming, tool_calling, vision]
+    context_window: 128000
+  - id: text-embedding-3-small
+    provider: openai
+    capabilities: [embeddings]
 ```
 
 `name` defaults to the id and `provider` to `"unknown"` when omitted.
+`capabilities` defaults to `[chat]`. `parameters.temperature` and
+`parameters.max_output_tokens` override provider defaults for that model.
+`context_window` is optional. `defaults` can select a model by capability;
+`default` remains the chat-default compatibility setting.
 
 The catalog controls:
 
@@ -65,10 +94,12 @@ The catalog controls:
 - which identifiers the chat model factory accepts;
 - whether a workflow run can construct a model when the worker executes.
 
-The `provider` field is descriptive. The factory currently constructs a
-`ChatOpenAI` client for every entry, regardless of the label. To add a
-model, append an entry with a unique `id` and restart the application and
-workers so the configuration cache is rebuilt.
+The `provider` field selects a registered adapter. Built-in adapters are
+`openai` and `openai-compatible`, both using OpenAI's protocol with separate
+credentials, endpoint settings, retries, and exact HTTPS host allowlists.
+Unsupported provider identifiers fail instead of silently constructing an
+OpenAI client. Add an adapter to `ModelProviderRegistry` to integrate another
+provider. Restart the application and workers after catalog changes.
 
 ## Model validation timing
 

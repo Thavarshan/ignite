@@ -27,6 +27,9 @@ from ignite.app.exceptions.invalid_credentials_error import (
 )
 from ignite.app.exceptions.invalid_job_error import InvalidJobError
 from ignite.app.exceptions.invalid_model_error import InvalidModelError
+from ignite.app.exceptions.invalid_model_provider_error import (
+    InvalidModelProviderError,
+)
 from ignite.app.exceptions.invalid_password_reset_token_error import (
     InvalidPasswordResetTokenError,
 )
@@ -68,6 +71,9 @@ from ignite.app.exceptions.thread_slug_already_taken_error import (
 from ignite.app.exceptions.too_many_requests_error import (
     TooManyRequestsError,
 )
+from ignite.app.exceptions.unsupported_model_capability_error import (
+    UnsupportedModelCapabilityError,
+)
 from ignite.app.exceptions.user_not_found_error import UserNotFoundError
 from ignite.app.exceptions.workflow_run_not_found_error import (
     WorkflowRunNotFoundError,
@@ -88,6 +94,7 @@ __all__ = [
     "InvalidCredentialsError",
     "InvalidJobError",
     "InvalidModelError",
+    "InvalidModelProviderError",
     "InvalidPasswordResetTokenError",
     "InvalidPathError",
     "InvalidPermissionNameError",
@@ -107,6 +114,7 @@ __all__ = [
     "ThreadNotFoundError",
     "ThreadSlugAlreadyTakenError",
     "TooManyRequestsError",
+    "UnsupportedModelCapabilityError",
     "UserNotFoundError",
     "WorkflowRunNotFoundError",
 ]

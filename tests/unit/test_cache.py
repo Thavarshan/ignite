@@ -111,7 +111,9 @@ def test_factory_wraps_models_when_cache_configured() -> None:
             },
             "models": {
                 "default": "gpt-4o-mini",
-                "catalog": [{"id": "gpt-4o-mini"}],
+                "catalog": [
+                    {"id": "gpt-4o-mini", "provider": "openai"},
+                ],
             },
         },
     )

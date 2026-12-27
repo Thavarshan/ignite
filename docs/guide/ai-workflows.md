@@ -10,13 +10,23 @@ use:
 
 ```yaml
 default: gpt-4o-mini
+defaults:
+  chat: gpt-4o-mini
+  embeddings: text-embedding-3-small
 catalog:
   - id: gpt-4o-mini
     name: GPT-4o mini
     provider: openai
+    capabilities: [chat, structured_output, streaming, tool_calling, vision]
+    context_window: 128000
   - id: gpt-4o
     name: GPT-4o
     provider: openai
+    capabilities: [chat, structured_output, streaming, tool_calling, vision]
+    context_window: 128000
+  - id: text-embedding-3-small
+    provider: openai
+    capabilities: [embeddings]
 ```
 
 `ModelCatalog` exposes:
@@ -26,13 +36,17 @@ catalog.default  # "gpt-4o-mini" or None
 catalog.all()  # list[ModelDefinition]
 ```
 
-`ModelDefinition` is a frozen dataclass with `id`, `name`, and
-`provider`. `name` defaults to the id and `provider` to `"unknown"` when
-omitted.
+`ModelDefinition` is a frozen dataclass with provider, capability, context
+window, and non-secret model-parameter metadata in addition to `id` and
+`name`. `name` defaults to the id, `provider` to `"unknown"`, and
+`capabilities` to `["chat"]` when omitted. Capability-specific defaults are
+available through `catalog.default_for(ModelCapability)`.
 
-The catalog drives `GET /v1/models` and the factory's allow-list. The
-factory currently always constructs a `ChatOpenAI` client; the `provider`
-field is descriptive and does not select an SDK.
+The catalog drives `GET /v1/models`, capability validation, and provider
+selection. The `openai` and `openai-compatible` registrations use the
+OpenAI API protocol, but maintain separate connection configuration. Other
+providers must be explicitly registered; unknown provider labels never fall
+back to OpenAI.
 
 ## Provider configuration
 
@@ -41,15 +55,27 @@ openai:
   api_key: "${OPENAI_API_KEY:-}"
   base_url: "${OPENAI_BASE_URL:-https://api.openai.com/v1}"
   temperature: "${AI_TEMPERATURE:-0}"
+  max_tokens: "${AI_MAX_OUTPUT_TOKENS:-2048}"
+  timeout_seconds: 30
+  max_retries: 1
+openai_compatible:
+  api_key: "${OPENAI_COMPATIBLE_API_KEY:-}"
+  base_url: "${OPENAI_COMPATIBLE_BASE_URL:-https://api.openai.com/v1}"
+  allowed_hosts: "${OPENAI_COMPATIBLE_ALLOWED_HOSTS:-}"
+  timeout_seconds: 30
+  max_retries: 1
 ```
 
 | Variable | Meaning |
 | --- | --- |
-| `OPENAI_API_KEY` | API key passed to `ChatOpenAI` |
-| `OPENAI_BASE_URL` | HTTPS OpenAI-compatible endpoint whose exact host must be in `AI_ALLOWED_HOSTS` |
-| `AI_ALLOWED_HOSTS` | Comma-separated exact outbound provider hosts; defaults to `api.openai.com` |
+| `OPENAI_API_KEY` | Credential used by the OpenAI adapter |
+| `OPENAI_BASE_URL` | HTTPS endpoint whose exact host must be in `AI_ALLOWED_HOSTS` |
+| `AI_ALLOWED_HOSTS` | Comma-separated exact OpenAI hosts; defaults to `api.openai.com` |
 | `AI_TEMPERATURE` | Sampling temperature (float) |
 | `AI_MAX_OUTPUT_TOKENS` | Provider-side completion token limit |
+| `OPENAI_COMPATIBLE_API_KEY` | Credential for the compatible endpoint |
+| `OPENAI_COMPATIBLE_BASE_URL` | HTTPS compatible-provider endpoint |
+| `OPENAI_COMPATIBLE_ALLOWED_HOSTS` | Required comma-separated exact endpoint hosts |
 
 ## Chat model factory
 
@@ -58,11 +84,12 @@ openai:
 1. Uses `model` or the catalog default.
 2. Rejects a missing or unknown identifier with `InvalidModelError`
    (`422`, code `invalid_model`).
-3. Requires HTTPS and an exact host match against `ai.openai.allowed_hosts`,
-   then builds `LangChainChatModel` around `ChatOpenAI`.
+3. Finds the adapter named by the catalog entry, validates provider endpoint
+   policy, then builds the application-facing chat model.
 4. Wraps it in `CachedChatModel` when a cache is available. The cache
-    namespace includes the owner, model, and temperature, so one user's
-    completions are never served to another user.
+   namespace includes the owner and a fingerprint of provider, model,
+   endpoint, and effective sampling/output settings, so one user's
+   completions are never served to another user.
 
 ```python
 from ignite.app.contracts.chat_model_factory import ChatModelFactory
@@ -71,9 +98,16 @@ model = factory.create("gpt-4o-mini", owner=user_id)
 response = await model.complete("Summarize Ignite.")
 ```
 
-`ChatModel` is a protocol with one method, `complete(prompt) -> str`.
+`ChatModel` exposes `complete(prompt) -> str`; separate contracts expose
+typed Pydantic structured output, streaming text, and embeddings without
+leaking provider SDK types.
+The current safety wrapper buffers a streamed response until it can apply
+redaction to the complete output, then yields bounded fragments. This favors
+the configured privacy guarantees over low-latency token delivery.
 `LangChainChatModel` sends a fixed system policy and a separate user message.
-It accepts bounded plain-string content only and does not bind tools. See
+It bounds and redacts provider output. Although model metadata can report
+tool-calling support, the application does not bind or execute provider tools.
+See
 [AI safety and privacy](ai-safety.md) for the trust boundary and residual risks.
 
 ### Cached completions
@@ -81,7 +115,7 @@ It accepts bounded plain-string content only and does not bind tools. See
 The cached wrapper uses:
 
 ```text
-chat:<owner>:<model_id>:<temperature>:<sha256(prompt)>
+chat:<owner>:<settings-fingerprint>:<sha256(prompt)>
 ```
 
 Cache hits return the stored string without calling the provider. Reads and
