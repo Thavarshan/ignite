@@ -31,7 +31,7 @@ def create_app() -> FastAPI:
     return (
         Application.configure(create_container, config)
         .with_routing(api=api_router(), health=("/health", "/up"))
-        .with_middleware(*default_middleware())
+        .with_middleware(default_middleware())
         .with_exceptions(default_exception_handlers())
         .create()
     )

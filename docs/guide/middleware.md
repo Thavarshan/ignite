@@ -32,7 +32,7 @@ CorsMiddleware
 ```
 
 `create_app()` registers the stack with
-`.with_middleware(*default_middleware())`.
+`.with_middleware(default_middleware())`.
 
 ### CORS
 

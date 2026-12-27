@@ -315,7 +315,7 @@ def test_application_serves_spa_assets_and_falls_back_for_pages(
     ConfigValidator().validate(config)
     app = (
         Application.configure(create_container, config)
-        .with_middleware(SecurityHeadersMiddleware)
+        .with_middleware((SecurityHeadersMiddleware,))
         .create()
     )
     with TestClient(app) as client:

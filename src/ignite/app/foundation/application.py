@@ -131,12 +131,12 @@ class Application:
 
     def with_middleware(
         self,
-        *middleware: MiddlewareClass,
+        middleware: Sequence[MiddlewareClass],
     ) -> Application:
         """Register global HTTP middleware.
 
         Args:
-            middleware: Middleware classes to add to the application.
+            middleware: Ordered middleware classes to add to the application.
 
         Returns:
             The same builder, for chaining.

@@ -245,7 +245,7 @@ async def application(engine: AsyncEngine) -> AsyncIterator[FastAPI]:
     app = (
         Application.configure(create_container)
         .with_routing(api=api_router(), health=("/health", "/up"))
-        .with_middleware(*default_middleware())
+        .with_middleware(default_middleware())
         .with_exceptions(default_exception_handlers())
         .with_providers(TestDatabaseProvider(engine))
         .create()

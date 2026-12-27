@@ -122,7 +122,7 @@ def test_builder_methods_are_fluent() -> None:
 
     assert application.with_providers() is application
     assert application.with_routing() is application
-    assert application.with_middleware() is application
+    assert application.with_middleware(()) is application
     assert application.with_exceptions({}) is application
 
 

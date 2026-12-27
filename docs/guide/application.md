@@ -56,7 +56,7 @@ from ignite.routes import api_router
 app = (
     Application.configure(create_container)  # load config
     .with_routing(api=api_router(), health=("/health", "/up"))
-    .with_middleware(*default_middleware())
+    .with_middleware(default_middleware())
     .with_exceptions(default_exception_handlers())
     .create()
 )
@@ -67,7 +67,7 @@ app = (
 | `configure(container_factory, config=None)` | Create a builder, loading config by default; `container_factory` builds the Dishka container (`create_container`) |
 | `with_providers(*providers)` | Append Dishka providers before the container is built |
 | `with_routing(api=..., health=...)` | Mount an API router and health paths (`None` disables) |
-| `with_middleware(*classes)` | Append global middleware classes |
+| `with_middleware(classes)` | Append ordered global middleware classes |
 | `with_exceptions(handlers)` | Merge exception-handler mappings |
 | `create()` | Build the container and FastAPI app |
 
@@ -152,7 +152,7 @@ class TestDatabaseProvider(DatabaseServiceProvider):
 app = (
     Application.configure(create_container)
     .with_routing(api=api_router(), health=("/health", "/up"))
-    .with_middleware(*default_middleware())
+    .with_middleware(default_middleware())
     .with_exceptions(default_exception_handlers())
     .with_providers(TestDatabaseProvider(engine))
     .create()

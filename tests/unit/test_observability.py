@@ -41,7 +41,7 @@ def test_metrics_endpoint_counts_requests_by_route_template() -> None:
     app = (
         Application.configure(create_container, observability_config())
         .with_routing(api=None, health=None)
-        .with_middleware(MetricsMiddleware)
+        .with_middleware((MetricsMiddleware,))
         .create()
     )
 
