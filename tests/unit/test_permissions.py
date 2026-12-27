@@ -91,6 +91,8 @@ def test_resource_enum_values() -> None:
         "threads",
         "replies",
         "workflows",
+        "tickets",
+        "ticket_notes",
     ]
     assert Resource.USERS.value == "users"
     assert Resource("channels") is Resource.CHANNELS
@@ -536,7 +538,7 @@ async def test_rbac_seeder_creates_default_catalog_and_admin(
     assert len({role.id for role in roles}) == 3
 
     permissions = await build_permission_service(session).list()
-    assert len(permissions) == 28
+    assert len(permissions) == len(Resource) * len(PermissionAction)
     assert {permission.resource for permission in permissions} == set(
         Resource,
     )
@@ -551,7 +553,7 @@ async def test_rbac_seeder_creates_default_catalog_and_admin(
     user_grants = await build_permission_service(session).list_for_role(
         by_slug["user"].id,
     )
-    assert len(admin_grants) == 28
+    assert len(admin_grants) == len(Resource) * len(PermissionAction)
     assert {item.name for item in agent_grants} == {
         permission_name_for(resource, action)
         for resource, action in AGENT_PERMISSIONS
@@ -724,12 +726,13 @@ def test_every_resource_and_action_combination_is_a_valid_name() -> None:
         for action in PermissionAction
     ]
 
-    assert len(names) == len(Resource) * 4
+    assert len(names) == len(Resource) * len(PermissionAction)
     assert {action.value for action in PermissionAction} == {
         "read",
         "create",
         "update",
         "delete",
+        "assign",
     }
     for name in names:
         resource, action = parse_permission_name(name)
@@ -747,4 +750,4 @@ async def test_permission_options_list_the_enum_values() -> None:
     )
 
     assert options.resources == [resource.value for resource in Resource]
-    assert options.actions == ["read", "create", "update", "delete"]
+    assert options.actions == ["read", "create", "update", "delete", "assign"]

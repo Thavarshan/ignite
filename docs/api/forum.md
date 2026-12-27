@@ -1,8 +1,9 @@
 # Conversation endpoints
 
-Channels, threads, and replies are Ignite's current conversation
-primitives (the API paths keep their established names). A first-class
-ticket model is planned; see the [roadmap](../product/roadmap.md).
+Channels, threads, and replies remain available as the public forum API.
+Support tickets are a distinct private domain with their own lifecycle and
+conversation endpoints; see [Ticket endpoints](tickets.md). The reserved
+`support` channel remains available for compatibility with existing clients.
 
 Channels and threads are addressed by their slugs, such as
 `/v1/channels/general` and `/v1/threads/hello-world`. Replies are addressed by

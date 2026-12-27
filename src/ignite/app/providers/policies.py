@@ -11,6 +11,7 @@ from ignite.app.policies import (
     ReplyPolicy,
     RolePolicy,
     ThreadPolicy,
+    TicketPolicy,
     UserPolicy,
     WorkflowRunPolicy,
 )
@@ -34,6 +35,7 @@ class PolicyServiceProvider(Provider):
         self.provide(self.reply_policy, scope=Scope.APP)
         self.provide(self.role_policy, scope=Scope.APP)
         self.provide(self.thread_policy, scope=Scope.APP)
+        self.provide(self.ticket_policy, scope=Scope.APP)
         self.provide(self.user_policy, scope=Scope.APP)
         self.provide(self.workflow_run_policy, scope=Scope.APP)
 
@@ -76,6 +78,14 @@ class PolicyServiceProvider(Provider):
             The thread policy.
         """
         return ThreadPolicy()
+
+    def ticket_policy(self) -> TicketPolicy:
+        """Provide the ticket policy.
+
+        Returns:
+            The ticket policy.
+        """
+        return TicketPolicy()
 
     def user_policy(self) -> UserPolicy:
         """Provide the user policy.

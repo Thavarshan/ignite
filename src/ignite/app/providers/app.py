@@ -5,6 +5,7 @@ This module implements the application service provider.
 
 from dishka import Provider, Scope
 
+from ignite.app.actions.add_ticket_message import AddTicketMessageAction
 from ignite.app.actions.complete_password_reset import (
     CompletePasswordResetAction,
 )
@@ -16,6 +17,7 @@ from ignite.app.actions.create_permission import CreatePermissionAction
 from ignite.app.actions.create_reply import CreateReplyAction
 from ignite.app.actions.create_role import CreateRoleAction
 from ignite.app.actions.create_thread import CreateThreadAction
+from ignite.app.actions.create_ticket import CreateTicketAction
 from ignite.app.actions.delete_channel import DeleteChannelAction
 from ignite.app.actions.delete_permission import DeletePermissionAction
 from ignite.app.actions.delete_reply import DeleteReplyAction
@@ -42,6 +44,7 @@ from ignite.app.actions.update_permission import UpdatePermissionAction
 from ignite.app.actions.update_reply import UpdateReplyAction
 from ignite.app.actions.update_role import UpdateRoleAction
 from ignite.app.actions.update_thread import UpdateThreadAction
+from ignite.app.actions.update_ticket import UpdateTicketAction
 from ignite.app.actions.update_user import UpdateUserAction
 from ignite.app.ai.model_catalog import ModelCatalog
 from ignite.app.contracts.activity_manager import ActivityManager
@@ -61,6 +64,8 @@ from ignite.app.contracts.role_manager import RoleManager
 from ignite.app.contracts.role_repository import RoleRepository
 from ignite.app.contracts.thread_manager import ThreadManager
 from ignite.app.contracts.thread_repository import ThreadRepository
+from ignite.app.contracts.ticket_manager import TicketManager
+from ignite.app.contracts.ticket_repository import TicketRepository
 from ignite.app.contracts.user_manager import UserManager
 from ignite.app.contracts.user_repository import UserRepository
 from ignite.app.repositories.channel import SqlChannelRepository
@@ -68,6 +73,7 @@ from ignite.app.repositories.permission import SqlPermissionRepository
 from ignite.app.repositories.reply import SqlReplyRepository
 from ignite.app.repositories.role import SqlRoleRepository
 from ignite.app.repositories.thread import SqlThreadRepository
+from ignite.app.repositories.ticket import SqlTicketRepository
 from ignite.app.repositories.user import SqlUserRepository
 from ignite.app.repositories.user_activity import SqlUserActivityRepository
 from ignite.app.services.channel import ChannelService
@@ -76,6 +82,7 @@ from ignite.app.services.permission import PermissionService
 from ignite.app.services.reply import ReplyService
 from ignite.app.services.role import RoleService
 from ignite.app.services.thread import ThreadService
+from ignite.app.services.ticket import TicketService
 from ignite.app.services.user import UserService
 from ignite.app.support.hashing import BcryptHasher
 from ignite.app.support.repository import Config
@@ -111,12 +118,16 @@ class AppServiceProvider(Provider):
             self.channel_repository,
             SqlThreadRepository,
             self.thread_repository,
+            SqlTicketRepository,
+            self.ticket_repository,
             SqlReplyRepository,
             self.reply_repository,
             self.channel_service,
             self.channel_manager,
             self.thread_service,
             self.thread_manager,
+            self.ticket_service,
+            self.ticket_manager,
             self.reply_service,
             self.reply_manager,
             SqlRoleRepository,
@@ -142,6 +153,9 @@ class AppServiceProvider(Provider):
             UpdateChannelAction,
             DeleteChannelAction,
             CreateThreadAction,
+            CreateTicketAction,
+            UpdateTicketAction,
+            AddTicketMessageAction,
             UpdateThreadAction,
             DeleteThreadAction,
             CreateReplyAction,
@@ -354,6 +368,47 @@ class AppServiceProvider(Provider):
 
         Returns:
             The thread service through its contract.
+        """
+        return service
+
+    def ticket_repository(
+        self,
+        repository: SqlTicketRepository,
+    ) -> TicketRepository:
+        """Expose the SQL ticket repository through its contract.
+
+        Args:
+            repository: SQL ticket repository.
+
+        Returns:
+            The repository through the ticket repository contract.
+        """
+        return repository
+
+    def ticket_service(
+        self,
+        tickets: TicketRepository,
+        roles: RoleRepository,
+    ) -> TicketService:
+        """Build the ticket service with persistence and role access.
+
+        Args:
+            tickets: Ticket repository.
+            roles: Role repository used to validate assignees.
+
+        Returns:
+            The ticket service.
+        """
+        return TicketService(tickets, roles)
+
+    def ticket_manager(self, service: TicketService) -> TicketManager:
+        """Expose the ticket service through its application contract.
+
+        Args:
+            service: Ticket service.
+
+        Returns:
+            The service through the ticket manager contract.
         """
         return service
 

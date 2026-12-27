@@ -1,9 +1,9 @@
 # Product overview
 
-Ignite is becoming an AI-powered customer support platform: multi-tenant
-workspaces where customers raise tickets and conversations, agents work
-them with AI assistance, and administrators control routing, permissions,
-and automation.
+Ignite is an AI-powered customer support platform where customers raise
+tickets, agents work them with AI assistance, and administrators control
+routing, permissions, and automation. The current product is single-tenant;
+workspace and tenant scoping are not part of the ticket domain.
 
 🎫 Building an AI-powered customer support platform for conversations,
 ticket workflows, and human-in-the-loop assistance.
@@ -19,7 +19,7 @@ never have to guess whether a described capability exists.
 - **Support agents** who work a queue of tickets and conversations, and
   who should spend their time on judgement calls, not searching and
   drafting from scratch.
-- **Administrators** who own workspaces, teams, permissions, routing
+- **Administrators** who manage teams, permissions, routing
   rules, and the boundaries of what automation may do.
 
 Ignite is maintained as an independently developed open-source project. It
@@ -35,17 +35,17 @@ The current codebase is the foundation the product is being built on:
 | Accounts, JWT auth, token revocation | Implemented | [Authentication](../guide/authentication.md) |
 | RBAC roles (`admin`, `agent`, `user`) and permissions | Implemented | [Authorization](../guide/authorization.md) |
 | Channels, threads, replies (conversations) | Implemented | [API reference](../api/forum.md) |
-| Reserved `support` channel with least-loaded agent assignment | Implemented | [Forum endpoints](../api/forum.md) |
+| Reserved `support` forum channel with least-loaded agent assignment | Implemented (compatibility) | [Forum endpoints](../api/forum.md) |
+| Private support tickets with lifecycle, queue, and internal notes | Implemented | [Ticket endpoints](../api/tickets.md) |
 | Durable queue with retries and failed-job records | Implemented | [Queues and jobs](../guide/queues.md) |
 | AI workflow runs (queued, persisted, cached) | Implemented | [AI workflows](../guide/ai-workflows.md) |
 | Web app: sign-in, channels, threads, workflows, admin | Implemented | [Frontend](../guide/frontend.md) |
-| Tickets, workspaces, knowledge base, RAG | Planned | [Roadmap](roadmap.md) |
+| Ticket automation, knowledge base, RAG | Planned | [Roadmap](roadmap.md) |
 
-In particular: today's channels/threads/replies are conversation
-primitives. A thread opened in the reserved `support` channel is assigned
-to an agent and restricted to its author, that agent, and administrators,
-but there is no ticket status model, priority, SLA, or ticketing inbox
-yet. Those arrive with the ticket work on the roadmap.
+Support tickets are now separate from the public forum. The reserved
+`support` channel remains available for existing clients, but new support
+work uses tickets with explicit status, priority, assignment, private notes,
+and ownership checks. SLA automation and ticket-facing UI remain planned.
 
 ## Product principles
 
@@ -74,9 +74,8 @@ explicitly marked as in development.
 
 The full sequence is on the [roadmap](roadmap.md). In brief:
 
-1. **Tickets** — a first-class ticket model (status, priority, assignee,
-   conversation) and customer/agent/admin experiences over today's
-   conversation primitives.
+1. **Ticket operations** — SLA tracking, routing configuration, and
+   customer/agent/admin experiences over the first-class ticket domain.
 2. **AI assistance** — classification and prioritisation on intake,
    drafted replies and resolution suggestions for agent approval, and a
    knowledge base used through retrieval-augmented generation.

@@ -65,6 +65,14 @@ example `WWW-Authenticate` or `Retry-After`) are preserved.
 | `429` | `too_many_requests` | `Too many attempts. Please try again later.` | `TooManyRequestsError` |
 | `500` | `invalid_job` | `The job [<path>] could not be resolved.` | `InvalidJobError` |
 
+Ticket-specific domain errors:
+
+| Status | Code | Default message | Exception |
+| --- | --- | --- | --- |
+| `404` | `ticket_not_found` | Ticket not found. | `TicketNotFoundError` |
+| `422` | `invalid_ticket_transition` | A ticket cannot transition from [<current>] to [<requested>]. | `InvalidTicketTransitionError` |
+| `422` | `invalid_ticket_assignee` | The assignee must have the agent role. | `InvalidTicketAssigneeError` |
+
 ### `unauthenticated`
 
 Raised by the guard when the header is missing or malformed, and by token

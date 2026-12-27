@@ -42,6 +42,13 @@ and documentation endpoints.
 | `GET` | `/v1/replies/{reply_id}` | Yes | No | Read a reply |
 | `PUT` | `/v1/replies/{reply_id}` | Yes | No | Update a reply you posted |
 | `DELETE` | `/v1/replies/{reply_id}` | Yes | No | Delete a reply you posted |
+| `GET` | `/v1/tickets` | Yes | No | List tickets visible to the caller |
+| `POST` | `/v1/tickets` | Yes | Yes | Create a ticket |
+| `GET` | `/v1/tickets/{ticket_id}` | Yes | No | Read ticket metadata |
+| `PATCH` | `/v1/tickets/{ticket_id}` | Yes | Yes | Update ticket lifecycle and queue fields |
+| `GET` | `/v1/tickets/{ticket_id}/messages` | Yes | No | Read visible ticket messages |
+| `POST` | `/v1/tickets/{ticket_id}/messages` | Yes | Yes | Reply or add a staff note |
+| `GET` | `/v1/tickets/{ticket_id}/history` | Yes | No | Read status history |
 | `GET` | `/v1/users/{username}/roles` | Yes | No | List roles assigned to the caller |
 | `PUT` | `/v1/users/{username}/roles` | Yes | No | Replace roles assigned to the caller (requires `roles:update`) |
 | `DELETE` | `/v1/users/{username}/roles/{role_id}` | Yes | No | Remove one role from the caller (requires `roles:update`) |
@@ -66,6 +73,8 @@ and documentation endpoints.
 
 See [Forum endpoints](forum.md) for the channel, thread, and reply
 payloads, slug generation rules, and error codes. See
+[Ticket endpoints](tickets.md) for ticket visibility, lifecycle, and private
+conversation rules. See
 [Role endpoints](roles.md) for role payloads and user role assignments.
 See [Permission endpoints](permissions.md) for permission names,
 role grants, and a user's effective permissions.
@@ -96,7 +105,7 @@ password, or has tokens revoked. See
 
 - Request bodies must be JSON.
 - Unknown JSON fields are rejected with `422`.
-- Path identifiers are integers for users and forum records and UUIDs for
+- Path identifiers are integers for users, forum records, and tickets and UUIDs for
   workflow runs.
 - Field names in responses are snake_case.
 - Timestamps are ISO 8601 with a timezone offset.
@@ -116,7 +125,7 @@ array:
 
 ### Pagination
 
-The channel, thread, reply, role, and permission lists accept `limit` and
+The channel, thread, reply, ticket, role, and permission lists accept `limit` and
 `offset` query parameters. `limit` defaults to 100 and must be between 1 and
 100; `offset` defaults to 0 and must not be negative. Out-of-range values
 return `422`. Without parameters a list returns at most the first 100
@@ -149,8 +158,8 @@ the other fields are `null` until the run is read.
 
 ## Throttling
 
-Registration, login, workflow creation, and forum record creation are
-throttled per client address, method, and route:
+Registration, login, workflow creation, forum record creation, and ticket
+creation/messages are throttled per client address, method, and route:
 
 ```yaml
 throttle:
@@ -163,7 +172,7 @@ window length in seconds. The client address is the socket address unless
 `HTTP_TRUST_PROXY=true`, in which case it is the `X-Forwarded-For` entry that
 many trusted proxies from the right. Login is also limited per account (10
 failed attempts in 15 minutes), and changes to users, roles, permissions,
-channels, threads, and replies are limited per user:
+channels, threads, replies, and tickets are limited per user:
 
 ```json
 {
