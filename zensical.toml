@@ -34,6 +34,7 @@ nav = [
     { "Caching" = "guide/caching.md" },
     { "Filesystem" = "guide/filesystem.md" },
     { "AI workflows" = "guide/ai-workflows.md" },
+    { "AI safety and privacy" = "guide/ai-safety.md" },
     { "Database" = "guide/database.md" },
     { "Support utilities" = "guide/support.md" },
     { "Testing and quality" = "guide/testing.md" },

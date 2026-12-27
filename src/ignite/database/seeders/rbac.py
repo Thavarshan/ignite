@@ -32,6 +32,8 @@ USER_PERMISSIONS = (
     (Resource.REPLIES, PermissionAction.CREATE),
     (Resource.REPLIES, PermissionAction.UPDATE),
     (Resource.REPLIES, PermissionAction.DELETE),
+    (Resource.WORKFLOWS, PermissionAction.READ),
+    (Resource.WORKFLOWS, PermissionAction.CREATE),
 )
 
 AGENT_PERMISSIONS = (
@@ -43,6 +45,8 @@ AGENT_PERMISSIONS = (
     (Resource.THREADS, PermissionAction.CREATE),
     (Resource.REPLIES, PermissionAction.READ),
     (Resource.REPLIES, PermissionAction.CREATE),
+    (Resource.WORKFLOWS, PermissionAction.READ),
+    (Resource.WORKFLOWS, PermissionAction.CREATE),
 )
 
 

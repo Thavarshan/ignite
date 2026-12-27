@@ -173,6 +173,36 @@ async def seed_rbac() -> None:
         await seeder.run()
 
 
+def ai_prune() -> None:
+    """Delete workflow records beyond the configured AI retention window.
+
+    The command reports the number of deleted records.
+    """
+    removed = asyncio.run(prune_ai_data())
+    print(f"Deleted {removed} expired AI workflow records.")
+
+
+async def prune_ai_data() -> int:
+    """Prune persisted AI records in a request-scoped transaction.
+
+    Returns:
+        The number of deleted workflow records.
+    """
+    from ignite.app.ai.safety import AiSafety
+    from ignite.app.contracts.workflow_run_repository import (
+        WorkflowRunRepository,
+    )
+
+    async with console_container() as container, container() as request:
+        config = await request.get(Config)
+        repository = await request.get(WorkflowRunRepository)
+        return int(
+            await repository.prune_older_than(
+                AiSafety(config).retention_days,
+            ),
+        )
+
+
 def alembic_config() -> AlembicConfig:
     """Build the Alembic configuration for the packaged migrations.
 

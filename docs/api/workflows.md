@@ -24,7 +24,7 @@ updates the persisted record.
 | `run_id` | string (UUID) | Run identifier |
 | `status` | string or null | `queued`, `running`, `completed`, or `failed` |
 | `prompt` | string or null | Prompt submitted with the run |
-| `model` | string or null | Model identifier supplied at queue time |
+| `model` | string or null | Resolved model identifier, including the default |
 | `response` | string or null | Model response after completion |
 | `error` | string or null | Failure summary after a failed run |
 | `input_tokens` | integer or null | Prompt tokens the model billed; `null` until the run has finished, `0` when the answer came from the cache |
@@ -38,16 +38,17 @@ Authorization: Bearer <token>
 Content-Type: application/json
 ```
 
-Requires authentication and is throttled.
+Requires authentication, `workflows:create`, and is throttled.
 
 ### Request body
 
 | Field | Type | Required | Rules |
 | --- | --- | --- | --- |
-| `prompt` | string | Yes | 1–4000 characters |
+| `prompt` | string | Yes | Text within the configured `ai.safety.max_input_chars` limit (4000 by default) |
 | `model` | string or null | No | Max 255 characters |
 
-When `model` is omitted or `null`, the worker uses `models.default`.
+When `model` is omitted or `null`, `models.default` is resolved before the run
+is recorded. The run stores that resolved model identifier.
 
 ### Idempotency
 
@@ -90,23 +91,14 @@ endpoint.
 | Status | Code | Cause |
 | --- | --- | --- |
 | `401` | `unauthenticated` | Missing or invalid token |
-| `422` | `validation_error` | Prompt missing, empty, or too long; model too long |
+| `403` | `forbidden` | Missing `workflows:create` permission |
+| `413` | `ai_content_rejected` | Prompt is blank or exceeds the configured limit |
+| `422` | `validation_error` | Prompt is missing or model is too long |
+| `422` | `invalid_model` | Model is not in the configured catalog |
 | `429` | `too_many_requests` | Throttle exceeded |
 | `429` | `quota_exceeded` | The user has used their runs or tokens for the current window; `Retry-After` gives the window length in seconds |
 
-An unknown model is **not** rejected here. The run is accepted and fails
-later in the worker with `InvalidModelError`:
-
-```json
-{
-  "run_id": "…",
-  "status": "failed",
-  "prompt": "…",
-  "model": "unknown-model",
-  "response": null,
-  "error": "InvalidModelError: The model [unknown-model] is not available."
-}
-```
+An unknown model is rejected before the run is recorded or queued.
 
 ### Usage allowance
 
@@ -136,7 +128,8 @@ Authorization: Bearer <token>
 ```
 
 Return one page of the runs the authenticated user started, newest first.
-Other users' runs are never included.
+Other users' runs are never included, including for administrators.
+Requires `workflows:read`.
 
 ### Query parameters
 
@@ -154,6 +147,7 @@ A collection: `{"data": [WorkflowRunResource, ...]}`.
 | Status | Code | Cause |
 | --- | --- | --- |
 | `401` | `unauthenticated` | Missing or invalid token |
+| `403` | `forbidden` | Missing `workflows:read` permission |
 | `422` | `validation_error` | Invalid paging parameters |
 
 ## Show a run
@@ -163,7 +157,8 @@ GET /v1/workflows/runs/{run_id}
 Authorization: Bearer <token>
 ```
 
-Return a run owned by the authenticated user.
+Requires `workflows:read`. Users may read their own runs; administrators may
+read any run.
 
 ### Path parameters
 
@@ -188,7 +183,7 @@ A `WorkflowRunResource`, as shown above.
 | --- | --- | --- |
 | `401` | `unauthenticated` | Missing or invalid token |
 | `404` | `workflow_run_not_found` | No run with that id |
-| `403` | `forbidden` | The run belongs to another user |
+| `403` | `forbidden` | Missing permission or the run belongs to another user |
 | `422` | `validation_error` | Path is not a valid UUID |
 
 ```json
@@ -215,17 +210,17 @@ queued ──> running ──> completed
 `status` is `null` only in the creation response, before the run is read
 back.
 
-The service sets `running` before invoking the graph. On a normal
-exception it sets `failed`, stores `error`, and re-raises so the queue can
-retry. A retry can move a run from `failed` back to `running`. A worker
-timeout raises `asyncio.CancelledError`, which is not caught by the
-service, so a timed-out run can remain `running`.
+The service sets `running` before invoking the graph. On an exception it sets
+`failed`, stores a safe generic error, and re-raises so the queue can retry. A
+retry can move a run from `failed` back to `running`. A worker timeout is
+recorded as failed before cancellation propagates. If a worker dies without
+recording the cancellation, a later attempt marks the stale `running` run as
+interrupted rather than calling the model again.
 
 ## Default model
 
-If `model` is omitted, the record's `model` column remains `null`. The
-worker still uses the configured default. The show response therefore
-reports `model: null` for default-model runs.
+If `model` is omitted, `models.default` is resolved when the request is
+accepted and stored on the run.
 
 ## Working with the queue
 

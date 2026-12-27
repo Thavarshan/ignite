@@ -175,7 +175,15 @@ No environment placeholders are used in this file. Edit it to add models.
 | --- | --- | --- | --- |
 | `ai.openai.api_key` | `OPENAI_API_KEY` | empty | OpenAI API key |
 | `ai.openai.base_url` | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | OpenAI-compatible endpoint |
+| `ai.openai.allowed_hosts` | `AI_ALLOWED_HOSTS` | `api.openai.com` | Comma-separated exact HTTPS hosts allowed for provider requests |
 | `ai.openai.temperature` | `AI_TEMPERATURE` | `0` | Sampling temperature |
+| `ai.openai.max_tokens` | `AI_MAX_OUTPUT_TOKENS` | `2048` | Provider-side completion token limit |
+| `ai.openai.timeout_seconds` | - | `30` | Timeout for one provider request |
+| `ai.safety.max_input_chars` | - | `4000` | Maximum accepted prompt size |
+| `ai.safety.max_output_chars` | - | `16000` | Maximum accepted model response size |
+| `ai.safety.redact_pii` | - | `true` | Redact detected email, phone, SSN and payment-card-like values before storage and provider calls |
+| `ai.safety.redact_secrets` | - | `true` | Redact credential-like assignments, bearer tokens and common API-key formats |
+| `ai.safety.retention_days` | - | `30` | Delete persisted workflow records older than this age when a new run is reserved |
 | `ai.quota.window_seconds` | - | `86400` | Rolling window for the per-user AI allowance |
 | `ai.quota.max_runs` | `AI_QUOTA_MAX_RUNS` | `100` | Workflow runs per user per window; `0` is unlimited |
 | `ai.quota.max_tokens` | `AI_QUOTA_MAX_TOKENS` | `200000` | Tokens per user per window; `0` is unlimited |
@@ -199,7 +207,8 @@ HTTP_THROTTLE_PASSWORD_RESET_MAX_ATTEMPTS HTTP_THROTTLE_PASSWORD_RESET_WINDOW_SE
 FRONTEND_ENABLED FRONTEND_PUBLIC_DIR FRONTEND_API_URL
 METRICS_ENABLED SENTRY_DSN SENTRY_TRACES_SAMPLE_RATE
 OTEL_ENABLED OTEL_SERVICE_NAME OTEL_EXPORTER_OTLP_ENDPOINT
-OPENAI_API_KEY OPENAI_BASE_URL AI_TEMPERATURE
+OPENAI_API_KEY OPENAI_BASE_URL AI_ALLOWED_HOSTS AI_TEMPERATURE
+AI_MAX_OUTPUT_TOKENS
 ```
 
 `.env.example` is the canonical local template. The Vite build also reads

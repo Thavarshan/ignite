@@ -4,9 +4,9 @@ This module implements the sQLAlchemy workflow run repository.
 """
 
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 
 from ignite.app.contracts.workflow_run_repository import (
@@ -138,3 +138,20 @@ class SqlWorkflowRunRepository(
             ),
         )
         return int(result or 0)
+
+    async def prune_older_than(self, retention_days: int) -> int:
+        """Delete workflow data beyond its configured retention age.
+
+        Args:
+            retention_days: Age after which records are removed.
+
+        Returns:
+            Number of deleted records.
+        """
+        cutoff = datetime.now(UTC) - timedelta(days=retention_days)
+        result = await self.session.execute(
+            delete(WorkflowRunRecord).where(
+                WorkflowRunRecord.created_at < cutoff,
+            ),
+        )
+        return int(getattr(result, "rowcount", 0) or 0)

@@ -45,6 +45,7 @@ class WorkflowRunRecord(HasTimestamps, Base):
             name="uq_workflow_runs_user_id_idempotency_key",
         ),
         Index("ix_workflow_runs_user_id_created_at", "user_id", "created_at"),
+        Index("ix_workflow_runs_created_at", "created_at"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)

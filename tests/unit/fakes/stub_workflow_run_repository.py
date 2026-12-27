@@ -89,3 +89,7 @@ class StubWorkflowRunRepository(WorkflowRunRepository):
             for record in self.records
             if record.user_id == user_id
         )
+
+    async def prune_older_than(self, retention_days: int) -> int:
+        """No-op retention pruning for this in-memory test double."""
+        return 0

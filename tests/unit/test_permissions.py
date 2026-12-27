@@ -90,6 +90,7 @@ def test_resource_enum_values() -> None:
         "channels",
         "threads",
         "replies",
+        "workflows",
     ]
     assert Resource.USERS.value == "users"
     assert Resource("channels") is Resource.CHANNELS
@@ -535,7 +536,7 @@ async def test_rbac_seeder_creates_default_catalog_and_admin(
     assert len({role.id for role in roles}) == 3
 
     permissions = await build_permission_service(session).list()
-    assert len(permissions) == 24
+    assert len(permissions) == 28
     assert {permission.resource for permission in permissions} == set(
         Resource,
     )
@@ -550,7 +551,7 @@ async def test_rbac_seeder_creates_default_catalog_and_admin(
     user_grants = await build_permission_service(session).list_for_role(
         by_slug["user"].id,
     )
-    assert len(admin_grants) == 24
+    assert len(admin_grants) == 28
     assert {item.name for item in agent_grants} == {
         permission_name_for(resource, action)
         for resource, action in AGENT_PERMISSIONS

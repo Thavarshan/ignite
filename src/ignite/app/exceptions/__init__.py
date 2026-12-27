@@ -3,6 +3,8 @@
 This module implements the application exceptions.
 """
 
+from ignite.app.exceptions.ai_content_error import AIContentError
+from ignite.app.exceptions.ai_execution_error import AIExecutionError
 from ignite.app.exceptions.application_error import ApplicationError
 from ignite.app.exceptions.authentication_error import AuthenticationError
 from ignite.app.exceptions.built_in_role_error import BuiltInRoleError
@@ -72,6 +74,8 @@ from ignite.app.exceptions.workflow_run_not_found_error import (
 )
 
 __all__ = [
+    "AIContentError",
+    "AIExecutionError",
     "ApplicationError",
     "AuthenticationError",
     "BuiltInRoleError",

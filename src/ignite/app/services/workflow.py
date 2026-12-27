@@ -11,8 +11,10 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from langchain_core.callbacks import UsageMetadataCallbackHandler
+from langgraph.errors import NodeCancelledError
 
 from ignite.app.ai.graph import build_workflow_graph
+from ignite.app.ai.safety import AiSafety
 from ignite.app.contracts.chat_model_factory import (
     ChatModelFactory,
 )
@@ -22,6 +24,7 @@ from ignite.app.contracts.workflow_run_repository import (
 )
 from ignite.app.contracts.workflow_runner import WorkflowRunner
 from ignite.app.enums.workflow_run_status import WorkflowRunStatus
+from ignite.app.exceptions.ai_execution_error import AIExecutionError
 from ignite.app.exceptions.workflow_run_not_found_error import (
     WorkflowRunNotFoundError,
 )
@@ -42,15 +45,18 @@ class WorkflowService(WorkflowRunner, WorkflowManager):
         self,
         models: ChatModelFactory,
         runs: WorkflowRunRepository,
+        safety: AiSafety | None = None,
     ) -> None:
         """Store the chat model factory and run store.
 
         Args:
             models: Chat model factory supplied by the caller.
             runs: Workflow run repository.
+            safety: Safety and retention controls; defaults apply when omitted.
         """
         self._models = models
         self._runs = runs
+        self._safety = safety or AiSafety()
 
     async def find(self, run_id: UUID) -> WorkflowRunRecord | None:
         """Return the run with ``run_id`` or ``None``.
@@ -126,6 +132,8 @@ class WorkflowService(WorkflowRunner, WorkflowManager):
         Returns:
             The recorded run, and whether this call created it.
         """
+        prompt = self._safety.prepare_input(prompt)
+        await self._runs.prune_older_than(self._safety.retention_days)
         return await self._runs.add_or_find(
             WorkflowRunRecord(
                 id=uuid4(),
@@ -140,30 +148,30 @@ class WorkflowService(WorkflowRunner, WorkflowManager):
     async def run(
         self,
         *,
-        prompt: str,
-        model: str | None = None,
         run_id: UUID,
+        user_id: int | None = None,
     ) -> str:
-        """Run the workflow graph for ``prompt`` and persist its outcome.
+        """Run the prompt saved on the owned record and persist its outcome.
 
         A run that already completed returns its stored response without
         calling the model again. A run cancelled by a job timeout is recorded
         as failed before the cancellation propagates.
 
         Args:
-            prompt: Prompt text sent to the model.
-            model: Model name.
             run_id: Identifier of the workflow run.
+            user_id: Expected owner from the queued job, when supplied.
 
         Returns:
-            The workflow graph for ``prompt`` and persist its outcome.
+            The validated and redacted model response.
         """
         record = require_found(
             await self._runs.find(run_id),
             lambda: WorkflowRunNotFoundError(str(run_id)),
         )
+        if user_id is not None and record.user_id != user_id:
+            raise WorkflowRunNotFoundError(str(run_id))
         if record.status == WorkflowRunStatus.COMPLETED:
-            return record.response or ""
+            return self._safety.prepare_output(record.response or "")
         if record.status == WorkflowRunStatus.RUNNING:
             # Reservations are reclaimed only after retry_after, which exceeds
             # every job timeout, so a run still marked running belongs to an
@@ -182,25 +190,46 @@ class WorkflowService(WorkflowRunner, WorkflowManager):
         usage = UsageMetadataCallbackHandler()
         try:
             graph: Any = build_workflow_graph(
-                self._models.create(model, owner=record.user_id),
+                self._models.create(record.model, owner=record.user_id),
             )
             result: dict[str, Any] = await graph.ainvoke(
-                {"prompt": prompt, "response": ""},
+                {"prompt": record.prompt, "response": ""},
                 config={"callbacks": [usage]},
             )
         except BaseException as exc:
-            record.status = WorkflowRunStatus.FAILED
-            record.error = f"{type(exc).__name__}: {exc}"
-            _record_usage(record, usage)
-            await self._runs.save(record)
+            await self._mark_failed(record, usage)
+            if isinstance(exc, NodeCancelledError):
+                raise
+            if isinstance(exc, Exception):
+                raise AIExecutionError from None
             raise
 
-        response = str(result["response"])
+        try:
+            response = self._safety.prepare_output(result["response"])
+        except Exception:
+            await self._mark_failed(record, usage)
+            raise AIExecutionError from None
         record.response = response
         _record_usage(record, usage)
         record.status = WorkflowRunStatus.COMPLETED
         await self._runs.save(record)
         return response
+
+    async def _mark_failed(
+        self,
+        record: WorkflowRunRecord,
+        usage: UsageMetadataCallbackHandler,
+    ) -> None:
+        """Persist a failed run with sanitized diagnostics and usage.
+
+        Args:
+            record: Run being marked failed.
+            usage: Token usage captured before failure.
+        """
+        record.status = WorkflowRunStatus.FAILED
+        record.error = "AI workflow failed."
+        _record_usage(record, usage)
+        await self._runs.save(record)
 
 
 def _record_usage(

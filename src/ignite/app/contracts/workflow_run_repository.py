@@ -113,3 +113,14 @@ class WorkflowRunRepository(Protocol):
             The input and output tokens recorded on those runs.
         """
         ...
+
+    async def prune_older_than(self, retention_days: int) -> int:
+        """Delete workflow records older than the configured retention period.
+
+        Args:
+            retention_days: Age in whole days after which records are removed.
+
+        Returns:
+            The number of deleted records.
+        """
+        ...

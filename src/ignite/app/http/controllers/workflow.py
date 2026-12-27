@@ -34,6 +34,7 @@ class WorkflowController(Controller):
         self,
         current: FromDishka[User],
         workflows: FromDishka[WorkflowManager],
+        policy: FromDishka[WorkflowRunPolicy],
         page: Annotated[PaginateRequest, Query()],
     ) -> WorkflowRunsResource:
         """List one page of the authenticated user's workflow runs.
@@ -41,11 +42,13 @@ class WorkflowController(Controller):
         Args:
             current: Authenticated user.
             workflows: Workflow manager that reads runs.
+            policy: WorkflowRunPolicy used to authorize listing.
             page: Pagination query parameters.
 
         Returns:
             The requested page of the user's runs, newest first.
         """
+        self.authorize(policy.view_any(current))
         return WorkflowRunsResource(
             data=[
                 WorkflowRunResource.from_record(record)
@@ -61,6 +64,7 @@ class WorkflowController(Controller):
         request: RunWorkflowRequest,
         current: FromDishka[User],
         action: FromDishka[RunWorkflowAction],
+        policy: FromDishka[WorkflowRunPolicy],
         idempotency_key: Annotated[
             str | None,
             Header(alias="Idempotency-Key", max_length=255),
@@ -72,11 +76,13 @@ class WorkflowController(Controller):
             request: Incoming HTTP request.
             current: Authenticated user.
             action: Action to perform.
+            policy: WorkflowRunPolicy used to authorize run creation.
             idempotency_key: Key that makes retries return the same run.
 
         Returns:
             A workflow run and return its run identifier.
         """
+        self.authorize(policy.create(current))
         run_id = await action.execute(
             prompt=request.prompt,
             model=request.model,

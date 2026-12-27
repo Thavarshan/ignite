@@ -21,18 +21,16 @@ class WorkflowRunner(Protocol):
     async def run(
         self,
         *,
-        prompt: str,
-        model: str | None = None,
         run_id: UUID,
+        user_id: int | None = None,
     ) -> str:
-        """Run the workflow for ``prompt`` and return its response.
+        """Run the saved workflow for its owner and return its response.
 
         Args:
-            prompt: Prompt text sent to the model.
-            model: Model name.
             run_id: Identifier of the workflow run.
+            user_id: Expected owner from the queued job, when supplied.
 
         Returns:
-            The workflow for ``prompt`` and return its response.
+            The response stored on the workflow run.
         """
         ...

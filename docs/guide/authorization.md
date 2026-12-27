@@ -129,13 +129,17 @@ to the documented development password `password123`.
 | `channels` | all | read | read |
 | `threads` | all | read, create | read, create, update, delete |
 | `replies` | all | read, create | read, create, update, delete |
+| `workflows` | all | read, create | read, create |
 
 The admin role is granted every permission explicitly as well as
 bypassing checks, so its effective permission list is complete.
 Agents are read/create automation accounts for content generation;
 regular users manage their own account and their own forum content.
-Registration stays public (no `users:create` gate), and workflow runs
-and the model catalog are authenticated-only with no permission gate.
+Users and agents may create and view only their own workflow runs;
+administrators may view any run.
+Registration stays public (no `users:create` gate). Workflow runs require
+`workflows:read` to list or view an owned run and `workflows:create` to submit
+one; the model catalog remains authenticated-only.
 
 ### Why every user can list roles and permissions
 
@@ -152,12 +156,24 @@ too or the grant returns.
 
 ## WorkflowRunPolicy
 
-`WorkflowRunPolicy` allows `view` only when the run belongs to the
-authenticated user:
+`WorkflowRunPolicy` requires the matching workflow permission. Ordinary users
+may view only runs they own; administrators bypass both the permission and
+ownership checks. Listing uses `workflows:read`, creation uses
+`workflows:create`:
 
 ```python
+def view_any(self, user: User) -> bool:
+    return has_permission(user, "workflows:read")
+
+
 def view(self, user: User, record: WorkflowRunRecord) -> bool:
-    return user.id == record.user_id
+    return allows_owned_action(
+        user, Resource.WORKFLOWS, PermissionAction.READ, record.user_id
+    )
+
+
+def create(self, user: User) -> bool:
+    return has_permission(user, "workflows:create")
 ```
 
 `WorkflowController.show` first loads the run, raising `404` when it does

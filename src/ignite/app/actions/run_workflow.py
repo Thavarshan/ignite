@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from ignite.app.ai.model_catalog import ModelCatalog
+from ignite.app.ai.safety import AiSafety
 from ignite.app.contracts.job_dispatcher import (
     JobDispatcher,
 )
@@ -51,6 +52,7 @@ class RunWorkflowAction:
         self.catalog: ModelCatalog = catalog
         self.limiter: RateLimiter = limiter
         self.config: Config = config
+        self.safety = AiSafety(config)
 
     async def execute(
         self,
@@ -79,6 +81,7 @@ class RunWorkflowAction:
                 for the current window. A repeated ``idempotency_key`` is
                 answered without counting against either.
         """
+        prompt = self.safety.prepare_input(prompt)
         model_id = self.catalog.resolve(model)
         if idempotency_key is not None:
             replay = await self.workflows.find_by_idempotency_key(
@@ -97,8 +100,6 @@ class RunWorkflowAction:
         if created:
             await self.jobs.dispatch(
                 RunWorkflowJob(
-                    prompt=prompt,
-                    model=model_id,
                     run_id=record.id,
                     user_id=user_id,
                 ),

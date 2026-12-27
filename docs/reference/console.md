@@ -96,6 +96,16 @@ make migrate:refresh
 erases all data managed by migrations, refuses to run unless `APP_ENV=local`,
 and can be followed by `make seed` to restore the demo dataset.
 
+## AI data retention
+
+```bash
+ignite ai:prune
+```
+
+Deletes workflow-run records older than `ai.safety.retention_days`. New run
+reservations also prune expired records; schedule `ignite ai:prune` at least
+daily so expiry is enforced while the application is idle.
+
 The following targets call Alembic directly rather than a `ignite`
 subcommand:
 

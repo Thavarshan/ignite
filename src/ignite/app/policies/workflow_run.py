@@ -3,19 +3,24 @@
 This module implements the workflow run authorization policy.
 """
 
+from ignite.app.enums.permission_action import PermissionAction
+from ignite.app.enums.resource import Resource
 from ignite.app.models.user import User
 from ignite.app.models.workflow_run import WorkflowRunRecord
-from ignite.app.policies.access import is_admin
+from ignite.app.policies.access import allows_owned_action
+from ignite.app.policies.ownership import OwnedRecordPolicy
 
 
-class WorkflowRunPolicy:
+class WorkflowRunPolicy(OwnedRecordPolicy):
     """Authorize access to workflow runs for authenticated users.
 
     Users may view the runs they started. Administrators may view every run.
     """
 
-    def view(self, user: User, record: WorkflowRunRecord) -> bool:
-        """Allow viewing one's own runs, or any run as an administrator.
+    resource = Resource.WORKFLOWS
+
+    def view(self, user: User, record: object) -> bool:
+        """Allow viewing an owned run when the user has read permission.
 
         Args:
             user: User record.
@@ -24,4 +29,11 @@ class WorkflowRunPolicy:
         Returns:
             Whether the condition holds.
         """
-        return is_admin(user) or user.id == record.user_id
+        if not isinstance(record, WorkflowRunRecord):
+            return False
+        return allows_owned_action(
+            user,
+            self.resource,
+            PermissionAction.READ,
+            record.user_id,
+        )

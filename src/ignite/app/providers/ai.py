@@ -9,6 +9,7 @@ from ignite.app.ai.factory import LangChainChatModelFactory
 from ignite.app.ai.model_catalog import (
     ModelCatalog,
 )
+from ignite.app.ai.safety import AiSafety
 from ignite.app.contracts.cache import Cache
 from ignite.app.contracts.chat_model_factory import (
     ChatModelFactory,
@@ -40,7 +41,7 @@ class AiServiceProvider(Provider):
         self.provide(self.chat_model_factory, scope=Scope.APP)
         self.provide(SqlWorkflowRunRepository, scope=Scope.REQUEST)
         self.provide(self.workflow_run_repository, scope=Scope.REQUEST)
-        self.provide(WorkflowService, scope=Scope.REQUEST)
+        self.provide(self.workflow_service, scope=Scope.REQUEST)
         self.provide(self.workflow_runner, scope=Scope.REQUEST)
         self.provide(self.workflow_manager, scope=Scope.REQUEST)
 
@@ -80,6 +81,23 @@ class AiServiceProvider(Provider):
             The SQL workflow run repository through its contract.
         """
         return repository
+
+    def workflow_service(
+        self,
+        models: ChatModelFactory,
+        repository: SqlWorkflowRunRepository,
+        config: Config,
+    ) -> WorkflowService:
+        """Build workflow execution with configured safety controls.
+
+        Returns:
+            Workflow service with safety and retention settings enabled.
+        """
+        return WorkflowService(
+            models,
+            repository,
+            safety=AiSafety(config),
+        )
 
     def workflow_manager(self, service: WorkflowService) -> WorkflowManager:
         """Expose the workflow service through the manager contract.

@@ -21,3 +21,4 @@ class Resource(StrEnum):
     CHANNELS = "channels"
     THREADS = "threads"
     REPLIES = "replies"
+    WORKFLOWS = "workflows"

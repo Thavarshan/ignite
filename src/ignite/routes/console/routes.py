@@ -5,6 +5,7 @@ This module implements the console command registry.
 
 from ignite.routes.console.commands import (
     about,
+    ai_prune,
     key_generate,
     migrate,
     migrate_refresh,
@@ -31,4 +32,5 @@ COMMANDS = {
     "queue:clear": queue_clear,
     "throttle:clear": throttle_clear,
     "outbox:relay": outbox_relay,
+    "ai:prune": ai_prune,
 }

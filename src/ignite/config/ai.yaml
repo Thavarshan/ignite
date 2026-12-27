@@ -1,7 +1,17 @@
 openai:
   api_key: "${OPENAI_API_KEY:-}"
   base_url: "${OPENAI_BASE_URL:-https://api.openai.com/v1}"
+  allowed_hosts: "${AI_ALLOWED_HOSTS:-api.openai.com}"
   temperature: "${AI_TEMPERATURE:-0}"
+  max_tokens: "${AI_MAX_OUTPUT_TOKENS:-2048}"
+  timeout_seconds: 30
+
+safety:
+  max_input_chars: 4000
+  max_output_chars: 16000
+  redact_pii: true
+  redact_secrets: true
+  retention_days: 30
 
 # What one user may run in a rolling window. A limit of 0 switches it off.
 quota:

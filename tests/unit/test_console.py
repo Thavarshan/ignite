@@ -18,6 +18,7 @@ from ignite.database.seeders.rbac import RbacSeeder
 from ignite.routes.console import COMMANDS, queue_work
 from ignite.routes.console.commands import (
     about,
+    ai_prune,
     alembic_config,
     clear_queue,
     clear_throttle,
@@ -64,7 +65,26 @@ def test_commands_are_registered() -> None:
         "queue:clear",
         "throttle:clear",
         "outbox:relay",
+        "ai:prune",
     }
+
+
+def test_ai_prune_reports_removed_records(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Run the retention command and report its cleanup count."""
+
+    async def prune() -> int:
+        return 3
+
+    monkeypatch.setattr("ignite.routes.console.commands.prune_ai_data", prune)
+
+    ai_prune()
+
+    assert capsys.readouterr().out.strip() == (
+        "Deleted 3 expired AI workflow records."
+    )
 
 
 def test_key_generate_writes_an_application_key(

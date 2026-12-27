@@ -7,12 +7,14 @@ guarantee that every item will remain unchanged.
 
 ## Workflow runs and queue
 
-### Retries and state transitions are not guarded
+### Run creation and job execution are not exactly once
 
 A completed run returns its stored response without calling the model, and a
-later success clears a stale `error`. Creating a run has no idempotency key,
-so a client that retries `POST /v1/workflows/runs` after a timeout queues a
-second run.
+later success clears a stale `error`. `Idempotency-Key` makes repeated create
+requests for the same user return the original run without queuing another job.
+Without a key, a client retry creates another run. Queue execution itself is
+not exactly once: an ambiguous provider timeout can be retried and may incur a
+second model call.
 
 ### The run row and job row can diverge
 

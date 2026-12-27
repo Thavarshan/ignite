@@ -46,8 +46,10 @@ openai:
 | Variable | Meaning |
 | --- | --- |
 | `OPENAI_API_KEY` | API key passed to `ChatOpenAI` |
-| `OPENAI_BASE_URL` | OpenAI-compatible endpoint |
+| `OPENAI_BASE_URL` | HTTPS OpenAI-compatible endpoint whose exact host must be in `AI_ALLOWED_HOSTS` |
+| `AI_ALLOWED_HOSTS` | Comma-separated exact outbound provider hosts; defaults to `api.openai.com` |
 | `AI_TEMPERATURE` | Sampling temperature (float) |
+| `AI_MAX_OUTPUT_TOKENS` | Provider-side completion token limit |
 
 ## Chat model factory
 
@@ -56,10 +58,11 @@ openai:
 1. Uses `model` or the catalog default.
 2. Rejects a missing or unknown identifier with `InvalidModelError`
    (`422`, code `invalid_model`).
-3. Builds `LangChainChatModel` around `ChatOpenAI`.
+3. Requires HTTPS and an exact host match against `ai.openai.allowed_hosts`,
+   then builds `LangChainChatModel` around `ChatOpenAI`.
 4. Wraps it in `CachedChatModel` when a cache is available. The cache
-   namespace is the owner, model, and temperature, so one user's completions
-   are never served to another user.
+    namespace includes the owner, model, and temperature, so one user's
+    completions are never served to another user.
 
 ```python
 from ignite.app.contracts.chat_model_factory import ChatModelFactory
@@ -69,20 +72,20 @@ response = await model.complete("Summarize Ignite.")
 ```
 
 `ChatModel` is a protocol with one method, `complete(prompt) -> str`.
-`LangChainChatModel` adapts a LangChain `BaseChatModel` by awaiting
-`ainvoke` and returning string content.
+`LangChainChatModel` sends a fixed system policy and a separate user message.
+It accepts bounded plain-string content only and does not bind tools. See
+[AI safety and privacy](ai-safety.md) for the trust boundary and residual risks.
 
 ### Cached completions
 
 The cached wrapper uses:
 
 ```text
-chat:<model_id>:<sha256(prompt)>
+chat:<owner>:<model_id>:<temperature>:<sha256(prompt)>
 ```
 
 Cache hits return the stored string without calling the provider. Reads and
-writes fail open. The key does not include the user, temperature, base URL,
-or provider, so identical prompts share a response globally.
+writes fail open. Cached values use the configured AI cache TTL.
 
 ## Graph
 
@@ -118,45 +121,49 @@ that reuses a conversation `thread_id`.
 
 ## Queued execution
 
-`POST /v1/workflows/runs` calls `RunWorkflowAction` validates the model against the catalog before it records
-anything, so an unknown model is rejected with `422` instead of failing in the
-worker. The resolved model (the default when none was requested) is stored on
-the run:
+`POST /v1/workflows/runs` requires `workflows:create`. `RunWorkflowAction`
+validates the model against the catalog before it records anything, so an
+unknown model is rejected with `422` instead of failing in the worker. The
+resolved model (the default when none was requested) is stored on the run:
 
 ```python
-run_id = uuid4()
-await self.runs.add(
-    WorkflowRunRecord(
-        id=run_id,
-        user_id=user_id,
-        status=WorkflowRunStatus.QUEUED,
-        model=model,
-        prompt=prompt,
-    ),
+run_id = await action.execute(
+    prompt=request.prompt,
+    model=request.model,
+    user_id=current.id,
+    idempotency_key=idempotency_key,
 )
-await self.jobs.dispatch(
-    RunWorkflowJob(prompt=prompt, model=model, run_id=run_id, user_id=user_id),
-)
-return run_id
 ```
 
-`RunWorkflowJob` runs on the `ai` queue with two attempts, a 10/60 second
-backoff, and a 120-second timeout.
+`RunWorkflowJob` stores only the run ID and expected user ID on the `ai` queue;
+the worker loads the canonical prompt and model from the owned run record. It
+has two attempts, a 10/60 second backoff, and a 120-second timeout.
 
 `WorkflowService.run`:
 
-1. Loads the run record or raises `WorkflowRunNotFoundError`.
+1. Loads the run record or raises `WorkflowRunNotFoundError`, and rejects a
+   queued owner ID that does not match the record owner.
 2. Returns the stored response when the run already completed, so a retried
    job never calls the model (and bills) twice.
 3. Sets `status = "running"`, clears `error`, and saves. If the record is
    already `running`, a previous worker died mid-run: the run is marked
    `failed` with an `Interrupted` error and the model is not called, so a
    crash cannot bill twice. Submit the prompt again to retry.
-4. Builds the graph and invokes it with the prompt.
+4. Builds the graph and invokes it with the prompt saved on the run record.
 5. On success sets `response`, `status = "completed"`, and saves.
 6. On any failure, including a cancellation from the job timeout, sets
-   `status = "failed"`, `error` to `"<ExceptionType>: <message>"`, saves, and
-   re-raises so the queue can retry.
+   `status = "failed"` and stores a generic safe error before re-raising.
+
+## Safety limits and retention
+
+`ai.safety` configures input/output character limits, default-on PII and secret
+redaction, and workflow-record retention. See the
+[configuration reference](../reference/configuration.md#aiyaml) for settings.
+Expired workflow records are pruned during reservation; schedule
+`ignite ai:prune` daily to ensure expiry also runs during idle periods. User
+deletion cascades to workflow records. Cached completions expire by
+`cache.ai_ttl`; embeddings, memory, checkpoints, retrieval and tools are not
+currently used or persisted.
 
 The API reads the same record:
 
@@ -171,8 +178,8 @@ The API reads the same record:
 }
 ```
 
-`model` is the value supplied at queue time. When the request omits it, the
-record stays `null` even though the factory used the configured default.
+`model` is the catalog identifier resolved at queue time, including the
+configured default when the request omits it.
 
 ## Usage allowance and token accounting
 
@@ -203,13 +210,11 @@ zero.
 
 ## Validation timing
 
-The request model validates only that `prompt` is 1–4000 characters and
-that `model`, when present, is at most 255 characters. The catalog check
-happens in the worker factory. An unknown model therefore receives
-`202 Accepted`, then fails during execution and is recorded on the run
-(`status = "failed"`, `error = "InvalidModelError: The model [...] is not
-available."`), subject to queue retries. See
-[Known limitations](../reference/limitations.md).
+The request model validates that `prompt` is text and that `model`, when
+present, is at most 255 characters. `AiSafety` applies the configured prompt
+length limit and redaction before persistence. The action resolves the model
+against the catalog before creating a run; an unknown model is rejected
+synchronously with `422`, and no job is queued.
 
 ## Calls outside the queue
 
@@ -220,7 +225,7 @@ layer:
 from ignite.app.ai.factory import LangChainChatModelFactory
 from ignite.app.ai.graph import build_workflow_graph
 
-model = factory.create("gpt-4o-mini")
+model = factory.create("gpt-4o-mini", owner=user_id)
 graph = build_workflow_graph(model)
 result = await graph.ainvoke({"prompt": "Hello", "response": ""})
 print(result["response"])

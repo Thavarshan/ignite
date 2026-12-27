@@ -1,19 +1,16 @@
 """Tests for the channel, thread, reply and user authorization policies."""
 
-from types import SimpleNamespace
-from typing import TYPE_CHECKING, cast
+from uuid import uuid4
 
 from ignite.app.enums.role import Role
 from ignite.app.models.user import User
+from ignite.app.models.workflow_run import WorkflowRunRecord
 from ignite.app.policies.access import attach_permissions
 from ignite.app.policies.channel import ChannelPolicy
 from ignite.app.policies.reply import ReplyPolicy
 from ignite.app.policies.thread import ThreadPolicy
 from ignite.app.policies.user import UserPolicy
 from ignite.app.policies.workflow_run import WorkflowRunPolicy
-
-if TYPE_CHECKING:
-    from ignite.app.models.workflow_run import WorkflowRunRecord
 
 
 def make_user(
@@ -136,11 +133,26 @@ def test_user_role_management_requires_roles_permission() -> None:
     assert policy.manage_roles(role_manager, owner)
 
 
-def test_workflow_run_owner_and_administrator_may_view_the_run() -> None:
-    """Owners and administrators may view a run; other users may not."""
+def test_workflow_run_policy_requires_permissions_and_ownership() -> None:
+    """Require RBAC permission plus ownership for ordinary users."""
     policy = WorkflowRunPolicy()
-    record = cast("WorkflowRunRecord", SimpleNamespace(user_id=2))
+    record = WorkflowRunRecord(
+        id=uuid4(),
+        user_id=2,
+        prompt="test prompt",
+    )
+    owner = make_user(2, permissions=("workflows:read",))
+    without_permission = make_user(2)
+    stranger = make_user(3, permissions=("workflows:read",))
+    creator = make_user(4, permissions=("workflows:create",))
+    admin = make_user(1, roles=(Role.ADMIN.value,))
 
-    assert policy.view(make_user(2), record)
-    assert policy.view(make_user(1, roles=(Role.ADMIN.value,)), record)
-    assert not policy.view(make_user(3), record)
+    assert policy.view_any(owner)
+    assert not policy.view_any(without_permission)
+    assert policy.view(owner, record)
+    assert not policy.view(without_permission, record)
+    assert not policy.view(stranger, record)
+    assert policy.create(creator)
+    assert not policy.create(without_permission)
+    assert policy.view_any(admin)
+    assert policy.view(admin, record)

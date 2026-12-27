@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 
 import structlog
 
+from ignite.app.ai.safety import AiSafety
 from ignite.app.contracts.chat_model import ChatModel
 
 if TYPE_CHECKING:
@@ -35,6 +36,7 @@ class CachedChatModel(ChatModel):
         cache: Cache,
         namespace: str,
         ttl: int = 3600,
+        safety: AiSafety | None = None,
     ) -> None:
         """Store the wrapped model, cache, namespace and TTL.
 
@@ -43,11 +45,13 @@ class CachedChatModel(ChatModel):
             cache: Cache storing serialized responses.
             namespace: Owner, model and settings included in cache keys.
             ttl: Lifetime of cached responses in seconds.
+            safety: Safety limits and redaction controls.
         """
         self._inner = inner
         self._cache = cache
         self._namespace = namespace
         self._ttl = ttl
+        self._safety = safety or AiSafety()
 
     async def complete(self, prompt: str) -> str:
         """Return the cached response or complete ``prompt``.
@@ -59,11 +63,14 @@ class CachedChatModel(ChatModel):
             The model's response to ``prompt``, from the cache
             when an identical prompt was completed before.
         """
-        key = self._key(prompt)
+        safe_prompt = self._safety.prepare_input(prompt)
+        key = self._key(safe_prompt)
         cached = await self._read(key)
         if cached is not None:
-            return cached
-        response = await self._inner.complete(prompt)
+            return self._safety.prepare_output(cached)
+        response = self._safety.prepare_output(
+            await self._inner.complete(safe_prompt),
+        )
         await self._write(key, response)
         return response
 
@@ -93,7 +100,10 @@ class CachedChatModel(ChatModel):
         try:
             return await self._cache.get(key)
         except Exception as exc:
-            logger.warning("chat_cache_read_failed", exc_info=exc)
+            logger.warning(
+                "chat_cache_read_failed",
+                error_type=type(exc).__name__,
+            )
             return None
 
     async def _write(self, key: str, response: str) -> None:
@@ -106,4 +116,7 @@ class CachedChatModel(ChatModel):
         try:
             await self._cache.set(key, response, ttl=self._ttl)
         except Exception as exc:
-            logger.warning("chat_cache_write_failed", exc_info=exc)
+            logger.warning(
+                "chat_cache_write_failed",
+                error_type=type(exc).__name__,
+            )

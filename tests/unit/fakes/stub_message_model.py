@@ -15,7 +15,9 @@ class StubMessageModel:
     def __init__(self, content: Any) -> None:
         """Store the content to return."""
         self._content = content
+        self.messages: Any = None
 
-    async def ainvoke(self, prompt: str) -> Any:
+    async def ainvoke(self, prompt: Any) -> Any:
         """Return a namespace carrying the stubbed content."""
+        self.messages = prompt
         return SimpleNamespace(content=self._content)
