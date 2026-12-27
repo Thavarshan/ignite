@@ -72,6 +72,14 @@ visibility rule in `ThreadService` and `ReplyService`: only the creator,
 the assigned agent, and administrators may view a thread in the `support`
 channel; other users receive `404`.
 
+`TicketPolicy` keeps support tickets separate from forum records. Customers
+can read only their own tickets; agents with `tickets:read` can read unassigned
+tickets and tickets assigned to themselves. Agents may claim an unassigned
+ticket for themselves, while assigning it to another agent or clearing an
+existing assignment requires `tickets:assign`. Private notes use separate
+`ticket_notes:read` and `ticket_notes:create` permissions and are filtered out
+at the repository query for customer reads.
+
 ## Role policies
 
 `RolePolicy` treats roles as shared reference data: managing them
@@ -130,10 +138,13 @@ to the documented development password `password123`.
 | `threads` | all | read, create | read, create, update, delete |
 | `replies` | all | read, create | read, create, update, delete |
 | `workflows` | all | read, create | read, create |
+| `tickets` | all | read, update | read, create |
+| `ticket_notes` | all | read, create | — |
 
 The admin role is granted every permission explicitly as well as
 bypassing checks, so its effective permission list is complete.
-Agents are read/create automation accounts for content generation;
+Agents may work the visible support-ticket queue and are also read/create
+automation accounts for content generation;
 regular users manage their own account and their own forum content.
 Users and agents may create and view only their own workflow runs;
 administrators may view any run.

@@ -389,6 +389,19 @@ ignore_imports = [
   "ignite.app.models.role -> ignite.app.models.user",
   "ignite.app.models.user -> ignite.app.models.role",
   "ignite.app.models.user -> ignite.app.models.thread",
+  "ignite.app.contracts.ticket_manager -> ignite.app.models.ticket",
+  "ignite.app.contracts.ticket_manager -> ignite.app.models.ticket_message",
+  "ignite.app.contracts.ticket_manager -> ignite.app.models.ticket_status_history",
+  "ignite.app.contracts.ticket_manager -> ignite.app.support.ticket_filters",
+  "ignite.app.contracts.ticket_repository -> ignite.app.models.ticket",
+  "ignite.app.contracts.ticket_repository -> ignite.app.models.ticket_message",
+  "ignite.app.contracts.ticket_repository -> ignite.app.models.ticket_status_history",
+  "ignite.app.contracts.ticket_repository -> ignite.app.support.ticket_filters",
+  "ignite.app.models.ticket -> ignite.app.models.ticket_conversation",
+  "ignite.app.models.ticket -> ignite.app.models.ticket_status_history",
+  "ignite.app.models.ticket_conversation -> ignite.app.models.ticket_message",
+  "ignite.app.models.ticket_message -> ignite.app.models.ticket_conversation",
+  "ignite.app.models.ticket_status_history -> ignite.app.models.ticket",
 ]
 
 # ---------------------------------------------------------------------------

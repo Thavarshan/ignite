@@ -46,6 +46,7 @@ nav = [
     { "Authentication endpoints" = "api/auth.md" },
     { "User endpoints" = "api/users.md" },
     { "Conversation endpoints" = "api/forum.md" },
+    { "Ticket endpoints" = "api/tickets.md" },
     { "Role endpoints" = "api/roles.md" },
     { "Permission endpoints" = "api/permissions.md" },
     { "Model endpoints" = "api/models.md" },

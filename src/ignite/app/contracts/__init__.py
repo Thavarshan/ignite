@@ -25,6 +25,8 @@ from ignite.app.contracts.role_manager import RoleManager
 from ignite.app.contracts.role_repository import RoleRepository
 from ignite.app.contracts.thread_manager import ThreadManager
 from ignite.app.contracts.thread_repository import ThreadRepository
+from ignite.app.contracts.ticket_manager import TicketManager
+from ignite.app.contracts.ticket_repository import TicketRepository
 from ignite.app.contracts.token_service import TokenService
 from ignite.app.contracts.user_manager import UserManager
 from ignite.app.contracts.user_repository import UserRepository
@@ -57,6 +59,8 @@ __all__ = [
     "RoleRepository",
     "ThreadManager",
     "ThreadRepository",
+    "TicketManager",
+    "TicketRepository",
     "TokenService",
     "UserManager",
     "UserRepository",

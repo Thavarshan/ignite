@@ -16,9 +16,11 @@ class PermissionAction(StrEnum):
         CREATE: Create records.
         UPDATE: Update records.
         DELETE: Delete records.
+        ASSIGN: Assign records to users or queues.
     """
 
     READ = "read"
     CREATE = "create"
     UPDATE = "update"
     DELETE = "delete"
+    ASSIGN = "assign"

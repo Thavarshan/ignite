@@ -40,6 +40,12 @@ from ignite.app.exceptions.invalid_permission_name_error import (
 from ignite.app.exceptions.invalid_setup_token_error import (
     InvalidSetupTokenError,
 )
+from ignite.app.exceptions.invalid_ticket_assignee_error import (
+    InvalidTicketAssigneeError,
+)
+from ignite.app.exceptions.invalid_ticket_transition_error import (
+    InvalidTicketTransitionError,
+)
 from ignite.app.exceptions.invalid_token_error import InvalidTokenError
 from ignite.app.exceptions.invitation_not_pending_error import (
     InvitationNotPendingError,
@@ -68,6 +74,7 @@ from ignite.app.exceptions.thread_not_found_error import ThreadNotFoundError
 from ignite.app.exceptions.thread_slug_already_taken_error import (
     ThreadSlugAlreadyTakenError,
 )
+from ignite.app.exceptions.ticket_not_found_error import TicketNotFoundError
 from ignite.app.exceptions.too_many_requests_error import (
     TooManyRequestsError,
 )
@@ -99,6 +106,8 @@ __all__ = [
     "InvalidPathError",
     "InvalidPermissionNameError",
     "InvalidSetupTokenError",
+    "InvalidTicketAssigneeError",
+    "InvalidTicketTransitionError",
     "InvalidTokenError",
     "InvitationNotPendingError",
     "LastAdministratorError",
@@ -113,6 +122,7 @@ __all__ = [
     "RoleSlugAlreadyTakenError",
     "ThreadNotFoundError",
     "ThreadSlugAlreadyTakenError",
+    "TicketNotFoundError",
     "TooManyRequestsError",
     "UnsupportedModelCapabilityError",
     "UserNotFoundError",

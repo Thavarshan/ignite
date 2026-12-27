@@ -7,13 +7,14 @@ infrastructure, and a small number of well-defined seams.
 The product direction is an AI-powered customer support platform (see
 the [product overview](../product/overview.md) and
 [roadmap](../product/roadmap.md)). The architecture below describes the
-implemented system today: conversations are channels, threads, and
-replies; support threads in the reserved `support` channel are assigned
-to the least-loaded agent; and AI execution is persisted workflow runs
-on the durable queue. Tickets, workspaces, knowledge-base RAG, and
-agent tool execution are planned extensions of these seams — contracts
-for transports and models, the queue, and the persisted run record —
-not existing behaviour.
+implemented system today: public conversations use channels, threads, and
+replies; first-class support tickets have a private conversation, lifecycle,
+queue permissions, and status history; and AI execution is persisted workflow
+runs on the durable queue. The reserved `support` forum channel remains for
+compatibility. The product is single-tenant; workspaces are not modeled.
+Knowledge-base RAG and agent tool execution are planned extensions of these
+seams — contracts for transports and models, the queue, and the persisted run
+record — not existing behaviour.
 
 ## Composition root
 

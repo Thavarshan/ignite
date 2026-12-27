@@ -24,7 +24,18 @@ from ignite.app.enums.resource import Resource
 from ignite.database import Base
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from ignite.app.models.role import Role
+
+
+def _resource_values(resources: Iterable[Resource]) -> list[str]:
+    """Return persisted resource values for SQLAlchemy's enum mapping.
+
+    This keeps database storage aligned with the permission names in RBAC.
+    """
+    return [resource.value for resource in resources]
+
 
 role_permission = Table(
     "role_permission",
@@ -66,7 +77,13 @@ class Permission(HasTimestamps, Base):
         index=True,
     )
     resource: Mapped[Resource] = mapped_column(
-        Enum(Resource, name="resources", native_enum=False),
+        Enum(
+            Resource,
+            name="resources",
+            native_enum=False,
+            values_callable=_resource_values,
+            length=32,
+        ),
         index=True,
     )
     action: Mapped[str] = mapped_column(String(255))

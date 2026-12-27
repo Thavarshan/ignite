@@ -22,3 +22,5 @@ class Resource(StrEnum):
     THREADS = "threads"
     REPLIES = "replies"
     WORKFLOWS = "workflows"
+    TICKETS = "tickets"
+    TICKET_NOTES = "ticket_notes"

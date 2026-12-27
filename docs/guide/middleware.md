@@ -167,8 +167,8 @@ Other limits:
 
 | Limit | Applies to | Keyed by | Default |
 | --- | --- | --- | --- |
-| `throttle` | Register, login, password setup, and creating forum, role, and permission records | Client address | 5 per 60 s |
-| `throttle_writes` | Updating and deleting users, roles, permissions, channels, threads, and replies, and syncing roles | Authenticated user | 60 per 60 s |
+| `throttle` | Register, login, password setup, and creating forum, ticket, role, and permission records | Client address | 5 per 60 s |
+| `throttle_writes` | Updating and deleting users, roles, permissions, channels, threads, replies, and tickets; syncing roles; creating ticket messages | Authenticated user | 60 per 60 s |
 | `throttle_invitations` | Creating a user by invitation and resending an invitation | Authenticated user | 10 per 3600 s |
 | Failed logins | `POST /v1/login` | Account (hashed, normalised email) | 10 per 900 s |
 

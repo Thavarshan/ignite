@@ -20,6 +20,7 @@ from ignite.app.http.controllers.reply import ReplyController
 from ignite.app.http.controllers.role import RoleController
 from ignite.app.http.controllers.role_permission import RolePermissionController
 from ignite.app.http.controllers.thread import ThreadController
+from ignite.app.http.controllers.ticket import TicketController
 from ignite.app.http.controllers.user import UserController
 from ignite.app.http.controllers.user_permission import UserPermissionController
 from ignite.app.http.controllers.user_role import UserRoleController
@@ -215,6 +216,33 @@ routes.delete(
     (ThreadController, "destroy"),
     status_code=status.HTTP_204_NO_CONTENT,
 ).middleware(authenticate, throttle_writes)
+
+routes.get("/tickets", (TicketController, "index")).middleware(authenticate)
+routes.post(
+    "/tickets",
+    (TicketController, "store"),
+    status_code=status.HTTP_201_CREATED,
+).middleware(throttle, authenticate)
+routes.get("/tickets/{ticket_id}", (TicketController, "show")).middleware(
+    authenticate,
+)
+routes.patch(
+    "/tickets/{ticket_id}",
+    (TicketController, "update"),
+).middleware(authenticate, throttle_writes)
+routes.get(
+    "/tickets/{ticket_id}/messages",
+    (TicketController, "messages"),
+).middleware(authenticate)
+routes.post(
+    "/tickets/{ticket_id}/messages",
+    (TicketController, "add_message"),
+    status_code=status.HTTP_201_CREATED,
+).middleware(authenticate, throttle_writes)
+routes.get(
+    "/tickets/{ticket_id}/history",
+    (TicketController, "history"),
+).middleware(authenticate)
 
 routes.get(
     "/threads/{thread_slug}/replies",
