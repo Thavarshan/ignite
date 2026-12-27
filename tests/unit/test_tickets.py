@@ -56,6 +56,12 @@ def test_ticket_policy_scopes_customers_and_agent_queue() -> None:
         assigned_to_id=None,
         title="Login trouble",
     )
+    another_agent_ticket = Ticket(
+        id=2,
+        requester_id=2,
+        assigned_to_id=6,
+        title="Already assigned",
+    )
     customer = make_user(2, permissions=("tickets:read", "tickets:create"))
     other_customer = make_user(
         3,
@@ -75,6 +81,12 @@ def test_ticket_policy_scopes_customers_and_agent_queue() -> None:
     assert policy.view(customer, ticket)
     assert not policy.view(other_customer, ticket)
     assert policy.view(agent, ticket)
+    assert not policy.view(agent, another_agent_ticket)
+    assert policy.view(lead, another_agent_ticket)
+    assert policy.assign(agent, ticket, 4)
+    assert not policy.assign(agent, ticket, 6)
+    assert not policy.assign(agent, another_agent_ticket, None)
+    assert policy.assign(lead, another_agent_ticket, None)
     assert not policy.can_list_all(agent)
     assert policy.can_list_all(lead)
 

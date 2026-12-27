@@ -76,10 +76,7 @@ class TicketPolicy:
             return False
         if has_permission(user, "tickets:assign"):
             return True
-        return assignee_id in (None, user.id) and record.assigned_to_id in (
-            None,
-            user.id,
-        )
+        return assignee_id == user.id and record.assigned_to_id is None
 
     def reply(self, user: User, record: Ticket) -> bool:
         """Allow requesters and staff to add customer-visible messages.
