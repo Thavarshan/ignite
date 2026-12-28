@@ -23,7 +23,7 @@ export function StatCard({
 }: StatCardProps) {
   return (
     <Card>
-      <CardContent className="flex items-center gap-4 pt-6">
+      <CardContent className="flex items-center gap-4">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground [&_svg]:size-5">
           {icon}
         </span>

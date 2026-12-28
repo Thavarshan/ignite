@@ -224,7 +224,7 @@ function AccountMenu({
   user,
   onSignOut,
 }: {
-  user: User | null;
+  user: User;
   onSignOut: () => void;
 }) {
   return (
@@ -236,15 +236,13 @@ function AccountMenu({
           className="rounded-full"
           aria-label="Account menu"
         >
-          <UserAvatar name={user?.name ?? "?"} />
+          <UserAvatar name={user.name} />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel className="font-normal">
-          <p className="text-sm font-medium">{user?.name}</p>
-          <p className="truncate text-xs text-muted-foreground">
-            {user?.email}
-          </p>
+          <p className="text-sm font-medium">{user.name}</p>
+          <p className="truncate text-xs text-muted-foreground">{user.email}</p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>

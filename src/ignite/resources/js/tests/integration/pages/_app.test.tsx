@@ -102,6 +102,68 @@ describe("App", () => {
     });
   });
 
+  it("does not redirect again when an authenticated request expires on login", async () => {
+    window.history.replaceState(null, "", "/login?next=%2Fdashboard");
+    server.use(
+      ...signIn(),
+      http.get(apiUrl("/v1/expired-session"), () =>
+        HttpResponse.json(errorBody("unauthorized", "Token expired."), {
+          status: 401,
+        }),
+      ),
+    );
+    const props = {
+      Component: ExpiringSessionProbe,
+      pageProps: {},
+    } as unknown as AppProps;
+
+    render(
+      <RouterProvider>
+        <App {...props} />
+      </RouterProvider>,
+    );
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Load protected data" }),
+    );
+
+    expect(await screen.findByText("Status: unauthenticated")).toBeVisible();
+    expect(window.location.pathname).toBe("/login");
+    expect(window.location.search).toBe("?next=%2Fdashboard");
+  });
+
+  it("does not use an auth-only path as the return destination", async () => {
+    window.history.replaceState(null, "", "/register");
+    server.use(
+      ...signIn(),
+      http.get(apiUrl("/v1/expired-session"), () =>
+        HttpResponse.json(errorBody("unauthorized", "Token expired."), {
+          status: 401,
+        }),
+      ),
+    );
+    const props = {
+      Component: ExpiringSessionProbe,
+      pageProps: {},
+    } as unknown as AppProps;
+
+    render(
+      <RouterProvider>
+        <App {...props} />
+      </RouterProvider>,
+    );
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Load protected data" }),
+    );
+
+    expect(await screen.findByText("Status: unauthenticated")).toBeVisible();
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/login");
+      expect(window.location.search).toBe("");
+    });
+  });
+
   it("shows toasts in the top-centre container", async () => {
     renderApp();
     await userEvent.click(await screen.findByRole("button", { name: "Save" }));

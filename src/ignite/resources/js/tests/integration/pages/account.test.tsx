@@ -71,6 +71,14 @@ describe("account page", () => {
     });
   });
 
+  it("does not show a role summary when the user has no roles", async () => {
+    server.use(...signIn({ user: ada, roles: [], permissions: [] }));
+    renderPage(<AccountPage />);
+
+    await expectSignedInPage();
+    expect(screen.queryByText("user", { exact: true })).not.toBeInTheDocument();
+  });
+
   it("saves the trimmed name and email and confirms the change", async () => {
     const bodies: unknown[] = [];
     server.use(

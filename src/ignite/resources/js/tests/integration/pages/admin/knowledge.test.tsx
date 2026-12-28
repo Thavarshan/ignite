@@ -220,6 +220,26 @@ describe("admin knowledge page", () => {
     expect(screen.queryByRole("button", { name: "Delete source" })).toBeNull();
   });
 
+  it("omits the knowledge-base summary when the base is unavailable", async () => {
+    server.use(
+      ...signInWithPermissions([
+        "knowledge_bases:read",
+        "knowledge_sources:read",
+      ]),
+      http.get(apiUrl("/v1/knowledge/base"), () => HttpResponse.json(null)),
+      http.get(apiUrl("/v1/knowledge/sources"), () =>
+        HttpResponse.json(collection([])),
+      ),
+    );
+    renderPage(<AdminKnowledgePage />);
+
+    expect(await screen.findByText("Sources")).toBeVisible();
+    expect(screen.queryByText("Registered sources")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Application knowledge" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("manages metadata, source lifecycle, and version history", async () => {
     const { handlers, calls } = knowledgeHandlers(
       [manualSource, urlSource],

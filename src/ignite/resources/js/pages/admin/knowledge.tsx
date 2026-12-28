@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type SubmitEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import {
   AlertCircle,
   BookOpen,
@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Hint } from "@/components/common/hint";
+import { StatCard } from "@/components/common/stat-card";
 import { KnowledgeSourceDialog } from "@/components/admin/knowledge-source-dialog";
 import { PageLoader } from "@/components/auth/page-loader";
 import { ListSkeleton } from "@/components/common/list-skeleton";
@@ -167,46 +168,22 @@ function KnowledgeSummary({ sources }: { sources: KnowledgeSource[] }) {
 
   return (
     <div className="grid gap-4 sm:grid-cols-3">
-      <SummaryCard
+      <StatCard
         icon={<BookOpen />}
         label="Registered sources"
         value={sources.length}
       />
-      <SummaryCard
+      <StatCard
         icon={<CheckCircle2 />}
         label="Enabled sources"
         value={enabled}
       />
-      <SummaryCard
+      <StatCard
         icon={<AlertCircle />}
         label="Sources needing attention"
         value={failed}
       />
     </div>
-  );
-}
-
-function SummaryCard({
-  icon,
-  label,
-  value,
-}: {
-  icon: ReactNode;
-  label: string;
-  value: number;
-}) {
-  return (
-    <Card size="sm">
-      <CardContent className="flex items-center gap-3">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground [&_svg]:size-4">
-          {icon}
-        </span>
-        <div className="min-w-0">
-          <p className="text-xl font-semibold tracking-tight">{value}</p>
-          <p className="text-xs text-muted-foreground">{label}</p>
-        </div>
-      </CardContent>
-    </Card>
   );
 }
 

@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider, useAuth } from "@/contexts/auth-context";
-import { ApiError } from "@/lib/api";
+import { ApiError, AUTH_EXPIRED_EVENT } from "@/lib/api";
 import { apiUrl, errorBody, getJson } from "../../support/api";
 import {
   collection,
@@ -122,6 +122,35 @@ describe("AuthProvider session restore", () => {
     expect(result.current.user).toBeNull();
     expect(result.current.token).toBeNull();
     expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
+  it("ignores expiry notifications for a different token", async () => {
+    const { result } = await renderSignedIn();
+
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent(AUTH_EXPIRED_EVENT, {
+          detail: { token: "another-session-token" },
+        }),
+      );
+    });
+
+    expect(result.current.status).toBe("authenticated");
+    expect(result.current.token).toBe(TOKEN);
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(TOKEN);
+  });
+
+  it("ignores malformed expiry notifications", async () => {
+    const { result } = await renderSignedIn();
+
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent(AUTH_EXPIRED_EVENT, { detail: { token: 42 } }),
+      );
+    });
+
+    expect(result.current.status).toBe("authenticated");
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(TOKEN);
   });
 
   it("clears a stored token when the API cannot be reached", async () => {

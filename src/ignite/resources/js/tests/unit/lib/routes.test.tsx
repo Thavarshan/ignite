@@ -33,6 +33,12 @@ describe("matchRoute", () => {
 
   it("returns null when no route matches", () => {
     expect(matchRoute(routes, "/missing")).toBeNull();
+    expect(
+      matchRoute(
+        [{ segments: ["settings"], pattern: "/settings", page: page("settings") }],
+        "/profile",
+      ),
+    ).toBeNull();
     expect(matchRoute(routes, "/users")).toBeNull();
     expect(matchRoute(routes, "/users/%E0%A4%A")).toBeNull();
   });
