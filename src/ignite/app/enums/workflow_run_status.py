@@ -14,9 +14,11 @@ class WorkflowRunStatus(StrEnum):
         RUNNING: Being executed by a worker.
         COMPLETED: Finished with a response.
         FAILED: Finished with an error.
+        CANCELLED: Cancelled before execution began.
     """
 
     QUEUED = "queued"
     RUNNING = "running"
     COMPLETED = "completed"
     FAILED = "failed"
+    CANCELLED = "cancelled"

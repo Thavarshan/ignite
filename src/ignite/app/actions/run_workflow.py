@@ -18,6 +18,7 @@ from ignite.app.contracts.job_dispatcher import (
 )
 from ignite.app.contracts.rate_limit import RateLimiter
 from ignite.app.contracts.workflow_manager import WorkflowManager
+from ignite.app.enums.workflow_purpose import WorkflowPurpose
 from ignite.app.exceptions.quota_exceeded_error import QuotaExceededError
 from ignite.app.jobs.run_workflow import RunWorkflowJob
 from ignite.app.support.repository import Config
@@ -61,13 +62,18 @@ class RunWorkflowAction:
         self.model_providers = registry
         self.safety = AiSafety(config)
 
-    async def execute(
+    async def execute(  # noqa: PLR0913
         self,
         *,
         prompt: str,
         model: str | None = None,
         user_id: int,
         idempotency_key: str | None = None,
+        purpose: WorkflowPurpose = WorkflowPurpose.PROMPT,
+        input_data: dict[str, object] | None = None,
+        ticket_id: int | None = None,
+        conversation_id: int | None = None,
+        prompt_version: str = "1",
     ) -> UUID:
         """Record and queue the workflow, returning its run identifier.
 
@@ -79,6 +85,11 @@ class RunWorkflowAction:
             model: Model name.
             user_id: Identifier of the user.
             idempotency_key: Client key making repeated requests idempotent.
+            purpose: Operation performed by the workflow.
+            input_data: Structured, JSON-compatible input fields.
+            ticket_id: Authorized support ticket context.
+            conversation_id: Private ticket conversation context.
+            prompt_version: Version of the prompt/template contract.
 
         Returns:
             The identifier of the new or previously created run.
@@ -89,6 +100,12 @@ class RunWorkflowAction:
                 answered without counting against either.
         """
         prompt = self.safety.prepare_input(prompt)
+        purpose = WorkflowPurpose(purpose)
+        idempotency_scope = (
+            "prompt"
+            if purpose == WorkflowPurpose.PROMPT and ticket_id is None
+            else f"{purpose.value}:ticket:{ticket_id or 'none'}"
+        )
         definition = self.catalog.resolve_definition(
             model,
             capability=ModelCapability.CHAT,
@@ -103,6 +120,7 @@ class RunWorkflowAction:
             replay = await self.workflows.find_by_idempotency_key(
                 user_id,
                 idempotency_key,
+                idempotency_scope,
             )
             if replay is not None:
                 return replay.id
@@ -111,15 +129,24 @@ class RunWorkflowAction:
             user_id=user_id,
             prompt=prompt,
             model=model_id,
+            provider=definition.provider,
+            purpose=purpose.value,
+            input_data=input_data,
+            ticket_id=ticket_id,
+            conversation_id=conversation_id,
+            prompt_version=prompt_version,
+            idempotency_scope=idempotency_scope,
             idempotency_key=idempotency_key,
         )
         if created:
-            await self.jobs.dispatch(
+            job_id = await self.jobs.dispatch(
                 RunWorkflowJob(
                     run_id=record.id,
                     user_id=user_id,
+                    correlation_id=record.correlation_id or record.id,
                 ),
             )
+            await self.workflows.record_job(record.id, job_id)
         return record.id
 
     async def _enforce_quota(self, user_id: int) -> None:

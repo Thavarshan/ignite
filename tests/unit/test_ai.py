@@ -46,7 +46,7 @@ from ignite.app.http.requests.run_workflow import RunWorkflowRequest
 from ignite.app.jobs import RunWorkflowJob
 from ignite.app.models.user import User
 from ignite.app.models.workflow_run import WorkflowRunRecord
-from ignite.app.policies import WorkflowRunPolicy
+from ignite.app.policies import TicketPolicy, WorkflowRunPolicy
 from ignite.app.policies.access import attach_permissions
 from ignite.app.repositories.workflow_run import SqlWorkflowRunRepository
 from ignite.app.services.workflow import WorkflowService
@@ -66,6 +66,7 @@ if TYPE_CHECKING:
     from langchain_core.language_models.chat_models import BaseChatModel
     from sqlalchemy.ext.asyncio import AsyncSession
 
+    from ignite.app.contracts.ticket_manager import TicketManager
     from ignite.app.contracts.workflow_manager import WorkflowManager
     from ignite.app.contracts.workflow_run_repository import (
         WorkflowRunRepository,
@@ -146,6 +147,14 @@ async def test_workflow_service_runs_and_passes_model(
     assert record is not None
     assert record.status == "completed"
     assert record.response == "echo:hello"
+    assert record.output_data == {"text": "echo:hello"}
+    assert record.provider is None
+    assert record.attempt_count == 1
+    assert record.execution_id is not None
+    assert record.correlation_id is not None
+    assert record.started_at is not None
+    assert record.finished_at is not None
+    assert record.duration_ms is not None
 
 
 async def test_workflow_service_records_failures(
@@ -185,7 +194,15 @@ async def test_workflow_service_records_failures(
     assert record.status == "failed"
     assert record.error is not None
     assert record.error == "AI workflow failed."
+    assert record.error_code == "ai_execution_failed"
+    assert record.finished_at is not None
     assert "no key" not in record.error
+
+    retry = WorkflowService(cast("Any", FakeChatModelFactory()), runs)
+    assert await retry.run(run_id=run_id) == "echo:hello"
+    assert record.status == WorkflowRunStatus.COMPLETED
+    assert record.attempt_count == 2
+    assert record.error is None
 
 
 async def test_workflow_service_rejects_unknown_runs(
@@ -513,13 +530,18 @@ async def test_workflow_controller_queues_the_run() -> None:
     keys: list[str | None] = []
 
     class StubAction:
-        async def execute(
+        async def execute(  # noqa: PLR0913
             self,
             *,
             prompt: str,
             model: str | None = None,
             user_id: int,
             idempotency_key: str | None = None,
+            purpose: Any = "prompt",
+            input_data: dict[str, object] | None = None,
+            ticket_id: int | None = None,
+            conversation_id: int | None = None,
+            prompt_version: str = "1",
         ) -> UUID:
             keys.append(idempotency_key)
             return uuid4()
@@ -536,6 +558,8 @@ async def test_workflow_controller_queues_the_run() -> None:
         current,
         cast("RunWorkflowAction", StubAction()),
         WorkflowRunPolicy(),
+        cast("TicketManager", None),
+        TicketPolicy(),
         idempotency_key="retry-1",
     )
 
@@ -565,6 +589,8 @@ async def test_workflow_controller_requires_create_permission() -> None:
             current,
             cast("RunWorkflowAction", StubAction()),
             WorkflowRunPolicy(),
+            cast("TicketManager", None),
+            TicketPolicy(),
         )
 
 
@@ -590,6 +616,8 @@ async def test_workflow_controller_shows_owned_run() -> None:
         current,
         workflow_manager(runs),
         WorkflowRunPolicy(),
+        cast("TicketManager", None),
+        TicketPolicy(),
     )
 
     assert resource.status == "completed"
@@ -606,6 +634,8 @@ async def test_workflow_controller_rejects_missing_runs() -> None:
             current,
             workflow_manager(StubWorkflowRunRepository()),
             WorkflowRunPolicy(),
+            cast("TicketManager", None),
+            TicketPolicy(),
         )
 
 
@@ -635,6 +665,8 @@ async def test_workflow_controller_rejects_cross_user_run_access() -> None:
             other_user,
             workflow_manager(StubWorkflowRunRepository(record)),
             WorkflowRunPolicy(),
+            cast("TicketManager", None),
+            TicketPolicy(),
         )
 
 

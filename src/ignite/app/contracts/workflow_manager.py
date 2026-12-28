@@ -50,12 +50,19 @@ class WorkflowManager(Protocol):
         """
         ...
 
-    async def reserve(
+    async def reserve(  # noqa: PLR0913
         self,
         *,
         user_id: int,
         prompt: str,
         model: str,
+        provider: str | None = None,
+        purpose: str = "prompt",
+        input_data: dict[str, object] | None = None,
+        ticket_id: int | None = None,
+        conversation_id: int | None = None,
+        prompt_version: str = "1",
+        idempotency_scope: str = "prompt",
         idempotency_key: str | None = None,
     ) -> tuple[WorkflowRunRecord, bool]:
         """Record a queued run, or return the run stored under its key.
@@ -64,6 +71,13 @@ class WorkflowManager(Protocol):
             user_id: Identifier of the user starting the run.
             prompt: Prompt text sent to the model.
             model: Catalog model that will run the workflow.
+            provider: Provider selected for the catalog model.
+            purpose: Operation performed by the workflow.
+            input_data: Structured input attached to the run.
+            ticket_id: Optional support ticket context.
+            conversation_id: Optional private conversation context.
+            prompt_version: Prompt/template contract version.
+            idempotency_scope: Operation and resource scope of the key.
             idempotency_key: Client key making repeated requests idempotent.
 
         Returns:
@@ -75,15 +89,49 @@ class WorkflowManager(Protocol):
         self,
         user_id: int,
         key: str,
+        scope: str,
     ) -> WorkflowRunRecord | None:
         """Return the run that ``user_id`` stored under ``key``, or ``None``.
 
         Args:
             user_id: Identifier of the user who owns the run.
             key: Idempotency key supplied with the request.
+            scope: Operation and resource context for the key.
 
         Returns:
             The run stored under ``key``, or ``None``.
+        """
+        ...
+
+    async def for_ticket(self, ticket_id: int) -> Sequence[WorkflowRunRecord]:
+        """Return runs associated with a support ticket.
+
+        Args:
+            ticket_id: Support ticket identifier.
+
+        Returns:
+            Runs associated with the ticket.
+        """
+        ...
+
+    async def cancel(self, run_id: UUID, *, user_id: int) -> WorkflowRunRecord:
+        """Cancel a queued run owned by ``user_id``.
+
+        Args:
+            run_id: Workflow run identifier.
+            user_id: Owner of the run.
+
+        Returns:
+            The run after cancellation.
+        """
+        ...
+
+    async def record_job(self, run_id: UUID, job_id: UUID) -> None:
+        """Associate the queue job identifier with a run.
+
+        Args:
+            run_id: Workflow run identifier.
+            job_id: Queue job identifier.
         """
         ...
 

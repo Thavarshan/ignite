@@ -9,6 +9,7 @@ from ignite.app.enums.resource import Resource
 from ignite.app.enums.role import Role
 from ignite.app.enums.ticket_priority import TicketPriority
 from ignite.app.enums.ticket_status import TicketStatus
+from ignite.app.enums.workflow_purpose import WorkflowPurpose
 from ignite.app.enums.workflow_run_status import WorkflowRunStatus
 
 __all__ = [
@@ -18,5 +19,6 @@ __all__ = [
     "Role",
     "TicketPriority",
     "TicketStatus",
+    "WorkflowPurpose",
     "WorkflowRunStatus",
 ]

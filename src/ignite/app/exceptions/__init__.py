@@ -47,6 +47,9 @@ from ignite.app.exceptions.invalid_ticket_transition_error import (
     InvalidTicketTransitionError,
 )
 from ignite.app.exceptions.invalid_token_error import InvalidTokenError
+from ignite.app.exceptions.invalid_workflow_run_transition_error import (
+    InvalidWorkflowRunTransitionError,
+)
 from ignite.app.exceptions.invitation_not_pending_error import (
     InvitationNotPendingError,
 )
@@ -109,6 +112,7 @@ __all__ = [
     "InvalidTicketAssigneeError",
     "InvalidTicketTransitionError",
     "InvalidTokenError",
+    "InvalidWorkflowRunTransitionError",
     "InvitationNotPendingError",
     "LastAdministratorError",
     "MissingConfigError",

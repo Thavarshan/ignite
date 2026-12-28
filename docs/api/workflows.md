@@ -15,20 +15,45 @@ updates the persisted record.
   "response": "Ignite is building an AI-powered customer support platform.",
   "error": null,
   "input_tokens": 21,
-  "output_tokens": 12
+  "output_tokens": 12,
+  "purpose": "prompt",
+  "provider": "openai",
+  "ticket_id": null,
+  "conversation_id": null,
+  "input_data": {},
+  "output_data": {"text": "Ignite is building an AI-powered customer support platform."},
+  "correlation_id": "62bb00f4-f7cf-45b6-92bc-a825d64fd3e2",
+  "job_id": "f4cb150d-6291-49e7-8c0c-230a4ec5bf75",
+  "execution_id": "9973b3d4-aa97-40f0-8771-aed53867ac0d",
+  "prompt_version": "1",
+  "attempt_count": 1
 }
 ```
 
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `run_id` | string (UUID) | Run identifier |
-| `status` | string or null | `queued`, `running`, `completed`, or `failed` |
+| `status` | string or null | `queued`, `running`, `completed`, `failed`, or `cancelled` |
 | `prompt` | string or null | Prompt submitted with the run |
 | `model` | string or null | Resolved model identifier, including the default |
 | `response` | string or null | Model response after completion |
 | `error` | string or null | Failure summary after a failed run |
 | `input_tokens` | integer or null | Prompt tokens the model billed; `null` until the run has finished, `0` when the answer came from the cache |
 | `output_tokens` | integer or null | Completion tokens the model billed; same rules |
+| `purpose` | string | `prompt`, `classify`, `draft_reply`, `summarize`, `retrieve_answer`, or `agent_task` |
+| `provider` | string or null | Catalog provider selected for the run |
+| `ticket_id` | integer or null | Associated support ticket |
+| `conversation_id` | integer or null | Associated private ticket conversation |
+| `input_data` | object | Structured input after secret and PII redaction |
+| `output_data` | object or null | Structured safe result; current chat runs store `{"text": response}` |
+| `correlation_id` | UUID or null | Stable correlation value for queue and graph logs |
+| `job_id` | UUID or null | Queue job associated with the run |
+| `execution_id` | UUID or null | Most recent graph execution identifier |
+| `prompt_version` | string | Prompt/template contract version |
+| `started_at`, `finished_at` | timestamp or null | Most recent attempt boundaries |
+| `duration_ms` | integer or null | Most recent attempt duration |
+| `attempt_count` | integer | Number of workflow execution attempts |
+| `error_code` | string or null | Safe machine-readable failure category |
 
 ## Create a run
 
@@ -46,6 +71,10 @@ Requires authentication, `workflows:create`, and is throttled.
 | --- | --- | --- | --- |
 | `prompt` | string | Yes | Text within the configured `ai.safety.max_input_chars` limit (4000 by default) |
 | `model` | string or null | No | Max 255 characters |
+| `purpose` | string | No | Defaults to `prompt`; must be a supported purpose |
+| `input_data` | object | No | JSON-compatible structured input; sensitive values are redacted before persistence |
+| `ticket_id` | integer | No | Must identify a ticket visible to the caller |
+| `prompt_version` | string | No | 1–64 characters; defaults to `1` |
 
 When `model` is omitted or `null`, `models.default` is resolved before the run
 is recorded. The run stores that resolved model identifier.
@@ -57,6 +86,9 @@ A repeated key from the same user returns the run created by the first
 request, with the same `202` response, and queues no second job. Keys are
 scoped to the user, so two users may use the same key.
 
+Within one user, keys are additionally scoped by purpose and support ticket.
+Reusing a key for a different operation or ticket creates a separate run.
+
 The first request's body is the one that runs. A later request with the same
 key and a different body still returns the first run. Use a new key for a
 different request.
@@ -67,7 +99,7 @@ different request.
 curl -X POST http://127.0.0.1:8000/v1/workflows/runs \
   -H "Authorization: Bearer $IGNITE_TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"prompt":"Summarize Ignite in one sentence.","model":"gpt-4o-mini"}'
+  -d '{"prompt":"Summarize Ignite in one sentence.","model":"gpt-4o-mini","purpose":"summarize"}'
 ```
 
 ### Response `202 Accepted`
@@ -102,6 +134,9 @@ endpoint.
 
 Unknown models, providers, and chat capabilities are rejected before the run is
 recorded or queued.
+When `ticket_id` is supplied, ticket visibility is checked before dispatch and
+the private conversation identifier is derived by the server. Ignite remains
+single-tenant and does not add workspace identifiers to workflow records.
 
 ### Usage allowance
 
@@ -161,7 +196,9 @@ Authorization: Bearer <token>
 ```
 
 Requires `workflows:read`. Users may read their own runs; administrators may
-read any run.
+read any run. A user who can view the associated ticket may also read its run.
+Prompt, response, and structured data are redacted and are never exposed to
+callers without run ownership or ticket access.
 
 ### Path parameters
 
@@ -189,6 +226,32 @@ A `WorkflowRunResource`, as shown above.
 | `403` | `forbidden` | Missing permission or the run belongs to another user |
 | `422` | `validation_error` | Path is not a valid UUID |
 
+## Ticket workflow history
+
+```http
+GET /v1/tickets/{ticket_id}/workflow-runs
+Authorization: Bearer <token>
+```
+
+Requires `workflows:read` and the same ticket visibility granted by the ticket
+policy. The response contains runs associated with that ticket, newest first.
+The ticket route remains distinct from the public forum API.
+
+## Cancel a queued run
+
+```http
+POST /v1/workflows/runs/{run_id}/cancel
+Authorization: Bearer <token>
+```
+
+Run creators with `workflows:create` may cancel their queued runs. Administrators
+may cancel any queued run. The worker treats a cancelled job as a no-op if it
+was already dequeued. A running or terminal run cannot be cancelled; those
+requests return `409 invalid_workflow_run_transition`.
+The cancellation endpoint returns the updated resource on success and
+`409 invalid_workflow_run_transition` when the run is already running or
+terminal.
+
 ```json
 {
   "code": "workflow_run_not_found",
@@ -200,7 +263,8 @@ A `WorkflowRunResource`, as shown above.
 
 ```text
 queued ──> running ──> completed
-                    └─> failed
+                    └─> failed ──> running (queue retry)
+queued ──> cancelled
 ```
 
 | Status | Meaning |
@@ -209,6 +273,7 @@ queued ──> running ──> completed
 | `running` | A worker is executing the graph |
 | `completed` | `response` contains the model output |
 | `failed` | `error` contains the failure summary |
+| `cancelled` | The job was cancelled before execution began |
 
 `status` is `null` only in the creation response, before the run is read
 back.
@@ -219,6 +284,9 @@ retry can move a run from `failed` back to `running`. A worker timeout is
 recorded as failed before cancellation propagates. If a worker dies without
 recording the cancellation, a later attempt marks the stale `running` run as
 interrupted rather than calling the model again.
+Cancelled, completed, and stale interrupted runs are not resumed. Submit a
+fresh run with a new idempotency key to retry an interruption. An explicit
+queue retry of a provider failure increments `attempt_count` on the same run.
 
 ## Default model
 

@@ -19,12 +19,45 @@ class WorkflowRunPolicy(OwnedRecordPolicy):
 
     resource = Resource.WORKFLOWS
 
-    def view(self, user: User, record: object) -> bool:
+    def view_any(self, user: User) -> bool:
+        """Require read permission to inspect workflow history.
+
+        Args:
+            user: Authenticated user.
+
+        Returns:
+            Whether the user may read workflow history.
+        """
+        return super().view_any(user)
+
+    def cancel(self, user: User, record: object) -> bool:
+        """Allow creators to cancel their queued runs.
+
+        Administrators may cancel any run; ordinary users need run-creation
+        permission and must own the record.
+        """
+        if not isinstance(record, WorkflowRunRecord):
+            return False
+        return allows_owned_action(
+            user,
+            self.resource,
+            PermissionAction.CREATE,
+            record.user_id,
+        )
+
+    def view(
+        self,
+        user: User,
+        record: object,
+        *,
+        ticket_access: bool = False,
+    ) -> bool:
         """Allow viewing an owned run when the user has read permission.
 
         Args:
             user: User record.
             record: Record to persist or inspect.
+            ticket_access: Whether an associated support ticket is visible.
 
         Returns:
             Whether the condition holds.
@@ -36,4 +69,12 @@ class WorkflowRunPolicy(OwnedRecordPolicy):
             self.resource,
             PermissionAction.READ,
             record.user_id,
+        ) or (
+            ticket_access
+            and allows_owned_action(
+                user,
+                self.resource,
+                PermissionAction.READ,
+                user.id,
+            )
         )
