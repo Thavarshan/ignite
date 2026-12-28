@@ -18,7 +18,7 @@ export function AccountSummary({ user }: { user: User }) {
 
   return (
     <Card>
-      <CardContent className="flex flex-wrap items-center gap-6 pt-6">
+      <CardContent className="flex flex-wrap items-center gap-6">
         <UserAvatar name={user.name} className="size-16 text-lg" />
         <div className="min-w-0 flex-1 space-y-2">
           <div>
