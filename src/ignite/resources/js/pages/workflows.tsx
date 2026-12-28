@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/auth-context";
 import { PageLoader } from "@/components/auth/page-loader";
+import { AccessDenied } from "@/components/common/access-denied";
 import { PAGE_SIZE } from "@/components/common/page-size";
 import { AppShell } from "@/components/layout/app-shell";
 import {
@@ -27,15 +28,19 @@ const POLL_INTERVAL_MS = 2000;
 export default function WorkflowsPage() {
   const { status, token } = useRequireAuth();
   const { can } = useAuth();
-  const models = useApiResource(token ? `models:${token}` : null, () =>
-    workflowsApi.models(token ?? ""),
+  const canCreate = can("workflows:create");
+  const canRead = can("workflows:read");
+  const models = useApiResource(
+    workflowResourceKey(token, canCreate, "models"),
+    () => workflowsApi.models(token ?? ""),
   );
   const tickets = useApiResource(
-    token && can("tickets:read") ? `workflow-tickets:${token}` : null,
+    workflowResourceKey(token, can("tickets:read"), "workflow-tickets"),
     () => ticketsApi.list(token ?? "", { limit: 100 }),
   );
-  const history = useApiResource(token ? `workflow-runs:${token}` : null, () =>
-    workflowsApi.list(token ?? "", { limit: PAGE_SIZE }),
+  const history = useApiResource(
+    workflowResourceKey(token, canRead, "workflow-runs"),
+    () => workflowsApi.list(token ?? "", { limit: PAGE_SIZE }),
   );
   const [submitting, setSubmitting] = useState(false);
   const [runId, setRunId] = useState<string | null>(null);
@@ -45,7 +50,7 @@ export default function WorkflowsPage() {
   const [cancelling, setCancelling] = useState(false);
 
   useEffect(() => {
-    if (!token || !runId) {
+    if (!token || !runId || !canRead) {
       return;
     }
     let active = true;
@@ -76,7 +81,7 @@ export default function WorkflowsPage() {
         clearTimeout(timer);
       }
     };
-  }, [token, runId, attempt]);
+  }, [token, runId, attempt, canRead]);
 
   if (status !== "authenticated" || !token) {
     return <PageLoader label="Loading workflows..." />;
@@ -147,27 +152,44 @@ export default function WorkflowsPage() {
         title="AI workflows"
         description="Send a prompt to a model. Runs are queued and tracked until they finish."
       >
-        <div className="grid gap-6 lg:grid-cols-5">
-          <NewRunCard
-            models={models}
-            tickets={can("tickets:read") ? tickets : undefined}
-            submitting={submitting}
-            onSubmit={handleSubmit}
-          />
-          <RunPanel
-            run={run}
-            pollError={pollError}
-            cancelling={cancelling}
-            onRetry={handleRetry}
-            onCancel={() => void handleCancel()}
-          />
-          <RunHistoryCard
-            runs={history.data?.data ?? []}
-            selectedRunId={runId}
-            onSelect={handleSelect}
-          />
-        </div>
+        {canCreate || canRead ? (
+          <div className="grid gap-6 lg:grid-cols-5">
+            {canCreate ? (
+              <NewRunCard
+                models={models}
+                tickets={can("tickets:read") ? tickets : undefined}
+                submitting={submitting}
+                onSubmit={handleSubmit}
+              />
+            ) : null}
+            <RunPanel
+              run={run}
+              pollError={pollError}
+              cancelling={cancelling}
+              canCancel={canCreate}
+              onRetry={handleRetry}
+              onCancel={() => void handleCancel()}
+            />
+            {canRead ? (
+              <RunHistoryCard
+                runs={history.data?.data ?? []}
+                selectedRunId={runId}
+                onSelect={handleSelect}
+              />
+            ) : null}
+          </div>
+        ) : (
+          <AccessDenied />
+        )}
       </AppShell>
     </>
   );
+}
+
+function workflowResourceKey(
+  token: string | null,
+  allowed: boolean,
+  resource: string,
+): string | null {
+  return token && allowed ? `${resource}:${token}` : null;
 }

@@ -75,11 +75,11 @@ describe("RunPanel", () => {
     expect(screen.getByText("Response")).toBeInTheDocument();
     expect(screen.getByText(/Ignite is a forum\./)).toBeInTheDocument();
     expect(
-      screen.queryByText("Waiting for the model..."),
+      screen.queryByText("Waiting for a worker to start this run."),
     ).not.toBeInTheDocument();
   });
 
-  it("says it is waiting while the run has not finished", () => {
+  it("announces a running status and describes the current work", () => {
     render(
       <RunPanel
         run={makeRun({ status: "running", response: null })}
@@ -91,10 +91,13 @@ describe("RunPanel", () => {
     );
 
     expect(screen.getByText("Running")).toBeInTheDocument();
-    expect(screen.getByText("Waiting for the model...")).toBeInTheDocument();
+    expect(
+      screen.getByText("The workflow is processing your prompt."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Run status: Running.");
   });
 
-  it("treats a run without a status as queued and still waiting", () => {
+  it("treats a run without a status as queued and waiting for a worker", () => {
     render(
       <RunPanel
         run={makeRun({ status: null, response: null })}
@@ -106,7 +109,10 @@ describe("RunPanel", () => {
     );
 
     expect(screen.getByText("Queued")).toBeInTheDocument();
-    expect(screen.getByText("Waiting for the model...")).toBeInTheDocument();
+    expect(
+      screen.getByText("Waiting for a worker to start this run."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Run status: Queued.");
   });
 
   it("shows the error of a failed run instead of a response", () => {
@@ -128,7 +134,7 @@ describe("RunPanel", () => {
     expect(screen.getByText("The model timed out.")).toBeInTheDocument();
     expect(screen.queryByText("Response")).not.toBeInTheDocument();
     expect(
-      screen.queryByText("Waiting for the model..."),
+      screen.queryByText("The workflow is processing your prompt."),
     ).not.toBeInTheDocument();
   });
 
@@ -156,6 +162,7 @@ describe("RunPanel", () => {
         run={makeRun({ status: "queued", response: null })}
         pollError={null}
         cancelling={false}
+        canCancel
         onRetry={vi.fn()}
         onCancel={onCancel}
       />,
@@ -182,6 +189,7 @@ describe("RunPanel", () => {
         })}
         pollError={null}
         cancelling
+        canCancel
         onRetry={vi.fn()}
         onCancel={vi.fn()}
       />,

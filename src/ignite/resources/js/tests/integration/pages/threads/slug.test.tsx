@@ -8,6 +8,7 @@ import {
   collection,
   makePermission,
   makeReply,
+  makeRole,
   makeThread,
   makeUser,
 } from "../../../support/fixtures";
@@ -51,17 +52,21 @@ const graceReply = makeReply({ id: 5, body: "Looks good.", author: grace });
 function signInAsOther(permissions: string[] = []) {
   return signIn({
     user: makeUser({ id: 9, username: "other", name: "Olive Other" }),
-    permissions: permissions.map((name) => makePermission({ name })),
+    permissions: ["threads:read", "replies:read", ...permissions].map((name) =>
+      makePermission({ name }),
+    ),
   });
 }
 
 /**
  * Signs in as the thread author, who may also reply.
  */
-function signInAsAuthor() {
+function signInAsAuthor(permissions: string[] = ["replies:create"]) {
   return signIn({
     user: me,
-    permissions: [makePermission({ name: "replies:create" })],
+    permissions: ["threads:read", "replies:read", ...permissions].map((name) =>
+      makePermission({ name }),
+    ),
   });
 }
 
@@ -107,6 +112,59 @@ describe("thread page", () => {
     });
   });
 
+  it("does not request a thread without threads:read", async () => {
+    const requested = vi.fn();
+    server.use(
+      ...signIn({ user: me }),
+      http.get(apiUrl("/v1/threads/first-thread"), () => {
+        requested();
+        return HttpResponse.json(thread);
+      }),
+      http.get(apiUrl("/v1/threads/first-thread/replies"), () => {
+        requested();
+        return HttpResponse.json(collection([ownReply]));
+      }),
+    );
+    renderPage(<ThreadPage />);
+
+    expect(
+      await screen.findByText("You do not have access to this page"),
+    ).toBeVisible();
+    await screen.findByText("AL");
+    expect(requested).not.toHaveBeenCalled();
+  });
+
+  it("allows creating replies without requesting reply history without replies:read", async () => {
+    const listed = vi.fn();
+    server.use(
+      ...signIn({
+        user: me,
+        permissions: [
+          makePermission({ name: "threads:read" }),
+          makePermission({ name: "replies:create" }),
+        ],
+      }),
+      getJson("/v1/threads/first-thread", thread),
+      http.get(apiUrl("/v1/threads/first-thread/replies"), () => {
+        listed();
+        return HttpResponse.json(collection([ownReply]));
+      }),
+    );
+    renderPage(<ThreadPage />);
+
+    expect(
+      await screen.findByRole("heading", { name: "First thread" }),
+    ).toBeVisible();
+    expect(
+      await screen.findByLabelText("Write a reply"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("You do not have permission to view replies."),
+    ).toBeVisible();
+    expect(screen.queryByText("My own reply.")).not.toBeInTheDocument();
+    expect(listed).not.toHaveBeenCalled();
+  });
+
   it("shows the thread with its author, body, and breadcrumbs", async () => {
     server.use(...signInAsAuthor(), ...threadHandlers());
     const page = renderPage(<ThreadPage />);
@@ -133,6 +191,29 @@ describe("thread page", () => {
     await waitFor(() => {
       expect(page.title()).toBe("First thread · Ignite");
     });
+  });
+
+  it("hides edit and delete actions from the owner without matching permissions", async () => {
+    server.use(...signInAsAuthor(), ...threadHandlers());
+    renderPage(<ThreadPage />);
+    await screen.findByRole("heading", { name: "First thread" });
+
+    expect(
+      screen.queryByRole("button", { name: "Edit" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Delete" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(replyItem("My own reply.")).queryByRole("button", {
+        name: "Edit",
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(replyItem("My own reply.")).queryByRole("button", {
+        name: "Delete",
+      }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows who the thread is assigned to", async () => {
@@ -251,7 +332,7 @@ describe("thread page", () => {
   it("edits the reply text the user wrote and saves it", async () => {
     const bodies: unknown[] = [];
     server.use(
-      ...signInAsAuthor(),
+      ...signInAsAuthor(["replies:create", "replies:update"]),
       ...threadHandlers(),
       http.put(apiUrl("/v1/replies/6"), async ({ request }) => {
         bodies.push(await readBody(request));
@@ -284,7 +365,7 @@ describe("thread page", () => {
   it("discards an edit when cancelled", async () => {
     const bodies: unknown[] = [];
     server.use(
-      ...signInAsAuthor(),
+      ...signInAsAuthor(["replies:create", "replies:update"]),
       ...threadHandlers(),
       http.put(apiUrl("/v1/replies/6"), async ({ request }) => {
         bodies.push(await readBody(request));
@@ -309,7 +390,7 @@ describe("thread page", () => {
 
   it("shows the API message when a reply edit is rejected", async () => {
     server.use(
-      ...signInAsAuthor(),
+      ...signInAsAuthor(["replies:create", "replies:update"]),
       ...threadHandlers(),
       jsonHandler(
         "put",
@@ -337,7 +418,7 @@ describe("thread page", () => {
     const deletes = vi.fn();
     let replies = [graceReply, ownReply];
     server.use(
-      ...signInAsAuthor(),
+      ...signInAsAuthor(["replies:create", "replies:delete"]),
       getJson("/v1/threads/first-thread", thread),
       http.get(apiUrl("/v1/threads/first-thread/replies"), () =>
         HttpResponse.json(collection(replies)),
@@ -370,7 +451,7 @@ describe("thread page", () => {
 
   it("shows the API message when a reply cannot be deleted", async () => {
     server.use(
-      ...signInAsAuthor(),
+      ...signInAsAuthor(["replies:create", "replies:delete"]),
       ...threadHandlers(),
       jsonHandler(
         "delete",
@@ -412,9 +493,30 @@ describe("thread page", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("lets moderators edit and delete other people's replies", async () => {
+  it("does not let non-admins manage other people's replies even with permissions", async () => {
     server.use(
       ...signInAsOther(["replies:update", "replies:delete"]),
+      ...threadHandlers([graceReply]),
+    );
+    renderPage(<ThreadPage />);
+    await screen.findByText("Looks good.");
+
+    expect(
+      within(replyItem("Looks good.")).queryByRole("button", { name: "Edit" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(replyItem("Looks good.")).queryByRole("button", {
+        name: "Delete",
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("lets administrators manage other people's replies", async () => {
+    server.use(
+      ...signIn({
+        user: makeUser({ id: 9, username: "admin-other", name: "Admin" }),
+        roles: [makeRole({ slug: "admin" })],
+      }),
       ...threadHandlers([graceReply]),
     );
     renderPage(<ThreadPage />);
@@ -427,7 +529,6 @@ describe("thread page", () => {
       within(replyItem("Looks good.")).getByRole("button", { name: "Delete" }),
     ).toBeVisible();
   });
-
   it("explains that replying is not allowed without replies:create", async () => {
     server.use(...signInAsOther(), ...threadHandlers([graceReply]));
     renderPage(<ThreadPage />);
@@ -471,7 +572,7 @@ describe("thread page", () => {
     const bodies: unknown[] = [];
     let current = thread;
     server.use(
-      ...signInAsAuthor(),
+      ...signInAsAuthor(["replies:create", "threads:update"]),
       http.get(apiUrl("/v1/threads/first-thread"), () =>
         HttpResponse.json(current),
       ),
@@ -517,7 +618,7 @@ describe("thread page", () => {
 
   it("moves to the new address when a rename changes the thread slug", async () => {
     server.use(
-      ...signInAsAuthor(),
+      ...signInAsAuthor(["replies:create", "threads:update"]),
       http.get(apiUrl("/v1/threads/first-thread"), () =>
         HttpResponse.json(thread),
       ),
@@ -559,9 +660,28 @@ describe("thread page", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("lets moderators edit and delete any thread", async () => {
+  it("does not let non-admins edit or delete another user's thread", async () => {
     server.use(
       ...signInAsOther(["threads:update", "threads:delete"]),
+      ...threadHandlers([]),
+    );
+    renderPage(<ThreadPage />);
+
+    await screen.findByRole("heading", { name: "First thread" });
+    expect(
+      screen.queryByRole("button", { name: "Edit" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Delete" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("lets administrators edit and delete any thread", async () => {
+    server.use(
+      ...signIn({
+        user: makeUser({ id: 9, username: "admin-other", name: "Admin" }),
+        roles: [makeRole({ slug: "admin" })],
+      }),
       ...threadHandlers([]),
     );
     renderPage(<ThreadPage />);
@@ -573,7 +693,7 @@ describe("thread page", () => {
   it("deletes the thread after confirmation and returns to its channel", async () => {
     const deletes = vi.fn();
     server.use(
-      ...signInAsAuthor(),
+      ...signInAsAuthor(["replies:create", "threads:delete"]),
       ...threadHandlers([]),
       http.delete(apiUrl("/v1/threads/first-thread"), () => {
         deletes();
@@ -602,7 +722,7 @@ describe("thread page", () => {
 
   it("shows the API message when the thread cannot be deleted", async () => {
     server.use(
-      ...signInAsAuthor(),
+      ...signInAsAuthor(["replies:create", "threads:delete"]),
       ...threadHandlers([]),
       jsonHandler(
         "delete",

@@ -10,7 +10,7 @@ interface Props {
   loading?: boolean;
   loaded?: boolean;
   searching?: boolean;
-  isAdmin?: boolean;
+  canCreateChannel?: boolean;
   onRetry?: () => void;
 }
 
@@ -20,7 +20,7 @@ function renderList({
   loading = false,
   loaded = true,
   searching = false,
-  isAdmin = false,
+  canCreateChannel = false,
   onRetry = vi.fn(),
 }: Props = {}) {
   return render(
@@ -30,7 +30,7 @@ function renderList({
       loading={loading}
       loaded={loaded}
       searching={searching}
-      isAdmin={isAdmin}
+      canCreateChannel={canCreateChannel}
       onRetry={onRetry}
     />,
   );
@@ -111,8 +111,8 @@ describe("ChannelList", () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
-  it("invites administrators to create the first channel", () => {
-    renderList({ isAdmin: true });
+  it("invites users with channel-create permission to create the first channel", () => {
+    renderList({ canCreateChannel: true });
 
     expect(screen.getByText("No channels yet")).toBeInTheDocument();
     expect(
@@ -120,16 +120,16 @@ describe("ChannelList", () => {
     ).toBeInTheDocument();
   });
 
-  it("tells other users that no channel exists yet", () => {
-    renderList({ isAdmin: false });
+  it("tells users without create permission that no channel exists yet", () => {
+    renderList({ canCreateChannel: false });
 
     expect(
-      screen.getByText("An administrator has not created any channels yet."),
+      screen.getByText("No channels have been created yet."),
     ).toBeInTheDocument();
   });
 
   it("says that nothing matched when a search returned no channels", () => {
-    renderList({ searching: true, isAdmin: true });
+    renderList({ searching: true, canCreateChannel: true });
 
     expect(
       screen.getByText("No channels match your search"),

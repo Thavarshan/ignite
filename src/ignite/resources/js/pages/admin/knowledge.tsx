@@ -74,7 +74,7 @@ export default function AdminKnowledgePage() {
 
 function KnowledgeContent({ token }: { token: string }) {
   const { can } = useAuth();
-  const allowed = can("knowledge_sources:read");
+  const allowed = can("knowledge_bases:read") && can("knowledge_sources:read");
   const base = useApiResource(
     authorizedResourceKey(allowed, "knowledge-base", token),
     () => knowledgeApi.base(token),

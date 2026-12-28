@@ -32,6 +32,7 @@ function renderTable(props: Partial<Parameters<typeof UsersTable>[0]> = {}) {
       canUpdate={false}
       canDelete={false}
       canInvite={false}
+      canManageRoles={false}
       onDelete={onDelete}
       onResendInvitation={onResendInvitation}
       onSaved={onSaved}
@@ -51,7 +52,7 @@ describe("UsersTable", () => {
   });
 
   it("explains an action in a tooltip on hover", async () => {
-    renderTable({ canUpdate: true });
+    renderTable({ canManageRoles: true });
 
     await userEvent.hover(screen.getAllByRole("button", { name: "Roles" })[0]);
 
@@ -96,7 +97,7 @@ describe("UsersTable", () => {
   });
 
   it("offers edit and roles actions when the user can update", () => {
-    renderTable({ canUpdate: true });
+    renderTable({ canUpdate: true, canManageRoles: true });
 
     const row = screen.getByRole("row", { name: /Grace Hopper/ });
     expect(
@@ -149,7 +150,7 @@ describe("UsersTable", () => {
         },
       ),
     );
-    const { onSaved } = renderTable({ canUpdate: true });
+    const { onSaved } = renderTable({ canManageRoles: true });
 
     const row = screen.getByRole("row", { name: /Grace Hopper/ });
     await userEvent.click(within(row).getByRole("button", { name: "Roles" }));

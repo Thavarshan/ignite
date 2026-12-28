@@ -11,6 +11,7 @@ interface RunPanelProps {
   run: WorkflowRun | null;
   pollError: unknown;
   cancelling: boolean;
+  canCancel?: boolean;
   onRetry: (runId: string) => void;
   onCancel: () => void;
 }
@@ -23,6 +24,7 @@ export function RunPanel({
   run,
   pollError,
   cancelling,
+  canCancel = false,
   onRetry,
   onCancel,
 }: RunPanelProps) {
@@ -39,11 +41,22 @@ export function RunPanel({
         ) : null}
       </CardHeader>
       <CardContent className="space-y-4 text-sm">
+        <p
+          className="sr-only"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {run
+            ? `Run status: ${run.status ? STATUS_LABEL[run.status] : "Queued"}.`
+            : ""}
+        </p>
         {run ? (
           <RunDetails
             run={run}
             pollError={pollError}
             cancelling={cancelling}
+            canCancel={canCancel}
             onRetry={onRetry}
             onCancel={onCancel}
           />
@@ -61,12 +74,14 @@ function RunDetails({
   run,
   pollError,
   cancelling,
+  canCancel,
   onRetry,
   onCancel,
 }: {
   run: WorkflowRun;
   pollError: unknown;
   cancelling: boolean;
+  canCancel: boolean;
   onRetry: (runId: string) => void;
   onCancel: () => void;
 }) {
@@ -80,7 +95,12 @@ function RunDetails({
         <CopyButton value={run.run_id} label="Copy run ID" />
       </div>
       <RunMetadata run={run} />
-      <RunStatusActions run={run} cancelling={cancelling} onCancel={onCancel} />
+      <RunStatusActions
+        run={run}
+        cancelling={cancelling}
+        canCancel={canCancel}
+        onCancel={onCancel}
+      />
       <RunResponse run={run} />
       <RunFailure run={run} />
       <RunUsage run={run} />
@@ -116,18 +136,27 @@ function RunMetadata({ run }: { run: WorkflowRun }) {
 function RunStatusActions({
   run,
   cancelling,
+  canCancel,
   onCancel,
 }: {
   run: WorkflowRun;
   cancelling: boolean;
+  canCancel: boolean;
   onCancel: () => void;
 }) {
+  const progressMessage =
+    run.status === "running"
+      ? "The workflow is processing your prompt."
+      : run.status === null || run.status === "queued"
+        ? "Waiting for a worker to start this run."
+        : null;
+
   return (
     <>
-      {!isTerminal(run.status) ? (
-        <p className="text-muted-foreground">Waiting for the model...</p>
+      {!isTerminal(run.status) && progressMessage ? (
+        <p className="text-muted-foreground">{progressMessage}</p>
       ) : null}
-      {run.status === "queued" ? (
+      {canCancel && run.status === "queued" ? (
         <Button
           variant="outline"
           size="sm"

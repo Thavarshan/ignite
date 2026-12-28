@@ -6,6 +6,7 @@ import { ChannelDialog } from "@/components/forum/channel-dialog";
 import { ChannelStats } from "@/components/forum/channel-stats";
 import { ChannelList } from "@/components/forum/channel-list";
 import { AppShell } from "@/components/layout/app-shell";
+import { AccessDenied } from "@/components/common/access-denied";
 import { Button } from "@/components/ui/button";
 import {
   InputGroup,
@@ -15,7 +16,7 @@ import {
 import { useAuth } from "@/contexts/auth-context";
 import { useApiResource } from "@/hooks/use-api-resource";
 import { useRequireAuth } from "@/hooks/use-require-auth";
-import { channelsApi, type User } from "@/lib/api";
+import { channelsApi, type Channel, type User } from "@/lib/api";
 import { firstName, greeting } from "@/lib/format";
 import { matchesQuery, normalizeQuery } from "@/lib/search";
 
@@ -40,11 +41,13 @@ function DashboardContent({
   token: string;
   user: User | null;
 }) {
-  const { isAdmin } = useAuth();
+  const { can } = useAuth();
+  const canReadChannels = can("channels:read");
   const [query, setQuery] = useState("");
   const [loadedAt] = useState(() => Date.now());
-  const channels = useApiResource(`channels:${token}`, () =>
-    channelsApi.list(token, { limit: 100 }),
+  const channels = useApiResource(
+    canReadChannels ? `channels:${token}` : null,
+    () => channelsApi.list(token, { limit: 100 }),
   );
 
   const needle = normalizeQuery(query);
@@ -61,7 +64,7 @@ function DashboardContent({
         title={user ? `${greeting()}, ${firstName(user.name)}` : "Channels"}
         description="Find the right channel, or start a conversation in one."
         actions={
-          isAdmin ? (
+          can("channels:create") ? (
             <ChannelDialog
               token={token}
               onSaved={() => {
@@ -77,38 +80,86 @@ function DashboardContent({
           ) : null
         }
       >
-        {channels.error ? null : (
-          <ChannelStats
-            channels={channels.data?.data ?? []}
-            loading={channels.loading && !channels.data}
-            now={loadedAt}
-          />
-        )}
-
-        <InputGroup className="max-w-md bg-card">
-          <InputGroupAddon>
-            <Search />
-          </InputGroupAddon>
-          <InputGroupInput
-            aria-label="Search channels"
-            placeholder="Search channels"
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-            }}
-          />
-        </InputGroup>
-
-        <ChannelList
+        <DashboardChannelList
+          canRead={canReadChannels}
+          canCreate={can("channels:create")}
           channels={visible}
+          allChannels={channels.data?.data ?? []}
           error={channels.error}
           loading={channels.loading}
           loaded={Boolean(channels.data)}
+          statsLoading={channels.loading && !channels.data}
+          now={loadedAt}
           searching={needle !== ""}
-          isAdmin={isAdmin}
+          query={query}
+          onQueryChange={setQuery}
           onRetry={channels.reload}
         />
       </AppShell>
+    </>
+  );
+}
+
+function DashboardChannelList({
+  canRead,
+  canCreate,
+  channels,
+  allChannels,
+  error,
+  loading,
+  loaded,
+  statsLoading,
+  now,
+  searching,
+  query,
+  onQueryChange,
+  onRetry,
+}: {
+  canRead: boolean;
+  canCreate: boolean;
+  channels: Channel[];
+  allChannels: Channel[];
+  error: unknown;
+  loading: boolean;
+  loaded: boolean;
+  statsLoading: boolean;
+  now: number;
+  searching: boolean;
+  query: string;
+  onQueryChange: (query: string) => void;
+  onRetry: () => void;
+}) {
+  if (!canRead) {
+    return <AccessDenied />;
+  }
+
+  return (
+    <>
+      {error ? null : (
+        <ChannelStats channels={allChannels} loading={statsLoading} now={now} />
+      )}
+      <InputGroup className="max-w-md bg-card">
+        <InputGroupAddon>
+          <Search />
+        </InputGroupAddon>
+        <InputGroupInput
+          aria-label="Search channels"
+          placeholder="Search channels"
+          value={query}
+          onChange={(event) => {
+            onQueryChange(event.target.value);
+          }}
+        />
+      </InputGroup>
+      <ChannelList
+        channels={channels}
+        error={error}
+        loading={loading}
+        loaded={loaded}
+        searching={searching}
+        canCreateChannel={canCreate}
+        onRetry={onRetry}
+      />
     </>
   );
 }

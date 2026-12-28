@@ -6,7 +6,7 @@ import WorkflowsPage from "@/pages/workflows";
 import { apiUrl, errorBody, getJson } from "../../support/api";
 import { collection, makePermission, makeRun } from "../../support/fixtures";
 import { server } from "../../support/server";
-import { signIn } from "../../support/session";
+import { signIn as signInSession } from "../../support/session";
 import { gate, readBody, renderPage } from "./helpers/render-page";
 
 const mocks = vi.hoisted(() => ({
@@ -32,6 +32,16 @@ const models = {
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+function signIn(options: Parameters<typeof signInSession>[0] = {}) {
+  const workflowPermissions = ["workflows:create", "workflows:read"].map(
+    (name) => makePermission({ name }),
+  );
+  return signInSession({
+    ...options,
+    permissions: [...workflowPermissions, ...(options.permissions ?? [])],
+  });
+}
 
 beforeAll(() => {
   Element.prototype.hasPointerCapture = () => false;
@@ -65,6 +75,43 @@ describe("workflows page", () => {
     });
   });
 
+  it("blocks the workflow page without run read or create permission", async () => {
+    const requested = vi.fn();
+    server.use(
+      ...signInSession(),
+      http.get(apiUrl("/v1/models"), () => {
+        requested();
+        return HttpResponse.json(models);
+      }),
+      http.get(apiUrl("/v1/workflows/runs"), () => {
+        requested();
+        return HttpResponse.json(collection([]));
+      }),
+    );
+    renderPage(<WorkflowsPage />);
+
+    expect(
+      await screen.findByText("You do not have access to this page"),
+    ).toBeInTheDocument();
+    expect(requested).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Run workflow" })).toBeNull();
+  });
+
+  it("does not show the run form to users with read-only workflow access", async () => {
+    server.use(
+      ...signInSession({
+        permissions: [makePermission({ name: "workflows:read" })],
+      }),
+      getJson("/v1/workflows/runs", collection([])),
+    );
+    renderPage(<WorkflowsPage />);
+
+    expect(
+      await screen.findByText("Runs you start will appear here."),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Run workflow" })).toBeNull();
+  });
+
   it("shows the run form, history, and an empty run panel", async () => {
     server.use(
       ...signIn(),
@@ -77,12 +124,14 @@ describe("workflows page", () => {
       await screen.findByRole("heading", { name: "AI workflows" }),
     ).toBeVisible();
     expect(
-      screen.getByText("Start a run to see its progress here."),
+      await screen.findByText("Start a run to see its progress here."),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Runs you start will appear here."),
+      await screen.findByText("Runs you start will appear here."),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Run workflow" })).toBeDisabled();
+    expect(
+      await screen.findByRole("button", { name: "Run workflow" }),
+    ).toBeDisabled();
     await waitFor(() => {
       expect(page.title()).toBe("AI workflows · Ignite");
     });
@@ -144,11 +193,12 @@ describe("workflows page", () => {
     await screen.findByRole("heading", { name: "AI workflows" });
 
     await userEvent.click(
-      screen.getByRole("combobox", { name: "Workflow purpose" }),
+      await screen.findByRole("combobox", { name: "Workflow purpose" }),
     );
     await userEvent.click(
       await screen.findByRole("option", { name: "Draft reply" }),
     );
+    await userEvent.click(await screen.findByText("Advanced options"));
     await userEvent.clear(screen.getByLabelText("Prompt version"));
     await userEvent.type(screen.getByLabelText("Prompt version"), "reply-v2");
     fireEvent.change(screen.getByLabelText("Structured context (JSON)"), {
@@ -198,6 +248,7 @@ describe("workflows page", () => {
     renderPage(<WorkflowsPage />);
     await screen.findByRole("heading", { name: "AI workflows" });
 
+    await userEvent.click(await screen.findByText("Advanced options"));
     await userEvent.click(
       await screen.findByRole("combobox", { name: "Link to a visible ticket" }),
     );
@@ -229,11 +280,11 @@ describe("workflows page", () => {
     renderPage(<WorkflowsPage />);
     await screen.findByRole("heading", { name: "AI workflows" });
 
+    const modelSelect = await screen.findByRole("combobox", { name: "Model" });
+    await userEvent.click(modelSelect);
+    const modelOptions = await screen.findByRole("listbox");
     await userEvent.click(
-      await screen.findByRole("combobox", { name: "Model" }),
-    );
-    await userEvent.click(
-      await screen.findByRole("option", { name: "GPT Large" }),
+      within(modelOptions).getByRole("option", { name: "GPT Large" }),
     );
     await writePrompt("Use the large model");
     await submitRun();
@@ -293,14 +344,14 @@ describe("workflows page", () => {
     await submitRun();
 
     expect(
-      await screen.findByText("Waiting for the model..."),
+      await screen.findByText("The workflow is processing your prompt."),
     ).toBeInTheDocument();
     expect(
       await screen.findByText("All finished.", undefined, { timeout: 4000 }),
     ).toBeVisible();
     expect(polls).toBe(2);
     expect(
-      screen.queryByText("Waiting for the model..."),
+      screen.queryByText("The workflow is processing your prompt."),
     ).not.toBeInTheDocument();
   });
 
@@ -438,7 +489,7 @@ describe("workflows page", () => {
 
     await writePrompt("Slow question");
     await submitRun();
-    await screen.findByText("Waiting for the model...");
+    await screen.findByText("The workflow is processing your prompt.");
     await userEvent.click(
       screen.getByRole("button", { name: /Other question/ }),
     );
@@ -447,7 +498,7 @@ describe("workflows page", () => {
     hold.release();
     await waitFor(() => {
       expect(
-        screen.queryByText("Waiting for the model..."),
+        screen.queryByText("The workflow is processing your prompt."),
       ).not.toBeInTheDocument();
     });
     expect(screen.queryByText("Stale answer.")).not.toBeInTheDocument();
@@ -492,7 +543,7 @@ describe("workflows page", () => {
 
     await writePrompt("Doomed question");
     await submitRun();
-    await screen.findByText("Waiting for the model...");
+    await screen.findByText("The workflow is processing your prompt.");
     await userEvent.click(
       screen.getByRole("button", { name: /Another question/ }),
     );
@@ -501,7 +552,7 @@ describe("workflows page", () => {
     hold.release();
     await waitFor(() => {
       expect(
-        screen.queryByText("Waiting for the model..."),
+        screen.queryByText("The workflow is processing your prompt."),
       ).not.toBeInTheDocument();
     });
     expect(

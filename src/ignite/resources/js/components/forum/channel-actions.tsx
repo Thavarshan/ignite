@@ -9,7 +9,8 @@ interface ChannelActionsProps {
   token: string;
   slug: string;
   channel: Channel | undefined;
-  isAdmin: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
   canStartThread: boolean;
   deleting: boolean;
   onChannelSaved: (channel: Channel) => void;
@@ -18,14 +19,15 @@ interface ChannelActionsProps {
 }
 
 /**
- * Header actions for a channel page. Administrators can edit or delete the
- * channel, and users who may create threads can start one.
+ * Header actions for a channel page, shown only for the corresponding
+ * permissions.
  */
 export function ChannelActions({
   token,
   slug,
   channel,
-  isAdmin,
+  canEdit,
+  canDelete,
   canStartThread,
   deleting,
   onChannelSaved,
@@ -34,32 +36,32 @@ export function ChannelActions({
 }: ChannelActionsProps) {
   return (
     <>
-      {isAdmin && channel ? (
-        <>
-          <ChannelDialog
-            token={token}
-            channel={channel}
-            onSaved={onChannelSaved}
-            trigger={
-              <Button variant="outline" size="sm">
-                <Pencil />
-                Edit
-              </Button>
-            }
-          />
-          <ConfirmDialog
-            title="Delete this channel?"
-            description="The channel and every thread in it will be removed. This cannot be undone."
-            pending={deleting}
-            onConfirm={onDelete}
-            trigger={
-              <Button variant="outline" size="sm">
-                <Trash2 />
-                Delete
-              </Button>
-            }
-          />
-        </>
+      {canEdit && channel ? (
+        <ChannelDialog
+          token={token}
+          channel={channel}
+          onSaved={onChannelSaved}
+          trigger={
+            <Button variant="outline" size="sm">
+              <Pencil />
+              Edit
+            </Button>
+          }
+        />
+      ) : null}
+      {canDelete && channel ? (
+        <ConfirmDialog
+          title="Delete this channel?"
+          description="The channel and every thread in it will be removed. This cannot be undone."
+          pending={deleting}
+          onConfirm={onDelete}
+          trigger={
+            <Button variant="outline" size="sm">
+              <Trash2 />
+              Delete
+            </Button>
+          }
+        />
       ) : null}
       {canStartThread && slug ? (
         <ThreadDialog

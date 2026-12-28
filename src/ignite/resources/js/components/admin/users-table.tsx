@@ -25,6 +25,7 @@ interface UsersTableProps {
   canUpdate: boolean;
   canDelete: boolean;
   canInvite: boolean;
+  canManageRoles: boolean;
   onDelete: (username: string) => Promise<void>;
   onResendInvitation: (user: User) => Promise<void>;
   onSaved: () => void;
@@ -42,6 +43,7 @@ export function UsersTable({
   canUpdate,
   canDelete,
   canInvite,
+  canManageRoles,
   onDelete,
   onResendInvitation,
   onSaved,
@@ -114,7 +116,7 @@ export function UsersTable({
                       }
                     />
                   ) : null}
-                  {canUpdate ? (
+                  {canManageRoles ? (
                     <UserRolesDialog
                       token={token}
                       user={user}

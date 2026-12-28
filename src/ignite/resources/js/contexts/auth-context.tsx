@@ -38,6 +38,11 @@ interface Access {
   permissions: string[];
 }
 
+interface LoadedAccess {
+  subject: string;
+  access: Access;
+}
+
 const NO_ACCESS: Access = { roles: [], permissions: [] };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -51,7 +56,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
-  const [access, setAccess] = useState<Access>(NO_ACCESS);
+  const [loadedAccess, setLoadedAccess] = useState<LoadedAccess | null>(null);
+  const accessSubject = token && user ? `${token}:${user.id}` : null;
+  const access =
+    accessSubject && loadedAccess?.subject === accessSubject
+      ? loadedAccess.access
+      : NO_ACCESS;
 
   useEffect(() => {
     let active = true;
@@ -61,7 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await Promise.resolve();
       if (!isActive() || !token || !user) {
         if (isActive()) {
-          setAccess(NO_ACCESS);
+          setLoadedAccess(null);
         }
         return;
       }
@@ -72,14 +82,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           usersApi.permissions(token, user.username),
         ]);
         if (isActive()) {
-          setAccess({
-            roles: roles.data.map((role) => role.slug),
-            permissions: permissions.data.map((permission) => permission.name),
+          setLoadedAccess({
+            subject: `${token}:${user.id}`,
+            access: {
+              roles: roles.data.map((role) => role.slug),
+              permissions: permissions.data.map(
+                (permission) => permission.name,
+              ),
+            },
           });
         }
       } catch {
         if (isActive()) {
-          setAccess(NO_ACCESS);
+          setLoadedAccess({
+            subject: `${token}:${user.id}`,
+            access: NO_ACCESS,
+          });
         }
       }
     }

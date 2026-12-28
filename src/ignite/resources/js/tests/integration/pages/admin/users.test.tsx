@@ -333,6 +333,26 @@ describe("admin users page", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("does not show role assignment without roles-update permission", async () => {
+    const { handler } = usersHandler({ "0": [ada] });
+    server.use(
+      ...signIn({
+        user: makeUser({ id: 9, username: "editor", name: "Editor" }),
+        permissions: [
+          makePermission({ name: "users:read" }),
+          makePermission({ name: "users:update" }),
+          makePermission({ name: "roles:read" }),
+        ],
+      }),
+      handler,
+    );
+    renderPage(<AdminUsersPage />);
+
+    await screen.findByText("@ada-lovelace");
+    expect(screen.getByRole("button", { name: "Edit" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Roles" })).toBeNull();
+  });
+
   it("saves edits to a user's name and email and reloads the list", async () => {
     const bodies: unknown[] = [];
     let current = [ada];

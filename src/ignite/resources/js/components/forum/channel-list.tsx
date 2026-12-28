@@ -24,7 +24,7 @@ interface ChannelListProps {
   loading: boolean;
   loaded: boolean;
   searching: boolean;
-  isAdmin: boolean;
+  canCreateChannel: boolean;
   onRetry: () => void;
 }
 
@@ -38,7 +38,7 @@ export function ChannelList({
   loading,
   loaded,
   searching,
-  isAdmin,
+  canCreateChannel,
   onRetry,
 }: ChannelListProps) {
   if (error) {
@@ -54,7 +54,9 @@ export function ChannelList({
     );
   }
   if (channels.length === 0) {
-    return <NoChannels searching={searching} isAdmin={isAdmin} />;
+    return (
+      <NoChannels searching={searching} canCreateChannel={canCreateChannel} />
+    );
   }
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -67,10 +69,10 @@ export function ChannelList({
 
 function NoChannels({
   searching,
-  isAdmin,
+  canCreateChannel,
 }: {
   searching: boolean;
-  isAdmin: boolean;
+  canCreateChannel: boolean;
 }) {
   return (
     <Empty className="border">
@@ -84,9 +86,9 @@ function NoChannels({
         <EmptyDescription>
           {searching
             ? "Try a different word."
-            : isAdmin
+            : canCreateChannel
               ? "Create the first channel to start a conversation."
-              : "An administrator has not created any channels yet."}
+              : "No channels have been created yet."}
         </EmptyDescription>
       </EmptyHeader>
     </Empty>

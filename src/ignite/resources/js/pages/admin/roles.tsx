@@ -76,6 +76,7 @@ export default function AdminRolesPage() {
             roles={roles.data?.data ?? []}
             token={token}
             canUpdate={can("roles:update")}
+            canReadPermissions={can("roles:read") && can("permissions:read")}
             canDelete={can("roles:delete")}
             onDelete={handleDelete}
             onSaved={() => {

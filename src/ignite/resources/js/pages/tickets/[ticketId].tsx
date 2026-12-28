@@ -8,6 +8,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { PageLoader } from "@/components/auth/page-loader";
+import { AccessDenied } from "@/components/common/access-denied";
 import { LoadError } from "@/components/common/load-error";
 import { AppShell } from "@/components/layout/app-shell";
 import { TicketDetails } from "@/components/tickets/ticket-details";
@@ -41,21 +42,12 @@ function TicketContent({
   ticketId: number;
 }) {
   const { can, isAdmin, roles, user } = useAuth();
-  const ticket = useApiResource(
-    ticketResourceKey(token, ticketId, "ticket"),
-    () => ticketsApi.get(token, ticketId),
-  );
-  const messages = useApiResource(
-    ticketResourceKey(token, ticketId, "ticket-messages"),
-    () => ticketsApi.messages(token, ticketId),
-  );
-  const history = useApiResource(
-    ticketResourceKey(token, ticketId, "ticket-history"),
-    () => ticketsApi.history(token, ticketId),
-  );
-  const workflowRuns = useApiResource(
-    workflowRunsResourceKey(can, token, ticketId),
-    () => workflowsApi.forTicket(token, ticketId),
+  const canReadTicket = can("tickets:read");
+  const { ticket, messages, history, workflowRuns } = useTicketResources(
+    canReadTicket,
+    can,
+    token,
+    ticketId,
   );
   const actions = useTicketActions({
     token,
@@ -70,27 +62,41 @@ function TicketContent({
     },
   });
 
-  if (ticket.error) {
-    return (
-      <TicketFrame title="Support ticket">
-        <LoadError error={ticket.error} onRetry={ticket.reload} />
-      </TicketFrame>
-    );
+  const accessState = ticketAccessState(
+    canReadTicket,
+    ticket.error,
+    ticket.reload,
+  );
+  if (accessState) {
+    return <TicketFrame title="Support ticket">{accessState}</TicketFrame>;
   }
 
   const current = ticket.data;
   const title = current?.title ?? "Support ticket";
-  const canReply = canReplyToTicket(can);
+  const canReply = canReplyToTicket(can, roles, isAdmin);
 
   if (ticket.loading && !current) {
     return (
       <TicketFrame title="Support ticket">
-        <Card>
-          <CardContent className="space-y-3 py-6">
-            <div className="h-5 w-1/2 animate-pulse rounded bg-muted" />
-            <div className="h-4 w-1/3 animate-pulse rounded bg-muted" />
-          </CardContent>
-        </Card>
+        <div
+          role="status"
+          aria-live="polite"
+          aria-busy="true"
+          aria-label="Loading ticket"
+        >
+          <Card>
+            <CardContent className="space-y-3 py-6">
+              <div
+                aria-hidden="true"
+                className="h-5 w-1/2 animate-pulse rounded bg-muted"
+              />
+              <div
+                aria-hidden="true"
+                className="h-4 w-1/3 animate-pulse rounded bg-muted"
+              />
+            </CardContent>
+          </Card>
+        </div>
       </TicketFrame>
     );
   }
@@ -163,6 +169,47 @@ function TicketContent({
   );
 }
 
+function useTicketResources(
+  canReadTicket: boolean,
+  can: (permission: string) => boolean,
+  token: string,
+  ticketId: number,
+) {
+  const ticket = useApiResource(
+    canReadTicket ? ticketResourceKey(token, ticketId, "ticket") : null,
+    () => ticketsApi.get(token, ticketId),
+  );
+  const messages = useApiResource(
+    canReadTicket
+      ? ticketResourceKey(token, ticketId, "ticket-messages")
+      : null,
+    () => ticketsApi.messages(token, ticketId),
+  );
+  const history = useApiResource(
+    canReadTicket ? ticketResourceKey(token, ticketId, "ticket-history") : null,
+    () => ticketsApi.history(token, ticketId),
+  );
+  const workflowRuns = useApiResource(
+    workflowRunsResourceKey(can, token, ticketId),
+    () => workflowsApi.forTicket(token, ticketId),
+  );
+  return { ticket, messages, history, workflowRuns };
+}
+
+function ticketAccessState(
+  canRead: boolean,
+  error: unknown,
+  onRetry: () => void,
+): ReactNode {
+  if (!canRead) {
+    return <AccessDenied />;
+  }
+  if (error) {
+    return <LoadError error={error} onRetry={onRetry} />;
+  }
+  return null;
+}
+
 function ticketResourceKey(
   token: string,
   ticketId: number,
@@ -181,8 +228,17 @@ function workflowRunsResourceKey(
     : null;
 }
 
-function canReplyToTicket(can: (permission: string) => boolean): boolean {
-  return can("tickets:create") || can("tickets:update");
+function canReplyToTicket(
+  can: (permission: string) => boolean,
+  roles: string[],
+  isAdmin: boolean,
+): boolean {
+  if (isAdmin) {
+    return true;
+  }
+  return roles.includes("agent")
+    ? can("tickets:update")
+    : can("tickets:create");
 }
 
 function ticketPermissions(
@@ -197,14 +253,39 @@ function ticketPermissions(
   canUpdate: boolean;
   canClaim: boolean;
 } {
-  const canUpdate = can("tickets:update");
-  const isAgentOrAdmin = isAdmin || roles.includes("agent");
+  const isAgent = roles.includes("agent");
+  const canReadTickets = can("tickets:read");
   return {
-    canViewNotes: can("ticket_notes:read"),
-    canAddNote: can("ticket_notes:create") && isAgentOrAdmin,
-    canUpdate,
-    canClaim: hasUser && isUnassigned && canUpdate && isAgentOrAdmin,
+    canViewNotes: hasAgentPermission(
+      isAdmin,
+      isAgent,
+      canReadTickets,
+      can("ticket_notes:read"),
+    ),
+    canAddNote: hasAgentPermission(
+      isAdmin,
+      isAgent,
+      canReadTickets,
+      can("ticket_notes:create"),
+    ),
+    canUpdate: hasAgentPermission(
+      isAdmin,
+      isAgent,
+      canReadTickets,
+      can("tickets:update"),
+    ),
+    canClaim:
+      hasUser && isUnassigned && (isAdmin || (isAgent && canReadTickets)),
   };
+}
+
+function hasAgentPermission(
+  isAdmin: boolean,
+  isAgent: boolean,
+  canReadTickets: boolean,
+  hasActionPermission: boolean,
+): boolean {
+  return isAdmin || (isAgent && canReadTickets && hasActionPermission);
 }
 
 function TicketFrame({

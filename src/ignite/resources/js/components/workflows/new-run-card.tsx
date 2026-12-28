@@ -1,5 +1,5 @@
 import { useState, type SubmitEvent } from "react";
-import { Bot, Loader2 } from "lucide-react";
+import { Bot, ChevronDown, Loader2 } from "lucide-react";
 import { LoadError } from "@/components/common/load-error";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
@@ -106,14 +106,18 @@ export function NewRunCard({
           New run
         </CardTitle>
         <CardDescription>
-          Each submission carries its own idempotency key, so a retried request
-          never starts a second run.
+          Choose a prompt and model, then track the run here while it completes.
         </CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="prompt">Prompt</Label>
+            <div className="flex items-center justify-between gap-3">
+              <Label htmlFor="prompt">Prompt</Label>
+              <span className="text-xs text-muted-foreground">
+                {prompt.length}/{MAX_PROMPT}
+              </span>
+            </div>
             <Textarea
               id="prompt"
               required
@@ -135,16 +139,18 @@ export function NewRunCard({
                 }
               }}
             />
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs text-muted-foreground">Try:</span>
+            <div className="space-y-2 pt-1">
+              <p className="text-xs font-medium text-muted-foreground">
+                Try an example
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {EXAMPLES.map((example) => (
                   <Button
                     key={example}
                     type="button"
                     variant="outline"
-                    size="xs"
-                    className="max-w-56 truncate font-normal"
+                    size="sm"
+                    className="h-auto min-h-12 w-full min-w-0 justify-start whitespace-normal break-words py-2 text-left leading-snug font-normal"
                     onClick={() => {
                       setPrompt(example);
                     }}
@@ -153,61 +159,72 @@ export function NewRunCard({
                   </Button>
                 ))}
               </div>
-              <p className="text-xs text-muted-foreground">
-                {prompt.length}/{MAX_PROMPT}
-              </p>
             </div>
           </div>
           <div className="space-y-2">
             <Label htmlFor="model">Model</Label>
             <ModelSelect models={models} value={model} onChange={setModel} />
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="workflow-purpose">Workflow purpose</Label>
-              <Select
-                value={purpose}
-                onValueChange={(value) => {
-                  setPurpose(value as WorkflowPurpose);
-                }}
-              >
-                <SelectTrigger id="workflow-purpose" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {PURPOSES.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="workflow-prompt-version">Prompt version</Label>
-              <Input
-                id="workflow-prompt-version"
-                value={promptVersion}
-                maxLength={64}
-                onChange={(event) => {
-                  setPromptVersion(event.target.value);
+          <div className="space-y-2">
+            <Label htmlFor="workflow-purpose">Workflow purpose</Label>
+            <Select
+              value={purpose}
+              onValueChange={(value) => {
+                setPurpose(value as WorkflowPurpose);
+              }}
+            >
+              <SelectTrigger id="workflow-purpose" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PURPOSES.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <details className="group rounded-lg border bg-muted/20">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset [&::-webkit-details-marker]:hidden">
+              <span>Advanced options</span>
+              <span className="flex items-center gap-2">
+                <span className="text-xs font-normal text-muted-foreground">
+                  Optional details
+                </span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className="size-4 text-muted-foreground transition-transform group-open:rotate-180"
+                />
+              </span>
+            </summary>
+            <div className="space-y-4 border-t p-3 sm:p-4">
+              <div className="space-y-2 sm:max-w-sm">
+                <Label htmlFor="workflow-prompt-version">Prompt version</Label>
+                <Input
+                  id="workflow-prompt-version"
+                  value={promptVersion}
+                  maxLength={64}
+                  onChange={(event) => {
+                    setPromptVersion(event.target.value);
+                  }}
+                />
+              </div>
+              <StructuredContextField
+                value={inputData}
+                error={contextError}
+                onChange={(value) => {
+                  setInputData(value);
+                  setContextError(null);
                 }}
               />
+              <TicketLinkField
+                tickets={tickets}
+                ticketId={ticketId}
+                onTicketIdChange={setTicketId}
+              />
             </div>
-          </div>
-          <StructuredContextField
-            value={inputData}
-            error={contextError}
-            onChange={(value) => {
-              setInputData(value);
-              setContextError(null);
-            }}
-          />
-          <TicketLinkField
-            tickets={tickets}
-            ticketId={ticketId}
-            onTicketIdChange={setTicketId}
-          />
+          </details>
           <div className="flex items-center justify-between gap-3">
             <p className="text-xs text-muted-foreground">
               <Kbd>⌘</Kbd> <Kbd>Enter</Kbd> to run
@@ -362,8 +379,17 @@ function ModelSelect({ models, value, onChange }: ModelSelectProps) {
   if (models.error) {
     return <LoadError error={models.error} onRetry={models.reload} />;
   }
-  if (models.loading && !catalog) {
-    return <Skeleton className="h-9 w-full" />;
+  if (!catalog) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        aria-busy="true"
+        aria-label="Loading models"
+      >
+        <Skeleton className="h-9 w-full" />
+      </div>
+    );
   }
 
   return (
@@ -374,9 +400,9 @@ function ModelSelect({ models, value, onChange }: ModelSelectProps) {
       <SelectContent>
         <SelectItem value={DEFAULT_MODEL}>
           Default
-          {catalog?.default ? ` (${catalog.default})` : ""}
+          {catalog.default ? ` (${catalog.default})` : ""}
         </SelectItem>
-        {catalog?.data.map((entry) => (
+        {catalog.data.map((entry) => (
           <SelectItem key={entry.id} value={entry.id}>
             {entry.name}
           </SelectItem>

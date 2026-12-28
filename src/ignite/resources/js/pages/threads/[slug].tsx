@@ -9,6 +9,7 @@ import { ThreadDialog } from "@/components/forum/thread-dialog";
 import { ThreadPost } from "@/components/forum/thread-post";
 import { ThreadReplies } from "@/components/forum/thread-replies";
 import { AppShell } from "@/components/layout/app-shell";
+import { AccessDenied } from "@/components/common/access-denied";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/contexts/auth-context";
@@ -43,9 +44,13 @@ function threadDescription(thread: Thread | undefined): string | undefined {
 function canEditThread(
   thread: Thread | undefined,
   userId: number | undefined,
-  canUpdateAny: boolean,
+  canUpdate: boolean,
+  isAdmin: boolean,
 ): thread is Thread {
-  return thread !== undefined && (userId === thread.author.id || canUpdateAny);
+  return (
+    thread !== undefined &&
+    (isAdmin || (canUpdate && userId === thread.author.id))
+  );
 }
 
 function threadBreadcrumbs(thread: Thread | undefined, title: string) {
@@ -68,15 +73,24 @@ function ThreadContent({
   userId: number | undefined;
 }) {
   const router = useRouter();
-  const { can } = useAuth();
+  const { can, isAdmin } = useAuth();
+  const canReadThread = can("threads:read");
+  const canReadReplies = can("replies:read");
   const [deleting, setDeleting] = useState(false);
 
   const ready = Boolean(token && slug);
-  const thread = useApiResource(ready ? `thread:${token}:${slug}` : null, () =>
-    threadsApi.get(token, slug),
+  const thread = useApiResource(
+    threadResourceKey(ready, canReadThread, token, slug),
+    () => threadsApi.get(token, slug),
   );
   const replies = useApiResource(
-    ready ? `replies:${token}:${slug}` : null,
+    threadResourceKey(
+      ready && canReadThread,
+      canReadReplies,
+      token,
+      slug,
+      "replies",
+    ),
     () => repliesApi.listForThread(token, slug, { limit: 100 }),
   );
 
@@ -107,26 +121,20 @@ function ThreadContent({
         description={threadDescription(current)}
         breadcrumbs={threadBreadcrumbs(current, title)}
         actions={
-          canEditThread(current, userId, can("threads:update")) ? (
-            <ThreadDialog
-              token={token}
-              channelSlug={current.channel_slug}
-              thread={current}
-              onSaved={(saved) => {
-                if (saved.slug === current.slug) {
-                  thread.reload();
-                } else {
-                  void router.replace(`/threads/${saved.slug}`);
-                }
-              }}
-              trigger={
-                <Button variant="outline" size="sm">
-                  <Pencil />
-                  Edit
-                </Button>
+          <ThreadEditAction
+            token={token}
+            thread={current}
+            userId={userId}
+            canUpdate={can("threads:update")}
+            isAdmin={isAdmin}
+            onSaved={(saved) => {
+              if (saved.slug === current?.slug) {
+                thread.reload();
+              } else {
+                void router.replace(`/threads/${saved.slug}`);
               }
-            />
-          ) : null
+            }}
+          />
         }
       >
         <ThreadBody
@@ -137,7 +145,10 @@ function ThreadContent({
           repliesError={replies.error}
           onRepliesReload={replies.reload}
           userId={userId}
-          canDeleteAnyThread={can("threads:delete")}
+          canRead={canReadThread}
+          canReadReplies={canReadReplies}
+          canDeleteThread={can("threads:delete")}
+          isAdmin={isAdmin}
           canCreateReply={can("replies:create")}
           canUpdateReply={can("replies:update")}
           canDeleteReply={can("replies:delete")}
@@ -149,6 +160,51 @@ function ThreadContent({
   );
 }
 
+function threadResourceKey(
+  ready: boolean,
+  allowed: boolean,
+  token: string,
+  slug: string,
+  resource = "thread",
+): string | null {
+  return ready && allowed ? `${resource}:${token}:${slug}` : null;
+}
+
+function ThreadEditAction({
+  token,
+  thread,
+  userId,
+  canUpdate,
+  isAdmin,
+  onSaved,
+}: {
+  token: string;
+  thread: Thread | undefined;
+  userId: number | undefined;
+  canUpdate: boolean;
+  isAdmin: boolean;
+  onSaved: (thread: Thread) => void;
+}) {
+  if (!thread || !canEditThread(thread, userId, canUpdate, isAdmin)) {
+    return null;
+  }
+
+  return (
+    <ThreadDialog
+      token={token}
+      channelSlug={thread.channel_slug}
+      thread={thread}
+      onSaved={onSaved}
+      trigger={
+        <Button variant="outline" size="sm">
+          <Pencil />
+          Edit
+        </Button>
+      }
+    />
+  );
+}
+
 interface ThreadBodyProps {
   token: string;
   slug: string;
@@ -157,7 +213,10 @@ interface ThreadBodyProps {
   repliesError: unknown;
   onRepliesReload: () => void;
   userId: number | undefined;
-  canDeleteAnyThread: boolean;
+  canRead: boolean;
+  canReadReplies: boolean;
+  canDeleteThread: boolean;
+  isAdmin: boolean;
   canCreateReply: boolean;
   canUpdateReply: boolean;
   canDeleteReply: boolean;
@@ -173,7 +232,10 @@ function ThreadBody({
   repliesError,
   onRepliesReload,
   userId,
-  canDeleteAnyThread,
+  canRead,
+  canReadReplies,
+  canDeleteThread,
+  isAdmin,
   canCreateReply,
   canUpdateReply,
   canDeleteReply,
@@ -182,6 +244,9 @@ function ThreadBody({
 }: ThreadBodyProps) {
   const current = thread.data;
 
+  if (!canRead) {
+    return <AccessDenied />;
+  }
   if (thread.error) {
     return <LoadError error={thread.error} onRetry={thread.reload} />;
   }
@@ -196,7 +261,7 @@ function ThreadBody({
     <>
       <ThreadPost
         thread={current}
-        canDelete={userId === current.author.id || canDeleteAnyThread}
+        canDelete={isAdmin || (canDeleteThread && userId === current.author.id)}
         deleting={deleting}
         onDelete={onDeleteThread}
       />
@@ -208,6 +273,8 @@ function ThreadBody({
         replies={replies}
         error={repliesError}
         userId={userId}
+        isAdmin={isAdmin}
+        canRead={canReadReplies}
         canCreate={canCreateReply}
         canUpdate={canUpdateReply}
         canDelete={canDeleteReply}

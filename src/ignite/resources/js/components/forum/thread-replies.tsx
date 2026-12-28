@@ -24,6 +24,8 @@ interface ThreadRepliesProps {
   replies: Reply[] | undefined;
   error: unknown;
   userId: number | undefined;
+  isAdmin: boolean;
+  canRead: boolean;
   canCreate: boolean;
   canUpdate: boolean;
   canDelete: boolean;
@@ -43,6 +45,8 @@ export function ThreadReplies({
   replies,
   error,
   userId,
+  isAdmin,
+  canRead,
   canCreate,
   canUpdate,
   canDelete,
@@ -59,7 +63,11 @@ export function ThreadReplies({
           : "Replies"}
       </h2>
 
-      {error ? (
+      {!canRead ? (
+        <p className="text-sm text-muted-foreground">
+          You do not have permission to view replies.
+        </p>
+      ) : error ? (
         <LoadError error={error} onRetry={onReload} />
       ) : (
         <ReplyList
@@ -67,6 +75,7 @@ export function ThreadReplies({
           replies={replies ?? []}
           authorId={authorId}
           userId={userId}
+          isAdmin={isAdmin}
           canUpdate={canUpdate}
           canDelete={canDelete}
           onReload={onReload}
@@ -94,6 +103,7 @@ interface ReplyListProps {
   replies: Reply[];
   authorId?: number;
   userId: number | undefined;
+  isAdmin: boolean;
   canUpdate: boolean;
   canDelete: boolean;
   onReload: () => void;
@@ -104,6 +114,7 @@ function ReplyList({
   replies,
   authorId,
   userId,
+  isAdmin,
   canUpdate,
   canDelete,
   onReload,
@@ -145,8 +156,8 @@ function ReplyList({
             key={reply.id}
             reply={reply}
             byThreadAuthor={authorId === reply.author.id}
-            canEdit={owns || canUpdate}
-            canDelete={owns || canDelete}
+            canEdit={isAdmin || (owns && canUpdate)}
+            canDelete={isAdmin || (owns && canDelete)}
             editing={editingId === reply.id}
             editBody={editBody}
             saving={savingEdit}

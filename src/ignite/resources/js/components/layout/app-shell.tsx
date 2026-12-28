@@ -61,35 +61,64 @@ interface AppShellProps {
   children: ReactNode;
 }
 
-const PRIMARY_NAV: NavItem[] = [
-  { href: "/dashboard", label: "Channels" },
-  { href: "/workflows", label: "AI workflows" },
-];
-
-const ADMIN_NAV: NavItem[] = [
-  { href: "/admin/users", label: "Users" },
-  { href: "/admin/roles", label: "Roles" },
-  { href: "/admin/permissions", label: "Permissions" },
-  { href: "/admin/knowledge", label: "Knowledge base" },
+const NAVIGATION_RULES: {
+  item: NavItem;
+  permissions: string[];
+  mode: "any" | "all";
+}[] = [
+  {
+    item: { href: "/dashboard", label: "Channels" },
+    permissions: ["channels:read", "channels:create"],
+    mode: "any",
+  },
+  {
+    item: { href: "/workflows", label: "AI workflows" },
+    permissions: ["workflows:read", "workflows:create"],
+    mode: "any",
+  },
+  {
+    item: { href: "/tickets", label: "Support tickets" },
+    permissions: ["tickets:read", "tickets:create"],
+    mode: "any",
+  },
+  {
+    item: { href: "/admin/users", label: "Users" },
+    permissions: ["users:read"],
+    mode: "all",
+  },
+  {
+    item: { href: "/admin/roles", label: "Roles" },
+    permissions: ["roles:read"],
+    mode: "all",
+  },
+  {
+    item: { href: "/admin/permissions", label: "Permissions" },
+    permissions: ["permissions:read"],
+    mode: "all",
+  },
+  {
+    item: { href: "/admin/knowledge", label: "Knowledge base" },
+    permissions: ["knowledge_bases:read", "knowledge_sources:read"],
+    mode: "all",
+  },
 ];
 
 function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function navigationItems(
-  canAdminister: boolean,
-  canReadKnowledge: boolean,
-  canUseTickets: boolean,
-): NavItem[] {
-  return [
-    ...PRIMARY_NAV,
-    ...(canUseTickets ? [{ href: "/tickets", label: "Support tickets" }] : []),
-    ...(canAdminister ? ADMIN_NAV.slice(0, 3) : []),
-    ...(canReadKnowledge
-      ? [{ href: "/admin/knowledge", label: "Knowledge base" }]
-      : []),
-  ];
+function navigationItems(can: (permission: string) => boolean): NavItem[] {
+  return NAVIGATION_RULES.filter(({ permissions, mode }) =>
+    hasNavigationAccess(can, permissions, mode),
+  ).map(({ item }) => item);
+}
+
+function hasNavigationAccess(
+  can: (permission: string) => boolean,
+  permissions: string[],
+  mode: "any" | "all",
+): boolean {
+  return mode === "all" ? permissions.every(can) : permissions.some(can);
 }
 
 const FOOTER_LABELS = new Map<string, string>([
@@ -106,60 +135,51 @@ function footerLabel(href: string): string {
   return FOOTER_LABELS.get(href) ?? href;
 }
 
-/**
- * Horizontal navigation links shown on medium and larger screens.
- */
-function DesktopNav({
+function Navigation({
   items,
   pathname,
-}: {
-  items: NavItem[];
-  pathname: string;
-}) {
-  return (
-    <nav className="hidden items-center gap-1 lg:flex">
-      {items.map((item) => (
-        <Button
-          key={item.href}
-          asChild
-          size="sm"
-          variant="ghost"
-          className={cn(
-            "text-muted-foreground hover:text-foreground",
-            isActive(pathname, item.href) &&
-              "bg-accent font-medium text-accent-foreground hover:bg-accent",
-          )}
-        >
-          <Link href={item.href}>{item.label}</Link>
-        </Button>
-      ))}
-    </nav>
-  );
-}
-
-/**
- * Vertical navigation links shown inside the mobile menu sheet.
- */
-function MobileNav({
-  items,
-  pathname,
+  mobile = false,
   onNavigate,
 }: {
   items: NavItem[];
   pathname: string;
-  onNavigate: () => void;
+  mobile?: boolean;
+  onNavigate?: () => void;
 }) {
   return (
-    <nav className="flex flex-col gap-1 px-4">
+    <nav
+      aria-label={mobile ? "Mobile navigation" : "Primary navigation"}
+      className={
+        mobile
+          ? "flex flex-col gap-1 px-4"
+          : "hidden items-center gap-1 lg:flex"
+      }
+    >
       {items.map((item) => (
         <Button
           key={item.href}
           asChild
-          variant={isActive(pathname, item.href) ? "secondary" : "ghost"}
-          className="justify-start"
+          size={mobile ? undefined : "sm"}
+          variant={
+            mobile && isActive(pathname, item.href) ? "secondary" : "ghost"
+          }
+          className={
+            mobile
+              ? "justify-start"
+              : cn(
+                  "text-muted-foreground hover:text-foreground",
+                  isActive(pathname, item.href) &&
+                    "bg-accent font-medium text-accent-foreground hover:bg-accent",
+                )
+          }
           onClick={onNavigate}
         >
-          <Link href={item.href}>{item.label}</Link>
+          <Link
+            href={item.href}
+            aria-current={pathname === item.href ? "page" : undefined}
+          >
+            {item.label}
+          </Link>
         </Button>
       ))}
     </nav>
@@ -262,13 +282,7 @@ export function AppShell({
   const openShortcuts = useCallback(() => {
     setShortcutsOpen(true);
   }, []);
-  const canAdminister =
-    can("users:read") || can("roles:read") || can("permissions:read");
-  const navItems = navigationItems(
-    canAdminister,
-    can("knowledge_sources:read"),
-    can("tickets:read") || can("tickets:create"),
-  );
+  const navItems = navigationItems(can);
 
   async function handleSignOut() {
     await logout();
@@ -278,16 +292,23 @@ export function AppShell({
   return (
     <TooltipProvider>
       <div className="flex min-h-screen flex-col bg-background">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-4 focus:z-50 focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-foreground focus:shadow-md focus:outline-none focus:ring-2 focus:ring-ring"
+        >
+          Skip to main content
+        </a>
         <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur supports-backdrop-filter:bg-background/60">
           <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
             <Brand href="/dashboard" />
 
-            <DesktopNav items={navItems} pathname={router.pathname} />
+            <Navigation items={navItems} pathname={router.pathname} />
 
             <div className="ml-auto flex items-center gap-2">
               <CommandMenu
                 token={token}
                 links={navItems}
+                canReadChannels={can("channels:read")}
                 onOpenShortcuts={openShortcuts}
               />
               <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
@@ -306,9 +327,10 @@ export function AppShell({
                     <SheetTitle>Ignite</SheetTitle>
                     <SheetDescription>Navigate the workspace.</SheetDescription>
                   </SheetHeader>
-                  <MobileNav
+                  <Navigation
                     items={navItems}
                     pathname={router.pathname}
+                    mobile
                     onNavigate={() => {
                       setMenuOpen(false);
                     }}
@@ -335,7 +357,11 @@ export function AppShell({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8 lg:py-10">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-6 outline-none focus-visible:outline-none sm:space-y-8 sm:px-6 sm:py-8 lg:py-10"
+        >
           <div className="space-y-4">
             {breadcrumbs && breadcrumbs.length > 0 ? (
               <Crumbs crumbs={breadcrumbs} />

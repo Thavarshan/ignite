@@ -17,6 +17,7 @@ import { channelsApi } from "@/lib/api";
 interface CommandMenuProps {
   token: string | null;
   links: { href: string; label: string }[];
+  canReadChannels: boolean;
   onOpenShortcuts: () => void;
 }
 
@@ -44,12 +45,13 @@ function isHelpKey(event: KeyboardEvent): boolean {
 export function CommandMenu({
   token,
   links,
+  canReadChannels,
   onOpenShortcuts,
 }: CommandMenuProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const channels = useApiResource(
-    open && token ? `command-channels:${token}` : null,
+    open && token && canReadChannels ? `command-channels:${token}` : null,
     () => channelsApi.list(token ?? "", { limit: 100 }),
   );
 

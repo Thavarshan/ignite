@@ -118,6 +118,7 @@ function UsersContent({ token }: { token: string }) {
                 canUpdate={can("users:update")}
                 canDelete={can("users:delete")}
                 canInvite={can("users:create")}
+                canManageRoles={can("roles:update") && can("roles:read")}
                 onResendInvitation={handleResendInvitation}
                 onDelete={handleDelete}
                 onSaved={users.reload}

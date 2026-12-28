@@ -19,6 +19,8 @@ interface Props {
   replies?: ReturnType<typeof makeReply>[] | undefined;
   error?: unknown;
   userId?: number | undefined;
+  isAdmin?: boolean;
+  canRead?: boolean;
   canCreate?: boolean;
   canUpdate?: boolean;
   canDelete?: boolean;
@@ -26,14 +28,25 @@ interface Props {
 }
 
 function renderReplies(props: Props = {}) {
-  const { replies, error, userId, canCreate, canUpdate, canDelete, onReload } =
-    {
+  const {
+    replies,
+    error,
+    userId,
+    isAdmin,
+    canRead,
+    canCreate,
+    canUpdate,
+    canDelete,
+    onReload,
+  } = {
       replies: [mine, theirs],
       error: null,
       userId: ada.id,
+      isAdmin: false,
+      canRead: true,
       canCreate: true,
-      canUpdate: false,
-      canDelete: false,
+      canUpdate: true,
+      canDelete: true,
       onReload: vi.fn(),
       ...props,
     };
@@ -46,6 +59,8 @@ function renderReplies(props: Props = {}) {
       replies={replies}
       error={error}
       userId={userId}
+      isAdmin={isAdmin}
+      canRead={canRead}
       canCreate={canCreate}
       canUpdate={canUpdate}
       canDelete={canDelete}
@@ -287,8 +302,12 @@ describe("ThreadReplies", () => {
       ).not.toBeInTheDocument();
     });
 
-    it("shows no edit or delete actions to a signed-out viewer without permissions", () => {
-      renderReplies({ userId: undefined });
+    it("shows no edit or delete actions without ownership or permissions", () => {
+      renderReplies({
+        userId: undefined,
+        canUpdate: false,
+        canDelete: false,
+      });
 
       expect(
         screen.queryByRole("button", { name: "Edit" }),
@@ -298,28 +317,25 @@ describe("ThreadReplies", () => {
       ).not.toBeInTheDocument();
     });
 
-    it("allows editing any reply with canUpdate without allowing deletes", () => {
-      renderReplies({ userId: undefined, canUpdate: true });
-      const [first, second] = items();
+    it("does not treat an update permission as permission to edit others' replies", () => {
+      renderReplies({ userId: undefined, canUpdate: true, canDelete: false });
 
-      expect(
-        within(first).getByRole("button", { name: "Edit" }),
-      ).toBeInTheDocument();
-      expect(
-        within(second).getByRole("button", { name: "Edit" }),
-      ).toBeInTheDocument();
-      expect(
-        screen.queryByRole("button", { name: "Delete" }),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
     });
 
-    it("allows deleting any reply with canDelete without allowing edits", () => {
-      renderReplies({ userId: undefined, canDelete: true });
+    it("does not treat a delete permission as permission to delete others' replies", () => {
+      renderReplies({ userId: undefined, canUpdate: false, canDelete: true });
 
+      expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    });
+
+    it("allows an administrator to manage any reply", () => {
+      renderReplies({ userId: undefined, isAdmin: true });
+
+      expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(2);
       expect(screen.getAllByRole("button", { name: "Delete" })).toHaveLength(2);
-      expect(
-        screen.queryByRole("button", { name: "Edit" }),
-      ).not.toBeInTheDocument();
     });
   });
 
@@ -466,7 +482,7 @@ describe("ThreadReplies", () => {
       });
     });
 
-    it("lets a user edit a reply that is not their own when they have canUpdate", async () => {
+    it("does not let a non-admin edit a reply they do not own", () => {
       let path = "";
       server.use(
         http.put(apiUrl("/v1/replies/11"), ({ request }) => {
@@ -474,18 +490,17 @@ describe("ThreadReplies", () => {
           return HttpResponse.json(theirs);
         }),
       );
-      renderReplies({ userId: undefined, canUpdate: true });
+      renderReplies({
+        userId: undefined,
+        canUpdate: true,
+        canDelete: false,
+      });
       const [, otherItem] = items();
 
-      await userEvent.click(
-        within(otherItem).getByRole("button", { name: "Edit" }),
-      );
-      await userEvent.click(
-        within(otherItem).getByRole("button", { name: "Save" }),
-      );
-
-      expect(await screen.findByText("Reply updated")).toBeInTheDocument();
-      expect(path).toBe("/v1/replies/11");
+      expect(
+        within(otherItem).queryByRole("button", { name: "Edit" }),
+      ).not.toBeInTheDocument();
+      expect(path).toBe("");
     });
   });
 

@@ -12,7 +12,10 @@ import {
   makeUser,
 } from "../../../support/fixtures";
 import { server } from "../../../support/server";
-import { signIn, signInAsAdmin } from "../../../support/session";
+import {
+  signIn as signInSession,
+  signInAsAdmin,
+} from "../../../support/session";
 import { readBody, renderPage } from "../helpers/render-page";
 
 const mocks = vi.hoisted(() => ({
@@ -27,6 +30,17 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/router", () => ({ useRouter: () => mocks.router }));
+
+function signIn(options: Parameters<typeof signInSession>[0] = {}) {
+  return signInSession({
+    ...options,
+    permissions: [
+      makePermission({ name: "channels:read" }),
+      makePermission({ name: "threads:read" }),
+      ...(options.permissions ?? []),
+    ],
+  });
+}
 
 const general = makeChannel({
   id: 1,
@@ -83,7 +97,11 @@ function threadsHandler(pages: Record<string, unknown[]>) {
 function signInAsPoster() {
   return signIn({
     user: makeUser({ id: 9, username: "poster", name: "Pat Poster" }),
-    permissions: [makePermission({ name: "threads:create" })],
+    permissions: [
+      makePermission({ name: "channels:read" }),
+      makePermission({ name: "threads:read" }),
+      makePermission({ name: "threads:create" }),
+    ],
   });
 }
 
@@ -104,6 +122,50 @@ describe("channel page", () => {
         query: { next: "/channels/general" },
       });
     });
+  });
+
+  it("does not request a channel without channels:read", async () => {
+    const requested = vi.fn();
+    server.use(
+      ...signInSession({
+        permissions: [makePermission({ name: "threads:create" })],
+      }),
+      http.get(apiUrl("/v1/channels/general"), () => {
+        requested();
+        return HttpResponse.json(general);
+      }),
+      http.get(apiUrl("/v1/channels/general/threads"), () => {
+        requested();
+        return HttpResponse.json(collection([firstThread]));
+      }),
+    );
+    renderPage(<ChannelPage />);
+
+    expect(
+      await screen.findByText("You do not have access to this page"),
+    ).toBeVisible();
+    expect(requested).not.toHaveBeenCalled();
+  });
+
+  it("does not request channel threads without threads:read", async () => {
+    const listed = vi.fn();
+    server.use(
+      ...signInSession({
+        permissions: [makePermission({ name: "channels:read" })],
+      }),
+      getJson("/v1/channels/general", general),
+      http.get(apiUrl("/v1/channels/general/threads"), () => {
+        listed();
+        return HttpResponse.json(collection([firstThread]));
+      }),
+    );
+    renderPage(<ChannelPage />);
+
+    expect(await screen.findByRole("heading", { name: "General" })).toBeVisible();
+    expect(
+      await screen.findByText("You do not have access to this page"),
+    ).toBeVisible();
+    expect(listed).not.toHaveBeenCalled();
   });
 
   it("shows the channel with its description, breadcrumb, and threads", async () => {
@@ -135,10 +197,14 @@ describe("channel page", () => {
   });
 
   it("shows a friendly empty state when the channel has no threads", async () => {
-    const { handler } = threadsHandler({ "0": [] });
+    const { handler, offsets } = threadsHandler({ "0": [] });
     server.use(...signIn(), getJson("/v1/channels/general", general), handler);
     renderPage(<ChannelPage />);
 
+    await screen.findByRole("heading", { name: "General" });
+    await waitFor(() => {
+      expect(offsets).toEqual(["0"]);
+    });
     expect(
       await screen.findByText("The first word is yours"),
     ).toBeInTheDocument();

@@ -9,6 +9,7 @@ import { ChannelNotFound } from "@/components/forum/channel-not-found";
 import { ChannelThreadList } from "@/components/forum/channel-thread-list";
 import { PAGE_SIZE } from "@/components/common/page-size";
 import { AppShell } from "@/components/layout/app-shell";
+import { AccessDenied } from "@/components/common/access-denied";
 import { useAuth } from "@/contexts/auth-context";
 import { useApiResource } from "@/hooks/use-api-resource";
 import { useRequireAuth } from "@/hooks/use-require-auth";
@@ -47,17 +48,26 @@ function channelDescription(channel: Channel | undefined): string | undefined {
 
 function ChannelContent({ token, slug }: { token: string; slug: string }) {
   const router = useRouter();
-  const { can, isAdmin } = useAuth();
+  const { can } = useAuth();
+  const canReadChannel = can("channels:read");
+  const canReadThreads = can("threads:read");
   const [offset, setOffset] = useState(0);
   const [deleting, setDeleting] = useState(false);
 
   const ready = Boolean(token && slug);
   const channel = useApiResource(
-    ready ? `channel:${token}:${slug}` : null,
+    channelResourceKey(ready, canReadChannel, token, slug),
     () => channelsApi.get(token, slug),
   );
   const threads = useApiResource(
-    ready ? `threads:${token}:${slug}:${offset}` : null,
+    channelResourceKey(
+      ready,
+      canReadThreads,
+      token,
+      slug,
+      "threads",
+      String(offset),
+    ),
     () =>
       threadsApi.listForChannel(token, slug, {
         limit: PAGE_SIZE,
@@ -107,7 +117,8 @@ function ChannelContent({ token, slug }: { token: string; slug: string }) {
             token={token}
             slug={slug}
             channel={current}
-            isAdmin={isAdmin}
+            canEdit={can("channels:update")}
+            canDelete={can("channels:delete")}
             canStartThread={can("threads:create")}
             deleting={deleting}
             onChannelSaved={(saved) => {
@@ -122,11 +133,14 @@ function ChannelContent({ token, slug }: { token: string; slug: string }) {
           />
         }
       >
-        <ChannelMeta channel={current} threads={threads.data?.data} />
-        <ChannelThreadList
-          error={channel.error ?? threads.error}
-          loading={threads.loading}
+        <ChannelPageContent
+          canReadChannel={canReadChannel}
+          canReadThreads={canReadThreads}
+          channel={current}
           threads={threads.data?.data}
+          channelError={channel.error}
+          threadsError={threads.error}
+          threadsLoading={threads.loading}
           offset={offset}
           onOffsetChange={setOffset}
           onRetry={() => {
@@ -135,6 +149,65 @@ function ChannelContent({ token, slug }: { token: string; slug: string }) {
           }}
         />
       </AppShell>
+    </>
+  );
+}
+
+function channelResourceKey(
+  ready: boolean,
+  allowed: boolean,
+  token: string,
+  slug: string,
+  resource = "channel",
+  suffix?: string,
+): string | null {
+  return ready && allowed
+    ? `${resource}:${token}:${slug}${suffix ? `:${suffix}` : ""}`
+    : null;
+}
+
+function ChannelPageContent({
+  canReadChannel,
+  canReadThreads,
+  channel,
+  threads,
+  channelError,
+  threadsError,
+  threadsLoading,
+  offset,
+  onOffsetChange,
+  onRetry,
+}: {
+  canReadChannel: boolean;
+  canReadThreads: boolean;
+  channel: Channel | undefined;
+  threads: Thread[] | undefined;
+  channelError: unknown;
+  threadsError: unknown;
+  threadsLoading: boolean;
+  offset: number;
+  onOffsetChange: (offset: number) => void;
+  onRetry: () => void;
+}) {
+  if (!canReadChannel) {
+    return <AccessDenied />;
+  }
+
+  return (
+    <>
+      <ChannelMeta channel={channel} threads={threads} />
+      {canReadThreads ? (
+        <ChannelThreadList
+          error={channelError ?? threadsError}
+          loading={threadsLoading}
+          threads={threads}
+          offset={offset}
+          onOffsetChange={onOffsetChange}
+          onRetry={onRetry}
+        />
+      ) : (
+        <AccessDenied />
+      )}
     </>
   );
 }

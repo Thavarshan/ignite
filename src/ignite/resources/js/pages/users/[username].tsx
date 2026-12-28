@@ -37,7 +37,7 @@ function ProfileContent({
   username: string;
   viewer: User | null;
 }) {
-  const { isAdmin } = useAuth();
+  const { can, isAdmin } = useAuth();
   const profile = useApiResource(
     username ? `user:${token}:${username}` : null,
     () => usersApi.get(token, username),
@@ -67,7 +67,7 @@ function ProfileContent({
           {profile.data ? (
             <div className="space-y-6">
               <ProfileSummary profile={profile.data} isSelf={isSelf} />
-              {isSelf || isAdmin ? (
+              {canViewProfileActivity(can, isAdmin, isSelf) ? (
                 <UserActivityTimeline
                   token={token}
                   username={profile.data.username}
@@ -81,4 +81,12 @@ function ProfileContent({
       </AppShell>
     </>
   );
+}
+
+function canViewProfileActivity(
+  can: (permission: string) => boolean,
+  isAdmin: boolean,
+  isSelf: boolean,
+): boolean {
+  return isAdmin || (isSelf && can("users:read"));
 }

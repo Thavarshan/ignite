@@ -19,6 +19,7 @@ interface RolesTableProps {
   roles: Role[];
   token: string;
   canUpdate: boolean;
+  canReadPermissions: boolean;
   canDelete: boolean;
   onDelete: (roleId: number) => Promise<void>;
   onSaved: () => void;
@@ -33,6 +34,7 @@ export function RolesTable({
   roles,
   token,
   canUpdate,
+  canReadPermissions,
   canDelete,
   onDelete,
   onSaved,
@@ -51,12 +53,16 @@ export function RolesTable({
           {roles.map((role) => (
             <TableRow key={role.id}>
               <TableCell>
-                <Link
-                  href={`/admin/roles/${role.id}`}
-                  className="font-medium hover:underline"
-                >
-                  {role.name}
-                </Link>
+                {canReadPermissions ? (
+                  <Link
+                    href={`/admin/roles/${role.id}`}
+                    className="font-medium hover:underline"
+                  >
+                    {role.name}
+                  </Link>
+                ) : (
+                  <span className="font-medium">{role.name}</span>
+                )}
                 <div className="mt-1">
                   <Badge variant="outline">{role.slug}</Badge>
                 </div>
@@ -81,7 +87,7 @@ export function RolesTable({
                       }
                     />
                   ) : null}
-                  {canUpdate ? (
+                  {canReadPermissions ? (
                     <Hint label="Choose what this role grants">
                       <Button asChild variant="ghost" size="sm">
                         <Link href={`/admin/roles/${role.id}`}>

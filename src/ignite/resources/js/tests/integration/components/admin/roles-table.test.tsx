@@ -26,6 +26,7 @@ function renderTable(props: Partial<Parameters<typeof RolesTable>[0]> = {}) {
       roles={[editor, viewer]}
       token={TOKEN}
       canUpdate={false}
+      canReadPermissions={false}
       canDelete={false}
       onDelete={onDelete}
       onSaved={onSaved}
@@ -37,12 +38,10 @@ function renderTable(props: Partial<Parameters<typeof RolesTable>[0]> = {}) {
 
 describe("RolesTable", () => {
   it("lists each role with its slug and description", () => {
-    renderTable();
+    renderTable({ canReadPermissions: true });
 
     const editorRow = screen.getByRole("row", { name: /Editor/ });
-    expect(
-      within(editorRow).getByRole("link", { name: "Editor" }),
-    ).toHaveAttribute("href", "/admin/roles/2");
+    expect(within(editorRow).getByText("Editor")).toBeInTheDocument();
     expect(within(editorRow).getByText("editor")).toBeInTheDocument();
     expect(within(editorRow).getByText("Edits content.")).toBeInTheDocument();
 
@@ -64,8 +63,8 @@ describe("RolesTable", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("offers edit and a link to the role's permissions when the user can update", () => {
-    renderTable({ canUpdate: true });
+  it("shows edit and permission links only when each capability is available", () => {
+    renderTable({ canUpdate: true, canReadPermissions: true });
 
     const row = screen.getByRole("row", { name: /Editor/ });
     expect(
@@ -76,6 +75,18 @@ describe("RolesTable", () => {
     ).toHaveAttribute("href", "/admin/roles/2");
     expect(
       within(row).queryByRole("button", { name: "Delete" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps permission links hidden without permission-catalog access", () => {
+    renderTable({ canUpdate: true, canReadPermissions: false });
+
+    expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(2);
+    expect(
+      screen.queryByRole("link", { name: "Permissions" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Editor" }),
     ).not.toBeInTheDocument();
   });
 

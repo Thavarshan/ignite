@@ -12,16 +12,18 @@ import { renderWithToaster } from "./helpers";
 interface Props {
   slug?: string;
   channel?: ReturnType<typeof makeChannel>;
-  isAdmin?: boolean;
+  canEdit?: boolean;
+  canDelete?: boolean;
   canStartThread?: boolean;
   deleting?: boolean;
 }
 
 function renderActions(props: Props = {}) {
-  const { slug, channel, isAdmin, canStartThread, deleting } = {
+  const { slug, channel, canEdit, canDelete, canStartThread, deleting } = {
     slug: "general",
     channel: makeChannel(),
-    isAdmin: false,
+    canEdit: false,
+    canDelete: false,
     canStartThread: false,
     deleting: false,
     ...props,
@@ -36,7 +38,8 @@ function renderActions(props: Props = {}) {
       token={TOKEN}
       slug={slug}
       channel={channel}
-      isAdmin={isAdmin}
+      canEdit={canEdit}
+      canDelete={canDelete}
       canStartThread={canStartThread}
       deleting={deleting}
       {...callbacks}
@@ -52,7 +55,7 @@ describe("ChannelActions", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("hides the edit and delete actions from non-administrators", () => {
+  it("shows only the channel actions the user is allowed to perform", () => {
     renderActions({ canStartThread: true });
 
     expect(
@@ -66,8 +69,8 @@ describe("ChannelActions", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows edit and delete to administrators and hides start-a-thread when not allowed", () => {
-    renderActions({ isAdmin: true });
+  it("shows edit and delete independently of thread-creation permission", () => {
+    renderActions({ canEdit: true, canDelete: true });
 
     expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
@@ -77,7 +80,7 @@ describe("ChannelActions", () => {
   });
 
   it("hides edit and delete when the channel has not loaded", () => {
-    renderActions({ isAdmin: true, channel: undefined });
+    renderActions({ canEdit: true, canDelete: true, channel: undefined });
 
     expect(
       screen.queryByRole("button", { name: "Edit" }),
@@ -95,13 +98,13 @@ describe("ChannelActions", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("opens the channel editor for administrators and reports the saved channel", async () => {
+  it("opens the channel editor for users with channel-update permission", async () => {
     server.use(
       http.put(apiUrl("/v1/channels/general"), () =>
         HttpResponse.json(makeChannel({ name: "Announcements" })),
       ),
     );
-    const { onChannelSaved } = renderActions({ isAdmin: true });
+    const { onChannelSaved } = renderActions({ canEdit: true });
 
     await userEvent.click(screen.getByRole("button", { name: "Edit" }));
     expect(
@@ -113,8 +116,8 @@ describe("ChannelActions", () => {
     expect(onChannelSaved).toHaveBeenCalledTimes(1);
   });
 
-  it("deletes the channel only after the administrator confirms", async () => {
-    const { onDelete } = renderActions({ isAdmin: true });
+  it("deletes the channel only after the user confirms", async () => {
+    const { onDelete } = renderActions({ canDelete: true });
 
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     const dialog = await screen.findByRole("alertdialog");
@@ -142,7 +145,7 @@ describe("ChannelActions", () => {
   });
 
   it("disables the delete confirmation while a delete is pending", async () => {
-    renderActions({ isAdmin: true, deleting: true });
+    renderActions({ canDelete: true, deleting: true });
 
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     const dialog = await screen.findByRole("alertdialog");

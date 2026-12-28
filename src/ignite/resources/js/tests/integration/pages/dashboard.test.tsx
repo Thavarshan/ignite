@@ -4,9 +4,17 @@ import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import DashboardPage from "@/pages/dashboard";
 import { apiUrl, errorBody, getJson } from "../../support/api";
-import { collection, makeChannel, makeUser } from "../../support/fixtures";
+import {
+  collection,
+  makeChannel,
+  makePermission,
+  makeUser,
+} from "../../support/fixtures";
 import { server } from "../../support/server";
-import { signIn, signInAsAdmin } from "../../support/session";
+import {
+  signIn as signInSession,
+  signInAsAdmin,
+} from "../../support/session";
 import { gate, readBody, renderPage } from "./helpers/render-page";
 
 const mocks = vi.hoisted(() => ({
@@ -21,6 +29,16 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/router", () => ({ useRouter: () => mocks.router }));
+
+function signIn(options: Parameters<typeof signInSession>[0] = {}) {
+  return signInSession({
+    ...options,
+    permissions: [
+      makePermission({ name: "channels:read" }),
+      ...(options.permissions ?? []),
+    ],
+  });
+}
 
 const general = makeChannel({
   id: 1,
@@ -60,6 +78,28 @@ describe("dashboard page", () => {
     await waitFor(() => {
       expect(mocks.router.replace).toHaveBeenCalledWith("/login");
     });
+  });
+
+  it("does not request channels without read permission", async () => {
+    const requested = vi.fn();
+    server.use(
+      ...signInSession({
+        permissions: [makePermission({ name: "channels:create" })],
+      }),
+      http.get(apiUrl("/v1/channels"), () => {
+        requested();
+        return HttpResponse.json(collection([general]));
+      }),
+    );
+    renderPage(<DashboardPage />);
+
+    expect(
+      await screen.findByText("You do not have access to this page"),
+    ).toBeVisible();
+    expect(
+      await screen.findByRole("button", { name: "New channel" }),
+    ).toBeVisible();
+    expect(requested).not.toHaveBeenCalled();
   });
 
   it("greets the signed-in user by first name and lists channels", async () => {
@@ -209,7 +249,7 @@ describe("dashboard page", () => {
     hold.release();
     expect(await screen.findByText("No channels yet")).toBeInTheDocument();
     expect(
-      screen.getByText("An administrator has not created any channels yet."),
+      screen.getByText("No channels have been created yet."),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /New channel/ }),
@@ -294,14 +334,19 @@ describe("dashboard page", () => {
 
   it("invites an administrator to create the first channel", async () => {
     const hold = gate();
+    const requested = vi.fn();
     server.use(
       ...signInAsAdmin(),
       http.get(apiUrl("/v1/channels"), async () => {
+        requested();
         await hold.promise;
         return HttpResponse.json(collection([]));
       }),
     );
     renderPage(<DashboardPage />);
+    await waitFor(() => {
+      expect(requested).toHaveBeenCalledTimes(1);
+    });
     hold.release();
 
     expect(

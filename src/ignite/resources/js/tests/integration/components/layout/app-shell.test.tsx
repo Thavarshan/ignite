@@ -1,9 +1,10 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AppShell } from "@/components/layout/app-shell";
 import { AuthProvider } from "@/contexts/auth-context";
-import { getJson, jsonHandler } from "../../../support/api";
+import { apiUrl, getJson, jsonHandler } from "../../../support/api";
 import {
   collection,
   makeChannel,
@@ -28,6 +29,8 @@ vi.mock("@/lib/router", () => ({ useRouter: () => mocks.router }));
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.router.pathname = "/dashboard";
+  mocks.router.asPath = "/dashboard";
 });
 
 type ShellProps = Partial<Parameters<typeof AppShell>[0]>;
@@ -48,14 +51,32 @@ function openAccountMenu() {
 
 describe("AppShell", () => {
   it("shows the title, the body and the footer", async () => {
-    server.use(...signIn());
+    server.use(
+      ...signIn({
+        permissions: [
+          makePermission({ name: "channels:read" }),
+          makePermission({ name: "workflows:read" }),
+        ],
+      }),
+    );
     renderShell({ title: "Channels" });
 
     expect(
       screen.getByRole("heading", { level: 1, name: "Channels" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Page content")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Skip to main content" }),
+    ).toHaveAttribute("href", "#main-content");
+    expect(screen.getByRole("main")).toHaveAttribute("tabindex", "-1");
     await screen.findByText("AL");
+
+    const primaryNavigation = screen.getByRole("navigation", {
+      name: "Primary navigation",
+    });
+    expect(
+      await within(primaryNavigation).findByRole("link", { name: "Channels" }),
+    ).toHaveAttribute("aria-current", "page");
 
     const footer = screen.getByRole("contentinfo");
     expect(
@@ -72,6 +93,33 @@ describe("AppShell", () => {
     expect(
       await screen.findByRole("heading", { name: "Keyboard shortcuts" }),
     ).toBeInTheDocument();
+  });
+
+  it("marks the exact current destination in primary navigation", async () => {
+    server.use(
+      ...signIn({
+        permissions: [
+          makePermission({ name: "channels:read" }),
+          makePermission({ name: "workflows:read" }),
+        ],
+      }),
+    );
+    mocks.router.pathname = "/workflows";
+    mocks.router.asPath = "/workflows";
+    renderShell();
+
+    const primaryNavigation = screen.getByRole("navigation", {
+      name: "Primary navigation",
+    });
+    expect(
+      await within(primaryNavigation).findByRole("link", {
+        name: "AI workflows",
+      }),
+    ).toHaveAttribute("aria-current", "page");
+    expect(
+      await within(primaryNavigation).findByRole("link", { name: "Channels" }),
+    ).not.toHaveAttribute("aria-current");
+    await screen.findByText("AL");
   });
 
   it("shows the description only when one is given", async () => {
@@ -162,8 +210,11 @@ describe("AppShell", () => {
 
     await screen.findByText("AL");
     expect(
-      screen.getByRole("link", { name: "AI workflows" }),
-    ).toBeInTheDocument();
+      screen.queryByRole("link", { name: "AI workflows" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Channels" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Account" }),
     ).not.toBeInTheDocument();
@@ -178,21 +229,28 @@ describe("AppShell", () => {
     ).not.toBeInTheDocument();
   });
 
-  it.each(["users:read", "roles:read", "permissions:read"])(
-    "shows the admin links to a user with %s",
-    async (permission) => {
+  it.each([
+    ["users:read", "Users"],
+    ["roles:read", "Roles"],
+    ["permissions:read", "Permissions"],
+  ])(
+    "shows only the authorized admin link for %s",
+    async (permission, targetLabel) => {
       server.use(
         ...signIn({ permissions: [makePermission({ name: permission })] }),
       );
       renderShell();
 
       expect(
-        await screen.findByRole("link", { name: "Users" }),
+        await screen.findByRole("link", { name: targetLabel }),
       ).toBeInTheDocument();
-      expect(screen.getByRole("link", { name: "Roles" })).toBeInTheDocument();
-      expect(
-        screen.getByRole("link", { name: "Permissions" }),
-      ).toBeInTheDocument();
+      for (const label of ["Users", "Roles", "Permissions"]) {
+        if (label !== targetLabel) {
+          expect(
+            screen.queryByRole("link", { name: label }),
+          ).not.toBeInTheDocument();
+        }
+      }
     },
   );
 
@@ -312,7 +370,11 @@ describe("AppShell", () => {
   });
 
   it("opens the mobile navigation sheet and closes it after choosing a link", async () => {
-    server.use(...signIn());
+    server.use(
+      ...signIn({
+        permissions: [makePermission({ name: "workflows:read" })],
+      }),
+    );
     renderShell();
 
     await userEvent.click(
@@ -320,6 +382,7 @@ describe("AppShell", () => {
     );
 
     const sheet = await screen.findByRole("dialog");
+    await within(sheet).findByRole("link", { name: "AI workflows" });
     expect(
       within(sheet).getByText("Navigate the workspace."),
     ).toBeInTheDocument();
@@ -346,7 +409,14 @@ describe("AppShell", () => {
   it("highlights the mobile link for the current section", async () => {
     mocks.router.pathname = "/workflows";
     try {
-      server.use(...signIn());
+      server.use(
+        ...signIn({
+          permissions: [
+            makePermission({ name: "channels:read" }),
+            makePermission({ name: "workflows:read" }),
+          ],
+        }),
+      );
       renderShell();
 
       await userEvent.click(
@@ -354,6 +424,7 @@ describe("AppShell", () => {
       );
 
       const sheet = await screen.findByRole("dialog");
+      await within(sheet).findByRole("link", { name: "AI workflows" });
       expect(
         within(sheet).getByRole("link", { name: "AI workflows" }),
       ).toHaveClass("bg-secondary");
@@ -367,14 +438,16 @@ describe("AppShell", () => {
 
   it("opens the jump menu with Ctrl+K and goes to a channel", async () => {
     server.use(
-      ...signIn(),
+      ...signIn({
+        permissions: [makePermission({ name: "channels:read" })],
+      }),
       getJson(
         "/v1/channels",
         collection([makeChannel({ name: "General", slug: "general" })]),
       ),
     );
     renderShell();
-    await screen.findByText("AL");
+    await screen.findByRole("link", { name: "Channels" });
 
     await userEvent.keyboard("{Control>}k{/Control}");
 
@@ -387,15 +460,40 @@ describe("AppShell", () => {
   });
 
   it("opens the jump menu from the header and goes to a page", async () => {
-    server.use(...signIn(), getJson("/v1/channels", collection([])));
+    server.use(
+      ...signIn({
+        permissions: [makePermission({ name: "workflows:read" })],
+      }),
+      getJson("/v1/channels", collection([])),
+    );
     renderShell();
-    await screen.findByText("AL");
+    await screen.findByRole("link", { name: "AI workflows" });
 
     await userEvent.click(screen.getByRole("button", { name: /Jump to/ }));
     const dialog = await screen.findByRole("dialog");
-    await userEvent.click(within(dialog).getByText("AI workflows"));
+    await userEvent.click(await within(dialog).findByText("AI workflows"));
 
     expect(mocks.router.push).toHaveBeenCalledWith("/workflows");
+  });
+
+  it("does not load channel suggestions without channels:read", async () => {
+    const requested = vi.fn();
+    server.use(
+      ...signIn({
+        permissions: [makePermission({ name: "channels:create" })],
+      }),
+      http.get(apiUrl("/v1/channels"), () => {
+        requested();
+        return HttpResponse.json(collection([]));
+      }),
+    );
+    renderShell();
+    await screen.findByRole("link", { name: "Channels" });
+
+    await userEvent.click(screen.getByRole("button", { name: /Jump to/ }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("group", { name: "Pages" })).toBeVisible();
+    expect(requested).not.toHaveBeenCalled();
   });
 
   it("shows the keyboard shortcuts with ? and from the jump menu", async () => {

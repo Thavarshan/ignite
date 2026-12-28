@@ -138,6 +138,87 @@ describe("support ticket pages", () => {
     expect(await screen.findByText("Ticket assigned to you")).toBeVisible();
   });
 
+  it("lets a read-authorized agent claim without ticket-update permission", async () => {
+    mocks.router.pathname = "/tickets/[ticketId]";
+    mocks.router.asPath = "/tickets/14";
+    mocks.router.query = { ticketId: "14" };
+    server.use(
+      ...signIn({
+        roles: [makeRole({ slug: "agent" })],
+        permissions: [makePermission({ name: "tickets:read" })],
+      }),
+      getJson("/v1/tickets/14", ticket),
+      getJson("/v1/tickets/14/messages", collection([])),
+      getJson("/v1/tickets/14/history", collection([])),
+      http.patch(apiUrl("/v1/tickets/14"), () => HttpResponse.json(ticket)),
+    );
+    renderPage(<TicketPage />);
+
+    expect(
+      await screen.findByRole("button", { name: "Claim ticket" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Save changes" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("does not offer customer replies to a non-agent with update-only access", async () => {
+    mocks.router.pathname = "/tickets/[ticketId]";
+    mocks.router.asPath = "/tickets/14";
+    mocks.router.query = { ticketId: "14" };
+    server.use(
+      ...signIn({
+        permissions: [
+          makePermission({ name: "tickets:read" }),
+          makePermission({ name: "tickets:update" }),
+        ],
+      }),
+      getJson("/v1/tickets/14", ticket),
+      getJson("/v1/tickets/14/messages", collection([])),
+      getJson("/v1/tickets/14/history", collection([])),
+    );
+    renderPage(<TicketPage />);
+
+    await screen.findByRole("heading", { name: "Cannot sign in" });
+    await waitFor(() => {
+      expect(screen.queryByLabelText("Write a reply")).not.toBeInTheDocument();
+    });
+    expect(screen.queryByLabelText("Write a reply")).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText("Write an internal note"),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
+  });
+
+  it("does not request a ticket without tickets:read", async () => {
+    mocks.router.pathname = "/tickets/[ticketId]";
+    mocks.router.asPath = "/tickets/14";
+    mocks.router.query = { ticketId: "14" };
+    const requested = vi.fn();
+    server.use(
+      ...signIn(),
+      http.get(apiUrl("/v1/tickets/14"), () => {
+        requested();
+        return HttpResponse.json(ticket);
+      }),
+      http.get(apiUrl("/v1/tickets/14/messages"), () => {
+        requested();
+        return HttpResponse.json(collection([]));
+      }),
+      http.get(apiUrl("/v1/tickets/14/history"), () => {
+        requested();
+        return HttpResponse.json(collection([]));
+      }),
+    );
+    renderPage(<TicketPage />);
+
+    expect(
+      await screen.findByText("You do not have access to this page"),
+    ).toBeVisible();
+    await screen.findByText("AL");
+    expect(requested).not.toHaveBeenCalled();
+  });
+
   it("lets an administrator claim an unassigned ticket", async () => {
     mocks.router.pathname = "/tickets/[ticketId]";
     mocks.router.asPath = "/tickets/14";
@@ -310,6 +391,7 @@ describe("support ticket pages", () => {
     const bodies: unknown[] = [];
     server.use(
       ...signIn({
+        roles: [makeRole({ slug: "agent" })],
         permissions: ["tickets:read", "tickets:update"].map((name) =>
           makePermission({ name }),
         ),
@@ -345,6 +427,7 @@ describe("support ticket pages", () => {
     mocks.router.query = { ticketId: "14" };
     server.use(
       ...signIn({
+        roles: [makeRole({ slug: "agent" })],
         permissions: ["tickets:read", "tickets:create", "tickets:update"].map(
           (name) => makePermission({ name }),
         ),

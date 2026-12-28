@@ -46,10 +46,19 @@ describe("NewRunCard", () => {
   it("fills the prompt from an example", async () => {
     renderCard();
 
+    const example = screen.getByRole("button", {
+      name: "Summarise the open threads in the support channel.",
+    });
+    expect(example).toHaveClass(
+      "h-auto",
+      "w-full",
+      "justify-start",
+      "whitespace-normal",
+    );
+    expect(example).not.toHaveClass("truncate");
+
     await userEvent.click(
-      screen.getByRole("button", {
-        name: "Summarise the open threads in the support channel.",
-      }),
+      example,
     );
 
     expect(screen.getByLabelText("Prompt")).toHaveValue(
@@ -70,6 +79,20 @@ describe("NewRunCard", () => {
       prompt: "Hello",
       model: DEFAULT_MODEL,
     });
+  });
+
+  it("keeps optional workflow metadata collapsed until requested", async () => {
+    renderCard();
+
+    const advancedOptions = screen.getByText("Advanced options").closest(
+      "details",
+    );
+    expect(advancedOptions).not.toHaveAttribute("open");
+
+    await userEvent.click(screen.getByText("Advanced options"));
+    expect(advancedOptions).toHaveAttribute("open");
+    expect(screen.getByLabelText("Prompt version")).toBeVisible();
+    expect(screen.getByLabelText("Structured context (JSON)")).toBeVisible();
   });
 
   it("submits the prompt with the default model", async () => {
@@ -200,6 +223,7 @@ describe("NewRunCard", () => {
     ["[]", "Structured context must be a JSON object."],
   ])("rejects invalid structured context %s", async (value, message) => {
     const { onSubmit } = renderCard();
+    await userEvent.click(screen.getByText("Advanced options"));
     fireEvent.change(screen.getByLabelText("Structured context (JSON)"), {
       target: { value },
     });
@@ -221,6 +245,7 @@ describe("NewRunCard", () => {
       },
     });
 
+    await userEvent.click(screen.getByText("Advanced options"));
     expect(screen.getByText("Tickets are offline.")).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(reload).toHaveBeenCalledOnce();
@@ -236,6 +261,7 @@ describe("NewRunCard", () => {
       },
     });
 
+    await userEvent.click(screen.getByText("Advanced options"));
     await userEvent.click(
       screen.getByRole("combobox", { name: "Link to a visible ticket" }),
     );

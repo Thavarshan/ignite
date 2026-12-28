@@ -129,7 +129,7 @@ describe("admin roles page", () => {
     );
     renderPage(<AdminRolesPage />);
 
-    expect(await screen.findByRole("link", { name: "Member" })).toBeVisible();
+    expect(await screen.findByText("Member")).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "New role" }),
     ).not.toBeInTheDocument();
@@ -138,7 +138,7 @@ describe("admin roles page", () => {
     ).not.toBeInTheDocument();
     expect(
       within(screen.getByRole("table")).queryByRole("link", {
-        name: "Permissions",
+        name: "Member",
       }),
     ).not.toBeInTheDocument();
     expect(
@@ -148,7 +148,7 @@ describe("admin roles page", () => {
 
   it("shows edit and permission links to users who can update roles", async () => {
     server.use(
-      ...signInWith(["roles:read", "roles:update"]),
+      ...signInWith(["roles:read", "roles:update", "permissions:read"]),
       http.get(apiUrl("/v1/roles"), () =>
         HttpResponse.json(collection([member])),
       ),

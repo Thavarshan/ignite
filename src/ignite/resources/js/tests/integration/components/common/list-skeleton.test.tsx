@@ -8,13 +8,20 @@ function placeholders(container: HTMLElement) {
 
 describe("ListSkeleton", () => {
   it("renders one placeholder row per requested row", () => {
-    const { container } = render(<ListSkeleton rows={3} rowClassName="h-12" />);
+    const { container, getByRole } = render(
+      <ListSkeleton rows={3} rowClassName="h-12" />,
+    );
 
     const rows = placeholders(container);
     expect(rows).toHaveLength(3);
     rows.forEach((row) => {
       expect(row).toHaveClass("h-12");
+      expect(row).toHaveAttribute("aria-hidden", "true");
     });
+    expect(getByRole("status", { name: "Loading results" })).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
   });
 
   it("renders nothing inside the container when there are no rows", () => {

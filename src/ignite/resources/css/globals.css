@@ -140,3 +140,22 @@
     @apply tracking-tight;
   }
 }
+
+@media (pointer: coarse) {
+  [data-slot="button"],
+  [data-slot="select-trigger"],
+  [data-slot="input"],
+  [data-slot="input-group"],
+  [data-slot="toggle-group-item"],
+  [data-slot="tabs-trigger"] {
+    min-height: 2.75rem;
+  }
+
+  [data-slot="button"][data-size^="icon"] {
+    min-width: 2.75rem;
+  }
+
+  [data-slot="checkbox"]::after {
+    inset: -0.875rem;
+  }
+}

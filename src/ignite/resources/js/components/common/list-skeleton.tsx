@@ -15,7 +15,13 @@ export function ListSkeleton({
   containerClassName = "space-y-2",
 }: ListSkeletonProps) {
   return (
-    <div className={containerClassName}>
+    <div
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      aria-label="Loading results"
+      className={containerClassName}
+    >
       {Array.from({ length: rows }, (_, index) => (
         <Skeleton key={index} className={rowClassName} />
       ))}
