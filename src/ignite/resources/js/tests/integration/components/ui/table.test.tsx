@@ -47,7 +47,7 @@ describe("Table", () => {
     const { container } = render(<People />);
 
     const wrapper = container.querySelector('[data-slot="table-container"]');
-    expect(wrapper).toHaveClass("overflow-x-auto", "w-full");
+    expect(wrapper).toHaveClass("overflow-x-auto", "w-full", "bg-white");
     expect(within(wrapper as HTMLElement).getByRole("table")).toHaveAttribute(
       "data-slot",
       "table",
