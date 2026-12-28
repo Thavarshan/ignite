@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import Link from "@/lib/link";
-import { Bot, Flame, Hash, ShieldCheck } from "lucide-react";
+import { Bot, Hash, ShieldCheck } from "lucide-react";
+import { Brand } from "@/components/common/brand";
 
 interface AuthShellProps {
   title: string;
@@ -23,12 +23,7 @@ export function AuthShell({
     <main className="grid min-h-svh lg:grid-cols-2">
       <div className="flex flex-col gap-4 bg-gradient-to-br from-background via-background to-primary/5 p-6 md:p-10">
         <div className="flex justify-center gap-2 md:justify-start">
-          <Link href="/" className="flex items-center gap-2 font-medium">
-            <span className="flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
-              <Flame className="size-4" />
-            </span>
-            Ignite
-          </Link>
+          <Brand href="/" />
         </div>
         <div className="flex flex-1 items-center justify-center py-8">
           <section className="w-full max-w-xs space-y-6">

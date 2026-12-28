@@ -5,6 +5,7 @@ export const STATUS_LABEL: Record<WorkflowStatus, string> = {
   running: "Running",
   completed: "Completed",
   failed: "Failed",
+  cancelled: "Cancelled",
 };
 
 /**
@@ -12,5 +13,7 @@ export const STATUS_LABEL: Record<WorkflowStatus, string> = {
  * failed, so polling can stop.
  */
 export function isTerminal(status: WorkflowStatus | null): boolean {
-  return status === "completed" || status === "failed";
+  return (
+    status === "completed" || status === "failed" || status === "cancelled"
+  );
 }

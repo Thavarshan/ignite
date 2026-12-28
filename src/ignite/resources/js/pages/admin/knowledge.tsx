@@ -1,13 +1,19 @@
-import { useState, type SubmitEvent } from "react";
+import { useState, type ReactNode, type SubmitEvent } from "react";
 import {
+  AlertCircle,
   BookOpen,
+  CheckCircle2,
+  Database,
   FileClock,
+  FileText,
+  Link2,
   Pencil,
   Plus,
   RefreshCw,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { Hint } from "@/components/common/hint";
 import { KnowledgeSourceDialog } from "@/components/admin/knowledge-source-dialog";
 import { PageLoader } from "@/components/auth/page-loader";
 import { ListSkeleton } from "@/components/common/list-skeleton";
@@ -22,7 +28,15 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/auth-context";
 import { useApiResource } from "@/hooks/use-api-resource";
@@ -75,12 +89,15 @@ function KnowledgeContent({ token }: { token: string }) {
           skeleton={<ListSkeleton rows={2} rowClassName="h-28 w-full" />}
         >
           {base.data ? (
-            <KnowledgeBaseSettings
-              base={base.data}
-              canUpdate={can("knowledge_bases:update")}
-              token={token}
-              onSaved={base.reload}
-            />
+            <>
+              <KnowledgeSummary sources={sources.data?.data ?? []} />
+              <KnowledgeBaseSettings
+                base={base.data}
+                canUpdate={can("knowledge_bases:update")}
+                token={token}
+                onSaved={base.reload}
+              />
+            </>
           ) : null}
           <SourcesPanel
             allowed={allowed}
@@ -97,6 +114,55 @@ function KnowledgeContent({ token }: { token: string }) {
         </ResourceView>
       </AppShell>
     </>
+  );
+}
+
+function KnowledgeSummary({ sources }: { sources: KnowledgeSource[] }) {
+  const enabled = sources.filter((source) => source.enabled).length;
+  const failed = sources.filter((source) => source.status === "failed").length;
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-3">
+      <SummaryCard
+        icon={<BookOpen />}
+        label="Registered sources"
+        value={sources.length}
+      />
+      <SummaryCard
+        icon={<CheckCircle2 />}
+        label="Enabled sources"
+        value={enabled}
+      />
+      <SummaryCard
+        icon={<AlertCircle />}
+        label="Sources needing attention"
+        value={failed}
+      />
+    </div>
+  );
+}
+
+function SummaryCard({
+  icon,
+  label,
+  value,
+}: {
+  icon: ReactNode;
+  label: string;
+  value: number;
+}) {
+  return (
+    <Card size="sm">
+      <CardContent className="flex items-center gap-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground [&_svg]:size-4">
+          {icon}
+        </span>
+        <div className="min-w-0">
+          <p className="text-xl font-semibold tracking-tight">{value}</p>
+          <p className="text-xs text-muted-foreground">{label}</p>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -130,21 +196,27 @@ function KnowledgeBaseSettings({
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Application knowledge</CardTitle>
-        <CardDescription>
-          Ignite uses one application-level collection. Access is controlled by
-          knowledge-base and source permissions.
-        </CardDescription>
+      <CardHeader className="flex-row items-start gap-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground [&_svg]:size-4">
+          <Database />
+        </span>
+        <div className="min-w-0 space-y-1">
+          <CardTitle>Application knowledge</CardTitle>
+          <CardDescription>
+            A shared collection of approved support content. Access is managed
+            through knowledge-base and source permissions.
+          </CardDescription>
+        </div>
       </CardHeader>
       <CardContent>
         <form
-          className="grid gap-4 md:grid-cols-[1fr_2fr_auto]"
+          className="grid gap-4 sm:grid-cols-2"
           onSubmit={(event) => void update(event)}
         >
-          <label className="grid gap-1 text-sm font-medium">
-            Name
+          <div className="space-y-2">
+            <Label htmlFor="knowledge-base-name">Name</Label>
             <Input
+              id="knowledge-base-name"
               required
               maxLength={160}
               disabled={!canUpdate}
@@ -153,10 +225,11 @@ function KnowledgeBaseSettings({
                 setName(event.target.value);
               }}
             />
-          </label>
-          <label className="grid gap-1 text-sm font-medium">
-            Description
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="knowledge-base-description">Description</Label>
             <Textarea
+              id="knowledge-base-description"
               rows={2}
               maxLength={4000}
               disabled={!canUpdate}
@@ -165,11 +238,17 @@ function KnowledgeBaseSettings({
                 setDescription(event.target.value);
               }}
             />
-          </label>
+            {canUpdate ? (
+              <p className="text-xs text-muted-foreground">
+                Keep this concise; it helps administrators identify the content
+                collection.
+              </p>
+            ) : null}
+          </div>
           {canUpdate ? (
-            <div className="flex items-end">
+            <div className="flex justify-end border-t pt-4 sm:col-span-2">
               <Button type="submit" disabled={pending}>
-                Save
+                {pending ? "Saving…" : "Save changes"}
               </Button>
             </div>
           ) : null}
@@ -238,11 +317,19 @@ function SourcesPanel({
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold">Sources</h2>
-          <p className="text-sm text-muted-foreground">
-            Manual text, Markdown files, and explicitly registered URLs.
-          </p>
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground [&_svg]:size-4">
+            <FileText />
+          </span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-lg font-semibold tracking-tight">Sources</h2>
+              <Badge variant="outline">{sources.length}</Badge>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Approved text, Markdown files, and registered URLs.
+            </p>
+          </div>
         </div>
         {canCreate ? (
           <KnowledgeSourceDialog
@@ -282,16 +369,18 @@ function SourcesPanel({
             ))}
           </div>
         ) : (
-          <Card>
-            <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
-              <BookOpen className="size-8 text-muted-foreground" />
-              <p className="font-medium">No sources yet</p>
-              <p className="text-sm text-muted-foreground">
-                Register trusted support material to begin building the
-                knowledge base.
-              </p>
-            </CardContent>
-          </Card>
+          <Empty className="min-h-56 border bg-card">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <BookOpen />
+              </EmptyMedia>
+              <EmptyTitle>No sources yet</EmptyTitle>
+              <EmptyDescription>
+                Add approved support material to start building the knowledge
+                base.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         )}
       </ResourceView>
     </section>
@@ -321,25 +410,52 @@ function SourceCard({
     <Card>
       <CardHeader className="gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <CardTitle>{source.name}</CardTitle>
-            <Badge
-              variant={source.status === "ready" ? "secondary" : "outline"}
-            >
-              {source.status}
-            </Badge>
-            <Badge variant="outline">{source.source_type}</Badge>
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground [&_svg]:size-4">
+              {source.source_type === "url" ? <Link2 /> : <FileText />}
+            </span>
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <CardTitle>{source.name}</CardTitle>
+                <Badge
+                  variant={
+                    source.status === "failed" ? "destructive" : "outline"
+                  }
+                  className={`capitalize ${
+                    source.status === "pending"
+                      ? "border-warning/30 bg-warning/10 text-warning"
+                      : source.status === "ready"
+                        ? "border-success/30 bg-success/10 text-success"
+                        : ""
+                  }`}
+                >
+                  {source.status}
+                </Badge>
+                <Badge variant="secondary">
+                  {sourceTypeLabel(source.source_type)}
+                </Badge>
+                <Badge variant={source.enabled ? "outline" : "secondary"}>
+                  {source.enabled ? "Enabled" : "Disabled"}
+                </Badge>
+              </div>
+              <CardDescription className="break-all">
+                {source.origin_uri ??
+                  `${source.content_type ?? "Text"} · version ${source.version}`}
+                {` · ${source.document_count} document version${source.document_count === 1 ? "" : "s"}`}
+              </CardDescription>
+            </div>
           </div>
-          <CardDescription className="break-all">
-            {source.origin_uri ??
-              `${source.content_type ?? "Text"} · version ${source.version}`}
-            {` · ${source.document_count} document version${source.document_count === 1 ? "" : "s"}`}
-          </CardDescription>
           {source.ingestion_error ? (
-            <p className="text-sm text-destructive">{source.ingestion_error}</p>
+            <p className="rounded-lg bg-destructive/5 px-3 py-2 text-sm text-destructive sm:ml-12">
+              {source.ingestion_error}
+            </p>
           ) : null}
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div
+          className="flex flex-wrap items-center gap-1"
+          role="group"
+          aria-label={`Actions for ${source.name}`}
+        >
           {canUpdate ? (
             <>
               <KnowledgeSourceDialog
@@ -347,33 +463,44 @@ function SourceCard({
                 source={source}
                 onSaved={onSaved}
                 trigger={
-                  <Button size="sm" variant="outline" aria-label="Edit source">
-                    <Pencil />
-                  </Button>
+                  <Hint label="Edit source">
+                    <Button
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label="Edit source"
+                    >
+                      <Pencil />
+                    </Button>
+                  </Hint>
                 }
               />
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={onRefresh}
-                aria-label="Request re-ingestion"
-              >
-                <RefreshCw />
-              </Button>
+              <Hint label="Request re-ingestion">
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  onClick={onRefresh}
+                  aria-label="Request re-ingestion"
+                >
+                  <RefreshCw />
+                </Button>
+              </Hint>
               <Button size="sm" variant="outline" onClick={onToggle}>
                 {source.enabled ? "Disable" : "Enable"}
               </Button>
             </>
           ) : null}
           {canDelete ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={onDelete}
-              aria-label="Delete source"
-            >
-              <Trash2 />
-            </Button>
+            <Hint label="Delete source">
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                className="text-destructive hover:text-destructive"
+                onClick={onDelete}
+                aria-label="Delete source"
+              >
+                <Trash2 />
+              </Button>
+            </Hint>
           ) : null}
         </div>
       </CardHeader>
@@ -382,6 +509,17 @@ function SourceCard({
       </CardContent>
     </Card>
   );
+}
+
+function sourceTypeLabel(sourceType: KnowledgeSource["source_type"]): string {
+  switch (sourceType) {
+    case "manual":
+      return "Manual text";
+    case "upload":
+      return "File upload";
+    case "url":
+      return "Registered URL";
+  }
 }
 
 function SourceHistory({
@@ -409,7 +547,7 @@ function SourceHistory({
 
   if (source.document_count === 0) return null;
   return (
-    <div>
+    <div className="border-t pt-3">
       <Button
         size="sm"
         variant="ghost"
@@ -421,14 +559,14 @@ function SourceHistory({
         {expanded ? "Hide versions" : "View versions"}
       </Button>
       {expanded ? (
-        <div className="mt-3 space-y-3">
+        <div className="mt-3 space-y-3 border-l pl-4">
           {error ? (
             <p className="text-sm text-destructive">{error}</p>
           ) : documents ? (
             documents.map((document) => (
               <article
                 key={document.id}
-                className="space-y-1 rounded-lg bg-muted/50 p-3 text-sm"
+                className="space-y-1.5 rounded-lg border bg-card p-3 text-sm"
               >
                 <p className="font-medium">
                   Version {document.version} · {document.checksum.slice(0, 12)}

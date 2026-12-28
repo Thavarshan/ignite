@@ -5,6 +5,7 @@ export { knowledgeApi } from "./knowledge";
 export { permissionsApi } from "./permissions";
 export { repliesApi } from "./replies";
 export { rolesApi } from "./roles";
+export { ticketsApi } from "./tickets";
 export { threadsApi } from "./threads";
 export { usersApi } from "./users";
 export { workflowsApi } from "./workflows";
@@ -22,6 +23,11 @@ export type {
   Reply,
   Role,
   Thread,
+  Ticket,
+  TicketMessage,
+  TicketPriority,
+  TicketStatus,
+  TicketStatusHistory,
   UpdateUserInput,
   User,
   UserActivity,

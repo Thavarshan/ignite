@@ -246,7 +246,7 @@ describe("admin knowledge page", () => {
       screen.getByLabelText("Description"),
       "Updated material.",
     );
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
     expect(await screen.findByText("Knowledge base updated")).toBeVisible();
 
     await userEvent.click(

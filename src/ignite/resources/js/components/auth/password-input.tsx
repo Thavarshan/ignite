@@ -53,9 +53,7 @@ export function PasswordInput({
         </InputGroupAddon>
       </InputGroup>
       {capsLock ? (
-        <p className="text-xs text-amber-600 dark:text-amber-400">
-          Caps Lock is on.
-        </p>
+        <p className="text-xs text-warning">Caps Lock is on.</p>
       ) : null}
     </>
   );

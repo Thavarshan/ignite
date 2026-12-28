@@ -36,6 +36,7 @@ export default function WorkflowsPage() {
   const [run, setRun] = useState<WorkflowRun | null>(null);
   const [pollError, setPollError] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
+  const [cancelling, setCancelling] = useState(false);
 
   useEffect(() => {
     if (!token || !runId) {
@@ -110,6 +111,21 @@ export default function WorkflowsPage() {
     setRunId(selected.run_id);
   }
 
+  async function handleCancel() {
+    if (!runId) return;
+    setCancelling(true);
+    try {
+      const cancelled = await workflowsApi.cancel(token ?? "", runId);
+      setRun(cancelled);
+      history.reload();
+      toast.success("Workflow cancelled");
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      setCancelling(false);
+    }
+  }
+
   return (
     <>
       <Head>
@@ -125,7 +141,13 @@ export default function WorkflowsPage() {
             submitting={submitting}
             onSubmit={handleSubmit}
           />
-          <RunPanel run={run} pollError={pollError} onRetry={handleRetry} />
+          <RunPanel
+            run={run}
+            pollError={pollError}
+            cancelling={cancelling}
+            onRetry={handleRetry}
+            onCancel={() => void handleCancel()}
+          />
           <RunHistoryCard
             runs={history.data?.data ?? []}
             selectedRunId={runId}

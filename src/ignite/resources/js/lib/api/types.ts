@@ -112,6 +112,43 @@ export interface Reply {
   updated_at: string;
 }
 
+export type TicketStatus = "open" | "pending" | "resolved" | "closed";
+
+export type TicketPriority = "low" | "normal" | "high" | "urgent";
+
+export interface Ticket {
+  id: number;
+  number: number;
+  requester: UserReference;
+  assigned_to: UserReference | null;
+  title: string;
+  category: string | null;
+  team: string | null;
+  source: string;
+  status: TicketStatus;
+  priority: TicketPriority;
+  resolved_at: string | null;
+  closed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TicketMessage {
+  id: number;
+  author: UserReference | null;
+  body: string;
+  is_internal: boolean;
+  created_at: string;
+}
+
+export interface TicketStatusHistory {
+  id: number;
+  actor: UserReference | null;
+  from_status: TicketStatus | null;
+  to_status: TicketStatus;
+  created_at: string;
+}
+
 export interface Role {
   id: number;
   name: string;
@@ -147,7 +184,8 @@ export interface ModelCatalog {
   data: Model[];
 }
 
-export type WorkflowStatus = "queued" | "running" | "completed" | "failed";
+export type WorkflowStatus =
+  "queued" | "running" | "completed" | "failed" | "cancelled";
 
 export interface WorkflowRun {
   run_id: string;

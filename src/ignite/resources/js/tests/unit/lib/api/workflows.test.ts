@@ -110,4 +110,25 @@ describe("workflowsApi", () => {
       workflowsApi.get("tok", "11111111-1111-1111-1111-111111111111"),
     ).resolves.toEqual(makeRun());
   });
+
+  it("cancels a queued run", async () => {
+    const seen: CapturedRequest[] = [];
+    server.use(
+      http.post(
+        apiUrl("/v1/workflows/runs/11111111-1111-1111-1111-111111111111/cancel"),
+        async ({ request }) => {
+          seen.push(await capture(request));
+          return HttpResponse.json(makeRun({ status: "cancelled" }));
+        },
+      ),
+    );
+
+    await expect(
+      workflowsApi.cancel("tok", "11111111-1111-1111-1111-111111111111"),
+    ).resolves.toEqual(makeRun({ status: "cancelled" }));
+    expect(seen[0]).toMatchObject({
+      method: "POST",
+      headers: { authorization: "Bearer tok" },
+    });
+  });
 });

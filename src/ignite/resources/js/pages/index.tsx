@@ -4,6 +4,7 @@ import { useRouter } from "@/lib/router";
 import { useEffect } from "react";
 import { Bot, Hash, MessageSquare, ShieldCheck } from "lucide-react";
 import { PageLoader } from "@/components/auth/page-loader";
+import { Brand } from "@/components/common/brand";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -61,8 +62,8 @@ export default function HomePage() {
         <title>Ignite</title>
       </Head>
       <div className="min-h-screen bg-background">
-        <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-          <span className="font-semibold">Ignite</span>
+        <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+          <Brand href="/" />
           <div className="flex items-center gap-2">
             <Button asChild variant="ghost" size="sm">
               <Link href="/login">Sign in</Link>
@@ -73,7 +74,7 @@ export default function HomePage() {
           </div>
         </header>
 
-        <section className="mx-auto max-w-3xl px-6 py-20 text-center">
+        <section className="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6 sm:py-20">
           <Badge variant="secondary" className="mb-6">
             Channels, threads and AI in one workspace
           </Badge>
@@ -94,7 +95,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="mx-auto grid max-w-6xl gap-4 px-6 pb-24 sm:grid-cols-2">
+        <section className="mx-auto grid max-w-6xl gap-4 px-4 pb-16 sm:grid-cols-2 sm:px-6 sm:pb-24">
           {FEATURES.map((feature) => (
             <Card
               key={feature.title}

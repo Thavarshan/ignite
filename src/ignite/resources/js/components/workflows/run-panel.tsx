@@ -10,14 +10,22 @@ import { isTerminal, STATUS_LABEL } from "@/lib/workflow-status";
 interface RunPanelProps {
   run: WorkflowRun | null;
   pollError: unknown;
+  cancelling: boolean;
   onRetry: (runId: string) => void;
+  onCancel: () => void;
 }
 
 /**
  * Card showing the latest workflow run: its status, the model's response or
  * error, and a button to check again when polling failed.
  */
-export function RunPanel({ run, pollError, onRetry }: RunPanelProps) {
+export function RunPanel({
+  run,
+  pollError,
+  cancelling,
+  onRetry,
+  onCancel,
+}: RunPanelProps) {
   return (
     <Card className="lg:col-span-2">
       <CardHeader className="flex flex-row items-center justify-between space-y-0">
@@ -32,7 +40,13 @@ export function RunPanel({ run, pollError, onRetry }: RunPanelProps) {
       </CardHeader>
       <CardContent className="space-y-4 text-sm">
         {run ? (
-          <RunDetails run={run} pollError={pollError} onRetry={onRetry} />
+          <RunDetails
+            run={run}
+            pollError={pollError}
+            cancelling={cancelling}
+            onRetry={onRetry}
+            onCancel={onCancel}
+          />
         ) : (
           <p className="text-muted-foreground">
             Start a run to see its progress here.
@@ -46,11 +60,15 @@ export function RunPanel({ run, pollError, onRetry }: RunPanelProps) {
 function RunDetails({
   run,
   pollError,
+  cancelling,
   onRetry,
+  onCancel,
 }: {
   run: WorkflowRun;
   pollError: unknown;
+  cancelling: boolean;
   onRetry: (runId: string) => void;
+  onCancel: () => void;
 }) {
   return (
     <>
@@ -68,6 +86,16 @@ function RunDetails({
       ) : null}
       {!isTerminal(run.status) ? (
         <p className="text-muted-foreground">Waiting for the model...</p>
+      ) : null}
+      {run.status === "queued" ? (
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={cancelling}
+          onClick={onCancel}
+        >
+          {cancelling ? "Cancelling…" : "Cancel run"}
+        </Button>
       ) : null}
       {run.response ? (
         <div className="space-y-1">

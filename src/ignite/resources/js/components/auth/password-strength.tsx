@@ -5,9 +5,9 @@ import { cn } from "@/lib/utils";
 const TONES = [
   "[&_[data-slot=progress-indicator]]:bg-destructive",
   "[&_[data-slot=progress-indicator]]:bg-destructive",
-  "[&_[data-slot=progress-indicator]]:bg-amber-500",
-  "[&_[data-slot=progress-indicator]]:bg-emerald-500",
-  "[&_[data-slot=progress-indicator]]:bg-emerald-600",
+  "[&_[data-slot=progress-indicator]]:bg-warning",
+  "[&_[data-slot=progress-indicator]]:bg-success",
+  "[&_[data-slot=progress-indicator]]:bg-success",
 ];
 
 /**

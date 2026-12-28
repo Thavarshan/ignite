@@ -8,6 +8,7 @@ describe("STATUS_LABEL", () => {
       running: "Running",
       completed: "Completed",
       failed: "Failed",
+      cancelled: "Cancelled",
     });
   });
 });
@@ -16,6 +17,7 @@ describe("isTerminal", () => {
   it("is true once a run has completed or failed", () => {
     expect(isTerminal("completed")).toBe(true);
     expect(isTerminal("failed")).toBe(true);
+    expect(isTerminal("cancelled")).toBe(true);
   });
 
   it("is false while a run is still in progress or unknown", () => {

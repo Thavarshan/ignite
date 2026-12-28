@@ -15,7 +15,9 @@ describe("RunPanel", () => {
           response: "All done.",
         })}
         pollError={null}
+        cancelling={false}
         onRetry={vi.fn()}
+        onCancel={vi.fn()}
       />,
     );
 
@@ -33,7 +35,15 @@ describe("RunPanel", () => {
   });
 
   it("asks the user to start a run when none is selected", () => {
-    render(<RunPanel run={null} pollError={null} onRetry={vi.fn()} />);
+    render(
+      <RunPanel
+        run={null}
+        pollError={null}
+        cancelling={false}
+        onRetry={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
 
     expect(
       screen.getByText("Start a run to see its progress here."),
@@ -50,7 +60,15 @@ describe("RunPanel", () => {
       status: "completed",
       response: "Ignite is a forum.\nIt is open.",
     });
-    render(<RunPanel run={run} pollError={null} onRetry={vi.fn()} />);
+    render(
+      <RunPanel
+        run={run}
+        pollError={null}
+        cancelling={false}
+        onRetry={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
 
     expect(screen.getByText("Completed")).toBeInTheDocument();
     expect(screen.getByText("run-42")).toBeInTheDocument();
@@ -66,7 +84,9 @@ describe("RunPanel", () => {
       <RunPanel
         run={makeRun({ status: "running", response: null })}
         pollError={null}
+        cancelling={false}
         onRetry={vi.fn()}
+        onCancel={vi.fn()}
       />,
     );
 
@@ -79,7 +99,9 @@ describe("RunPanel", () => {
       <RunPanel
         run={makeRun({ status: null, response: null })}
         pollError={null}
+        cancelling={false}
         onRetry={vi.fn()}
+        onCancel={vi.fn()}
       />,
     );
 
@@ -96,7 +118,9 @@ describe("RunPanel", () => {
           error: "The model timed out.",
         })}
         pollError={null}
+        cancelling={false}
         onRetry={vi.fn()}
+        onCancel={vi.fn()}
       />,
     );
 
@@ -114,12 +138,31 @@ describe("RunPanel", () => {
       <RunPanel
         run={makeRun({ run_id: "run-7", status: "running", response: null })}
         pollError={new Error("Network down")}
+        cancelling={false}
         onRetry={onRetry}
+        onCancel={vi.fn()}
       />,
     );
 
     await userEvent.click(screen.getByRole("button", { name: "Check again" }));
 
     expect(onRetry).toHaveBeenCalledWith("run-7");
+  });
+
+  it("allows a queued run to be cancelled", async () => {
+    const onCancel = vi.fn();
+    render(
+      <RunPanel
+        run={makeRun({ status: "queued", response: null })}
+        pollError={null}
+        cancelling={false}
+        onRetry={vi.fn()}
+        onCancel={onCancel}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Cancel run" }));
+
+    expect(onCancel).toHaveBeenCalledOnce();
   });
 });

@@ -1,7 +1,7 @@
 import { Fragment, useState, type ReactNode } from "react";
 import Link from "@/lib/link";
 import { useRouter } from "@/lib/router";
-import { Flame, LogOut, Menu, UserRound } from "lucide-react";
+import { LogOut, Menu, UserRound } from "lucide-react";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -11,6 +11,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { CommandMenu } from "@/components/layout/command-menu";
+import { Brand } from "@/components/common/brand";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { Kbd } from "@/components/ui/kbd";
 import { Separator } from "@/components/ui/separator";
@@ -78,9 +79,11 @@ function isActive(pathname: string, href: string): boolean {
 function navigationItems(
   canAdminister: boolean,
   canReadKnowledge: boolean,
+  canUseTickets: boolean,
 ): NavItem[] {
   return [
     ...PRIMARY_NAV,
+    ...(canUseTickets ? [{ href: "/tickets", label: "Support tickets" }] : []),
     ...(canAdminister ? ADMIN_NAV.slice(0, 3) : []),
     ...(canReadKnowledge
       ? [{ href: "/admin/knowledge", label: "Knowledge base" }]
@@ -99,7 +102,7 @@ function DesktopNav({
   pathname: string;
 }) {
   return (
-    <nav className="hidden items-center gap-1 md:flex">
+    <nav className="hidden items-center gap-1 lg:flex">
       {items.map((item) => (
         <Button
           key={item.href}
@@ -245,6 +248,7 @@ export function AppShell({
   const navItems = navigationItems(
     canAdminister,
     can("knowledge_sources:read"),
+    can("tickets:read") || can("tickets:create"),
   );
 
   async function handleSignOut() {
@@ -256,16 +260,8 @@ export function AppShell({
     <TooltipProvider>
       <div className="flex min-h-screen flex-col bg-background">
         <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur supports-backdrop-filter:bg-background/60">
-          <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-6">
-            <Link
-              href="/dashboard"
-              className="flex items-center gap-2 font-semibold"
-            >
-              <span className="flex size-7 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
-                <Flame className="size-4" />
-              </span>
-              Ignite
-            </Link>
+          <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
+            <Brand href="/dashboard" />
 
             <DesktopNav items={navItems} pathname={router.pathname} />
 
@@ -276,7 +272,7 @@ export function AppShell({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="md:hidden"
+                    className="lg:hidden"
                     aria-label="Open navigation"
                   >
                     <Menu />
@@ -316,7 +312,7 @@ export function AppShell({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 space-y-8 px-6 py-10">
+        <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8 lg:py-10">
           <div className="space-y-4">
             {breadcrumbs && breadcrumbs.length > 0 ? (
               <Crumbs crumbs={breadcrumbs} />
@@ -342,7 +338,7 @@ export function AppShell({
         </main>
 
         <footer className="border-t bg-muted/30">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-6 py-6 text-xs text-muted-foreground">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-xs text-muted-foreground sm:px-6">
             <span>Ignite workspace</span>
             <span className="flex items-center gap-3">
               <span>Need help? Ask in a channel.</span>

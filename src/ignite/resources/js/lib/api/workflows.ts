@@ -34,4 +34,11 @@ export const workflowsApi = {
   get(token: string, runId: string): Promise<WorkflowRun> {
     return apiRequest<WorkflowRun>(`/v1/workflows/runs/${runId}`, { token });
   },
+
+  cancel(token: string, runId: string): Promise<WorkflowRun> {
+    return apiRequest<WorkflowRun>(`/v1/workflows/runs/${runId}/cancel`, {
+      method: "POST",
+      token,
+    });
+  },
 };

@@ -516,6 +516,40 @@ describe("workflows page", () => {
     expect(polls).toBe(1);
   });
 
+  it("cancels a queued run from its status panel", async () => {
+    const queued = makeRun({
+      run_id: "66666666-6666-6666-6666-666666666666",
+      status: "queued",
+      prompt: "Queued run",
+      response: null,
+    });
+    const cancellations: string[] = [];
+    server.use(
+      ...signIn(),
+      getJson("/v1/models", models),
+      getJson("/v1/workflows/runs", collection([queued])),
+      getJson(`/v1/workflows/runs/${queued.run_id}`, queued),
+      http.post(
+        apiUrl(`/v1/workflows/runs/${queued.run_id}/cancel`),
+        ({ request }) => {
+          cancellations.push(request.method);
+          return HttpResponse.json({ ...queued, status: "cancelled" });
+        },
+      ),
+    );
+    renderPage(<WorkflowsPage />);
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: /Queued run/ }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Cancel run" }),
+    );
+
+    expect(await screen.findByText("Cancelled")).toBeVisible();
+    expect(cancellations).toEqual(["POST"]);
+  });
+
   it("refreshes history after a run is queued", async () => {
     let history = [] as ReturnType<typeof makeRun>[];
     server.use(

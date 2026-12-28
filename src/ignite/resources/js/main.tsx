@@ -17,6 +17,8 @@ import RegisterPage from "@/pages/register";
 import ResetPasswordPage from "@/pages/reset-password";
 import SetPasswordPage from "@/pages/set-password";
 import ThreadPage from "@/pages/threads/[slug]";
+import TicketPage from "@/pages/tickets/[ticketId]";
+import TicketsPage from "@/pages/tickets";
 import UserProfilePage from "@/pages/users/[username]";
 import WorkflowsPage from "@/pages/workflows";
 import { RouterProvider, useRouter } from "@/lib/router";
@@ -46,6 +48,12 @@ const ROUTES: RouteDefinition[] = [
   { segments: ["account"], pattern: "/account", page: AccountPage },
   { segments: ["dashboard"], pattern: "/dashboard", page: DashboardPage },
   { segments: ["workflows"], pattern: "/workflows", page: WorkflowsPage },
+  { segments: ["tickets"], pattern: "/tickets", page: TicketsPage },
+  {
+    segments: ["tickets", ":ticketId"],
+    pattern: "/tickets/[ticketId]",
+    page: TicketPage,
+  },
   {
     segments: ["admin", "users"],
     pattern: "/admin/users",
