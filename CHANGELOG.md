@@ -4,8 +4,27 @@ All notable changes to this project will be documented here.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-29
+
+### Added
+
+- Support tickets with assignment, priorities, status history, threaded
+  conversations, access controls, and requester and agent email notifications.
+- Single-tenant knowledge base management for sources and documents, including
+  refresh and enable/disable controls.
+- A provider-aware AI model catalog with configurable chat and embedding
+  providers, plus support-aware workflow runs and AI safety controls.
+
+### Changed
+
+- Expanded RBAC permissions for tickets and knowledge management, and refreshed
+  the related administration, dashboard, workflow, and support interfaces.
+- Queue workers can process queued work in the web process.
+
 ### Fixed
 
+- Ticket status changes now notify requesters and queue the corresponding
+  email.
 - `db:seed-demo` now seeds RBAC and the configured administrator before demo
   fixtures, so it works on a freshly migrated database without a separate
   `rbac:seed` step.
