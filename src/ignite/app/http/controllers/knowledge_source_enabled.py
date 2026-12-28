@@ -5,6 +5,9 @@ This module handles source enablement without removing version history.
 
 from dishka import FromDishka
 
+from ignite.app.actions.set_knowledge_source_enabled import (
+    SetKnowledgeSourceEnabledAction,
+)
 from ignite.app.contracts.knowledge_manager import KnowledgeManager
 from ignite.app.http.controllers.controller import Controller
 from ignite.app.http.requests.set_knowledge_source_enabled import (
@@ -27,6 +30,7 @@ class KnowledgeSourceEnabledController(Controller):
         request: SetKnowledgeSourceEnabledRequest,
         current: FromDishka[User],
         knowledge: FromDishka[KnowledgeManager],
+        action: FromDishka[SetKnowledgeSourceEnabledAction],
         policy: FromDishka[KnowledgeSourcePolicy],
     ) -> KnowledgeSourceResource:
         """Enable or disable a source without deleting retained versions.
@@ -36,6 +40,7 @@ class KnowledgeSourceEnabledController(Controller):
             request: Desired availability.
             current: Authenticated user.
             knowledge: Knowledge use-case manager.
+            action: Knowledge-source availability action.
             policy: Source authorization policy.
 
         Returns:
@@ -43,7 +48,7 @@ class KnowledgeSourceEnabledController(Controller):
         """
         record = await knowledge.get_source(source_id)
         self.authorize(policy.update(current, record))
-        updated = await knowledge.set_enabled(
+        updated = await action.execute(
             source_id,
             enabled=request.enabled,
         )

@@ -65,6 +65,44 @@ describe("UserActivityTimeline", () => {
     expect(await screen.findByText("No activity yet")).toBeInTheDocument();
   });
 
+  it("shows a retry action after the activity request fails", async () => {
+    let requests = 0;
+    server.use(
+      ...signIn({ user }),
+      http.get(apiUrl(`/v1/users/${user.username}/activity`), () => {
+        requests += 1;
+        if (requests === 1) {
+          return HttpResponse.json(
+            { message: "Activity is temporarily unavailable." },
+            { status: 500 },
+          );
+        }
+        return HttpResponse.json({
+          total: 1,
+          data: [
+            {
+              id: 1,
+              action: "auth.login",
+              details: null,
+              occurred_at: "2026-12-22T10:30:00Z",
+              actor_name: user.name,
+            },
+          ],
+        });
+      }),
+    );
+    renderSignedIn(
+      <UserActivityTimeline token={TOKEN} username={user.username} />,
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "We could not load this",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Signed in")).toBeVisible();
+    expect(requests).toBe(2);
+  });
+
   it("shows support ticket openings and their safe title", async () => {
     server.use(
       ...signIn({ user }),

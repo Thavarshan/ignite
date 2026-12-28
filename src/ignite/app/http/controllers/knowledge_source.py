@@ -6,6 +6,15 @@ This module handles source registration, metadata, and deletion.
 from dishka import FromDishka
 from fastapi import Response
 
+from ignite.app.actions.create_knowledge_source import (
+    CreateKnowledgeSourceAction,
+)
+from ignite.app.actions.delete_knowledge_source import (
+    DeleteKnowledgeSourceAction,
+)
+from ignite.app.actions.update_knowledge_source import (
+    UpdateKnowledgeSourceAction,
+)
 from ignite.app.contracts.knowledge_manager import KnowledgeManager
 from ignite.app.http.controllers.controller import Controller
 from ignite.app.http.requests.store_knowledge_source import (
@@ -56,7 +65,7 @@ class KnowledgeSourceController(Controller):
         self,
         request: StoreKnowledgeSourceRequest,
         current: FromDishka[User],
-        knowledge: FromDishka[KnowledgeManager],
+        action: FromDishka[CreateKnowledgeSourceAction],
         policy: FromDishka[KnowledgeSourcePolicy],
     ) -> KnowledgeSourceResource:
         """Register manual text, textual upload, or explicit URL source.
@@ -64,14 +73,14 @@ class KnowledgeSourceController(Controller):
         Args:
             request: Validated source registration data.
             current: Authenticated user.
-            knowledge: Knowledge use-case manager.
+            action: Knowledge-source creation action.
             policy: Source authorization policy.
 
         Returns:
             Created source summary.
         """
         self.authorize(policy.create(current))
-        record = await knowledge.create_source(
+        record = await action.execute(
             name=request.name,
             source_type=request.source_type,
             content=request.content,
@@ -109,6 +118,7 @@ class KnowledgeSourceController(Controller):
         request: UpdateKnowledgeSourceRequest,
         current: FromDishka[User],
         knowledge: FromDishka[KnowledgeManager],
+        action: FromDishka[UpdateKnowledgeSourceAction],
         policy: FromDishka[KnowledgeSourcePolicy],
     ) -> KnowledgeSourceResource:
         """Update source metadata or append a changed text version.
@@ -118,6 +128,7 @@ class KnowledgeSourceController(Controller):
             request: Validated optional changes.
             current: Authenticated user.
             knowledge: Knowledge use-case manager.
+            action: Knowledge-source update action.
             policy: Source authorization policy.
 
         Returns:
@@ -125,7 +136,7 @@ class KnowledgeSourceController(Controller):
         """
         record = await knowledge.get_source(source_id)
         self.authorize(policy.update(current, record))
-        updated = await knowledge.update_source(
+        updated = await action.execute(
             source_id,
             name=request.name,
             content=request.content,
@@ -139,6 +150,7 @@ class KnowledgeSourceController(Controller):
         source_id: int,
         current: FromDishka[User],
         knowledge: FromDishka[KnowledgeManager],
+        action: FromDishka[DeleteKnowledgeSourceAction],
         policy: FromDishka[KnowledgeSourcePolicy],
     ) -> Response:
         """Delete a source and its document snapshots.
@@ -147,6 +159,7 @@ class KnowledgeSourceController(Controller):
             source_id: Source identifier.
             current: Authenticated user.
             knowledge: Knowledge use-case manager.
+            action: Knowledge-source deletion action.
             policy: Source authorization policy.
 
         Returns:
@@ -154,5 +167,5 @@ class KnowledgeSourceController(Controller):
         """
         record = await knowledge.get_source(source_id)
         self.authorize(policy.delete(current, record))
-        await knowledge.delete_source(source_id)
+        await action.execute(source_id)
         return Response(status_code=204)

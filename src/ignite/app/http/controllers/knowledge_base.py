@@ -5,6 +5,7 @@ This module exposes the singleton knowledge base metadata actions.
 
 from dishka import FromDishka
 
+from ignite.app.actions.update_knowledge_base import UpdateKnowledgeBaseAction
 from ignite.app.contracts.knowledge_manager import KnowledgeManager
 from ignite.app.http.controllers.controller import Controller
 from ignite.app.http.requests.update_knowledge_base import (
@@ -44,7 +45,7 @@ class KnowledgeBaseController(Controller):
         self,
         request: UpdateKnowledgeBaseRequest,
         current: FromDishka[User],
-        knowledge: FromDishka[KnowledgeManager],
+        action: FromDishka[UpdateKnowledgeBaseAction],
         policy: FromDishka[KnowledgeBasePolicy],
     ) -> KnowledgeBaseResource:
         """Update the application knowledge-base metadata.
@@ -52,14 +53,14 @@ class KnowledgeBaseController(Controller):
         Args:
             request: Validated metadata changes.
             current: Authenticated user.
-            knowledge: Knowledge use-case manager.
+            action: Knowledge-base metadata action.
             policy: Base metadata authorization policy.
 
         Returns:
             Updated base resource.
         """
         self.authorize(policy.update(current, None))
-        base = await knowledge.update_base(
+        base = await action.execute(
             name=request.name,
             description=request.description,
         )

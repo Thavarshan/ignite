@@ -13,12 +13,18 @@ from ignite.app.actions.complete_password_setup import (
     CompletePasswordSetupAction,
 )
 from ignite.app.actions.create_channel import CreateChannelAction
+from ignite.app.actions.create_knowledge_source import (
+    CreateKnowledgeSourceAction,
+)
 from ignite.app.actions.create_permission import CreatePermissionAction
 from ignite.app.actions.create_reply import CreateReplyAction
 from ignite.app.actions.create_role import CreateRoleAction
 from ignite.app.actions.create_thread import CreateThreadAction
 from ignite.app.actions.create_ticket import CreateTicketAction
 from ignite.app.actions.delete_channel import DeleteChannelAction
+from ignite.app.actions.delete_knowledge_source import (
+    DeleteKnowledgeSourceAction,
+)
 from ignite.app.actions.delete_permission import DeletePermissionAction
 from ignite.app.actions.delete_reply import DeleteReplyAction
 from ignite.app.actions.delete_role import DeleteRoleAction
@@ -31,15 +37,25 @@ from ignite.app.actions.detach_user_role import DetachUserRoleAction
 from ignite.app.actions.invite_user import InviteUserAction
 from ignite.app.actions.login import LoginUserAction
 from ignite.app.actions.logout_user import LogoutUserAction
+from ignite.app.actions.refresh_knowledge_source import (
+    RefreshKnowledgeSourceAction,
+)
 from ignite.app.actions.register_user import RegisterUserAction
 from ignite.app.actions.request_password_reset import RequestPasswordResetAction
 from ignite.app.actions.resend_invitation import ResendInvitationAction
 from ignite.app.actions.run_workflow import RunWorkflowAction
+from ignite.app.actions.set_knowledge_source_enabled import (
+    SetKnowledgeSourceEnabledAction,
+)
 from ignite.app.actions.sync_role_permissions import (
     SyncRolePermissionsAction,
 )
 from ignite.app.actions.sync_user_roles import SyncUserRolesAction
 from ignite.app.actions.update_channel import UpdateChannelAction
+from ignite.app.actions.update_knowledge_base import UpdateKnowledgeBaseAction
+from ignite.app.actions.update_knowledge_source import (
+    UpdateKnowledgeSourceAction,
+)
 from ignite.app.actions.update_permission import UpdatePermissionAction
 from ignite.app.actions.update_reply import UpdateReplyAction
 from ignite.app.actions.update_role import UpdateRoleAction
@@ -157,6 +173,12 @@ class AppServiceProvider(Provider):
             LoginUserAction,
             LogoutUserAction,
             RunWorkflowAction,
+            UpdateKnowledgeBaseAction,
+            CreateKnowledgeSourceAction,
+            UpdateKnowledgeSourceAction,
+            DeleteKnowledgeSourceAction,
+            SetKnowledgeSourceEnabledAction,
+            RefreshKnowledgeSourceAction,
             CreateChannelAction,
             UpdateChannelAction,
             DeleteChannelAction,
