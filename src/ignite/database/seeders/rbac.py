@@ -53,6 +53,8 @@ AGENT_PERMISSIONS = (
     (Resource.TICKETS, PermissionAction.UPDATE),
     (Resource.TICKET_NOTES, PermissionAction.READ),
     (Resource.TICKET_NOTES, PermissionAction.CREATE),
+    (Resource.KNOWLEDGE_BASES, PermissionAction.READ),
+    (Resource.KNOWLEDGE_SOURCES, PermissionAction.READ),
 )
 
 

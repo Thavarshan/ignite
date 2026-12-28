@@ -80,6 +80,15 @@ existing assignment requires `tickets:assign`. Private notes use separate
 `ticket_notes:read` and `ticket_notes:create` permissions and are filtered out
 at the repository query for customer reads.
 
+Knowledge-base metadata uses `knowledge_bases:read` and
+`knowledge_bases:update`. Registered content and its document history use
+`knowledge_sources:read`, `knowledge_sources:create`,
+`knowledge_sources:update`, and `knowledge_sources:delete`. Administrators
+receive management access; agents can read approved sources by default, while
+customer accounts cannot read the knowledge base.
+Ignite currently has one application-level knowledge base, not workspace or
+tenant-scoped collections. See [Knowledge base endpoints](../api/knowledge.md).
+
 ## Role policies
 
 `RolePolicy` treats roles as shared reference data: managing them
@@ -140,6 +149,8 @@ to the documented development password `password123`.
 | `workflows` | all | read, create | read, create |
 | `tickets` | all | read, update | read, create |
 | `ticket_notes` | all | read, create | — |
+| `knowledge_bases` | all | read | — |
+| `knowledge_sources` | all | read | — |
 
 The admin role is granted every permission explicitly as well as
 bypassing checks, so its effective permission list is complete.

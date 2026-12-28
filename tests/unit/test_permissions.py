@@ -93,6 +93,8 @@ def test_resource_enum_values() -> None:
         "workflows",
         "tickets",
         "ticket_notes",
+        "knowledge_bases",
+        "knowledge_sources",
     ]
     assert Resource.USERS.value == "users"
     assert Resource("channels") is Resource.CHANNELS

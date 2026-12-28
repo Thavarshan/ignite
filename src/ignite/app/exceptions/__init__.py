@@ -26,6 +26,9 @@ from ignite.app.exceptions.invalid_credentials_error import (
     InvalidCredentialsError,
 )
 from ignite.app.exceptions.invalid_job_error import InvalidJobError
+from ignite.app.exceptions.invalid_knowledge_source_error import (
+    InvalidKnowledgeSourceError,
+)
 from ignite.app.exceptions.invalid_model_error import InvalidModelError
 from ignite.app.exceptions.invalid_model_provider_error import (
     InvalidModelProviderError,
@@ -52,6 +55,10 @@ from ignite.app.exceptions.invalid_workflow_run_transition_error import (
 )
 from ignite.app.exceptions.invitation_not_pending_error import (
     InvitationNotPendingError,
+)
+from ignite.app.exceptions.knowledge_source_not_found_error import (
+    KnowledgeBaseNotFoundError,
+    KnowledgeSourceNotFoundError,
 )
 from ignite.app.exceptions.last_administrator_error import (
     LastAdministratorError,
@@ -103,6 +110,7 @@ __all__ = [
     "InvalidConfigError",
     "InvalidCredentialsError",
     "InvalidJobError",
+    "InvalidKnowledgeSourceError",
     "InvalidModelError",
     "InvalidModelProviderError",
     "InvalidPasswordResetTokenError",
@@ -114,6 +122,8 @@ __all__ = [
     "InvalidTokenError",
     "InvalidWorkflowRunTransitionError",
     "InvitationNotPendingError",
+    "KnowledgeBaseNotFoundError",
+    "KnowledgeSourceNotFoundError",
     "LastAdministratorError",
     "MissingConfigError",
     "PermissionNameAlreadyTakenError",

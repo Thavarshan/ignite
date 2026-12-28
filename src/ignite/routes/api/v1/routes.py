@@ -12,6 +12,19 @@ from fastapi import APIRouter, status
 from ignite.app.auth.guards import authenticate
 from ignite.app.http.controllers.auth import AuthController
 from ignite.app.http.controllers.channel import ChannelController
+from ignite.app.http.controllers.knowledge_base import KnowledgeBaseController
+from ignite.app.http.controllers.knowledge_document import (
+    KnowledgeDocumentController,
+)
+from ignite.app.http.controllers.knowledge_source import (
+    KnowledgeSourceController,
+)
+from ignite.app.http.controllers.knowledge_source_enabled import (
+    KnowledgeSourceEnabledController,
+)
+from ignite.app.http.controllers.knowledge_source_refresh import (
+    KnowledgeSourceRefreshController,
+)
 from ignite.app.http.controllers.model import ModelController
 from ignite.app.http.controllers.password_reset import PasswordResetController
 from ignite.app.http.controllers.password_setup import PasswordSetupController
@@ -53,6 +66,49 @@ routes.post(
 ).middleware(throttle)
 routes.get("/me", (AuthController, "me")).middleware(authenticate)
 routes.get("/models", (ModelController, "index")).middleware(authenticate)
+routes.get(
+    "/knowledge/base",
+    (KnowledgeBaseController, "show"),
+).middleware(authenticate)
+routes.put(
+    "/knowledge/base",
+    (KnowledgeBaseController, "update"),
+).middleware(authenticate, throttle_writes)
+routes.get(
+    "/knowledge/sources",
+    (KnowledgeSourceController, "index"),
+).middleware(authenticate)
+routes.post(
+    "/knowledge/sources",
+    (KnowledgeSourceController, "store"),
+    status_code=status.HTTP_201_CREATED,
+).middleware(authenticate, throttle)
+routes.get(
+    "/knowledge/sources/{source_id}",
+    (KnowledgeSourceController, "show"),
+).middleware(authenticate)
+routes.put(
+    "/knowledge/sources/{source_id}",
+    (KnowledgeSourceController, "update"),
+).middleware(authenticate, throttle_writes)
+routes.get(
+    "/knowledge/sources/{source_id}/documents",
+    (KnowledgeDocumentController, "index"),
+).middleware(authenticate)
+routes.put(
+    "/knowledge/sources/{source_id}/enabled",
+    (KnowledgeSourceEnabledController, "update"),
+).middleware(authenticate, throttle_writes)
+routes.post(
+    "/knowledge/sources/{source_id}/refresh",
+    (KnowledgeSourceRefreshController, "refresh"),
+    status_code=status.HTTP_202_ACCEPTED,
+).middleware(authenticate, throttle_writes)
+routes.delete(
+    "/knowledge/sources/{source_id}",
+    (KnowledgeSourceController, "destroy"),
+    status_code=status.HTTP_204_NO_CONTENT,
+).middleware(authenticate, throttle_writes)
 routes.get("/workflows/runs", (WorkflowController, "index")).middleware(
     authenticate,
 )
