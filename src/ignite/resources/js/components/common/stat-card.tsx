@@ -22,21 +22,25 @@ export function StatCard({
   loading = false,
 }: StatCardProps) {
   return (
-    <Card>
-      <CardContent className="flex items-center gap-4">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground [&_svg]:size-5">
+    <Card size="sm">
+      <CardContent className="flex min-h-[60px] items-center gap-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground [&_svg]:size-4">
           {icon}
         </span>
-        <div className="min-w-0 leading-tight">
+        <div className="grid min-w-0 grid-rows-[28px_16px_16px] leading-tight">
           {loading ? (
             <Skeleton className="h-7 w-12" />
           ) : (
-            <p className="text-2xl font-semibold tracking-tight">{value}</p>
+            <p className="truncate text-xl font-semibold tracking-tight">
+              {value}
+            </p>
           )}
-          <p className="text-sm text-muted-foreground">{label}</p>
+          <p className="truncate text-xs text-muted-foreground">{label}</p>
           {detail ? (
             <p className="truncate text-xs text-muted-foreground">{detail}</p>
-          ) : null}
+          ) : (
+            <span aria-hidden="true" />
+          )}
         </div>
       </CardContent>
     </Card>

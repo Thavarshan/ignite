@@ -3,6 +3,22 @@ import { describe, expect, it } from "vitest";
 import { StatCard } from "@/components/common/stat-card";
 
 describe("StatCard", () => {
+  it("keeps the same compact layout when a card has no detail", () => {
+    const { container } = render(
+      <StatCard icon={<span />} label="Channels" value={12} />,
+    );
+
+    const card = container.querySelector('[data-slot="card"]');
+    expect(card).toHaveAttribute("data-size", "sm");
+    expect(screen.getByText("Channels").parentElement).toHaveClass(
+      "grid-rows-[28px_16px_16px]",
+    );
+    expect(screen.getByText("Channels").nextElementSibling).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+  });
+
   it("shows the value, label and detail", () => {
     render(
       <StatCard icon={<span />} label="Channels" value={12} detail="3 new" />,
