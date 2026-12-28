@@ -28,9 +28,10 @@ Only the
 creator of a thread, and only the author of a reply, may update or delete
 it; other authenticated users receive `403 forbidden`.
 
-Channels are administered centrally: only administrators may create, update,
-or delete them. Any authenticated user with `channels:read` may list and read
-them, and non-administrators receive `403 forbidden` on channel writes.
+Channel operations require their matching `channels:<action>` permission.
+Any authenticated user with `channels:read` may list and read them.
+Administrators bypass the permission checks; other users need an explicit
+grant for each write action and receive `403 forbidden` without it.
 
 ## Channels
 

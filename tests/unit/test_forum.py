@@ -128,9 +128,9 @@ def test_forum_policies() -> None:
     """Allow viewing by anyone and edits only by the owner."""
     owner = build_user(user_id=1)
     other = build_user(user_id=2, email="grace@example.com")
-    forum_permissions = [
+    forum_permissions = ["channels:read"] + [
         f"{resource}:{action}"
-        for resource in ("channels", "threads", "replies")
+        for resource in ("threads", "replies")
         for action in ("read", "create", "update", "delete")
     ]
     attach_permissions(

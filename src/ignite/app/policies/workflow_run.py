@@ -19,17 +19,6 @@ class WorkflowRunPolicy(OwnedRecordPolicy):
 
     resource = Resource.WORKFLOWS
 
-    def view_any(self, user: User) -> bool:
-        """Require read permission to inspect workflow history.
-
-        Args:
-            user: Authenticated user.
-
-        Returns:
-            Whether the user may read workflow history.
-        """
-        return super().view_any(user)
-
     def cancel(self, user: User, record: object) -> bool:
         """Allow creators to cancel their queued runs.
 

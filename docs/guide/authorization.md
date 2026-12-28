@@ -45,17 +45,23 @@ raises `ForbiddenError`, which renders as `403` with code `forbidden`.
 
 ## UserPolicy
 
-`UserPolicy` allows every action only on the user's own record:
+`UserPolicy` gates private user data and mutations with permissions and
+ownership:
 
 | Method | Rule |
 | --- | --- |
-| `view(user, record)` | `user.id == record.id` |
-| `update(user, record)` | `user.id == record.id` |
-| `delete(user, record)` | `user.id == record.id` |
+| `view_any(user)` | `users:read` permission |
+| `can_list_all(user)` | Administrator role; others receive only their own row |
+| `view(user, record)` | `users:read` and ownership |
+| `view_profile(user, record)` | Any authenticated caller; only redacted public fields are returned |
+| `view_activity(user, record)` | `users:read` and ownership |
+| `update(user, record)` | `users:update` and ownership |
+| `delete(user, record)` | `users:delete` and ownership |
 | `manage_roles(user, record)` | `roles:update` permission |
 
-This is why `GET /v1/users` returns only the current user and why access
-to another user's record returns `403`.
+Administrators bypass the permission and ownership checks. This is why
+`GET /v1/users` returns only the current user's record to ordinary users and
+why full access to another user's record is denied.
 
 ## Forum policies
 
@@ -65,10 +71,10 @@ extends it for user-created records: updating or deleting additionally
 requires ownership (`user.id == record.user_id`). `ThreadPolicy` and
 `ReplyPolicy` inherit these rules.
 
-`ChannelPolicy` extends `SharedRecordPolicy`: reading requires
-`channels:read`, but creating, updating, and deleting require an
-administrator, whatever permissions the user holds. Support threads add a
-visibility rule in `ThreadService` and `ReplyService`: only the creator,
+`ChannelPolicy` extends `SharedRecordPolicy`: every operation, including
+creating, updating, and deleting, requires its matching `channels:<action>`
+permission. Administrators retain the shared admin bypass. Support threads
+add a visibility rule in `ThreadService` and `ReplyService`: only the creator,
 the assigned agent, and administrators may view a thread in the `support`
 channel; other users receive `404`.
 
@@ -110,15 +116,13 @@ revokes it from every role.
 
 ## Permission gates
 
-Every policy check also requires the matching permission,
-`<resource>:<action>` (for example `threads:update`), held directly
-through the user's roles. Policies build these names with
-`permission_name_for(Resource, PermissionAction)` from the `Resource` and
-`PermissionAction` enums, so a misspelled resource or action fails at import
-time instead of silently denying access. The check is deny-by-default: a user with
-no applicable permission gets `403 forbidden`. The one exception is
-the `admin` role, which bypasses every permission **and** ownership
-check — administrators have unrestricted access to all actions.
+Policy actions generally require the matching permission,
+`<resource>:<action>` (for example `threads:update`), held through the user's
+roles. The redacted public-profile read is intentionally available to any
+authenticated caller. Policy helpers build permission names from the `Resource`
+and `PermissionAction` enums, avoiding repeated permission-string formatting.
+Checks are deny-by-default: a user with no applicable permission gets
+`403 forbidden`. The `admin` role bypasses permission and ownership checks.
 
 List endpoints are gated the same way through each policy's
 `view_any` check (the `<resource>:read` permission).

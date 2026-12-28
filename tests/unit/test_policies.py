@@ -29,15 +29,22 @@ def make_user(
     return attach_permissions(user, roles=roles, permissions=permissions)
 
 
-def test_channel_mutations_require_administrator() -> None:
-    """Only administrators may create, update or delete channels."""
+def test_channel_mutations_require_permissions_or_administrator() -> None:
+    """Channel mutations honor RBAC permissions and the admin bypass."""
     policy = ChannelPolicy()
-    member = make_user(1, permissions=("channels:create", "channels:update"))
+    member = make_user(
+        1,
+        permissions=("channels:create", "channels:update", "channels:delete"),
+    )
+    without_permission = make_user(3)
     admin = make_user(2, roles=(Role.ADMIN.value,))
 
-    assert not policy.create(member)
-    assert not policy.update(member, None)
-    assert not policy.delete(member, None)
+    assert policy.create(member)
+    assert policy.update(member, None)
+    assert policy.delete(member, None)
+    assert not policy.create(without_permission)
+    assert not policy.update(without_permission, None)
+    assert not policy.delete(without_permission, None)
     assert policy.create(admin)
     assert policy.update(admin, None)
     assert policy.delete(admin, None)
@@ -94,12 +101,39 @@ def test_user_may_view_only_their_own_record() -> None:
     assert not policy.view(make_user(3), make_user(3))
 
 
+def test_user_activity_requires_read_permission_and_ownership() -> None:
+    """Users need read permission for their activity; admins may view all."""
+    policy = UserPolicy()
+    owner = make_user(1, permissions=("users:read",))
+    without_permission = make_user(2)
+    admin = make_user(3, roles=(Role.ADMIN.value,))
+
+    assert policy.view_activity(owner, owner)
+    assert not policy.view_activity(without_permission, without_permission)
+    assert not policy.view_activity(owner, make_user(2))
+    assert policy.view_activity(admin, owner)
+
+
 def test_user_administrator_may_view_any_record() -> None:
     """Administrators may view every user record."""
     policy = UserPolicy()
     admin = make_user(1, roles=(Role.ADMIN.value,))
 
     assert policy.view(admin, make_user(2))
+
+
+def test_only_administrators_may_list_all_users() -> None:
+    """Keep user-list scoping in the policy and limit it to admins."""
+    policy = UserPolicy()
+
+    member = make_user(1, permissions=("users:read",))
+    admin = make_user(2, roles=(Role.ADMIN.value,))
+
+    assert not policy.can_list_all(member)
+    assert not policy.can_list_all(
+        make_user(3, roles=(Role.AGENT.value,), permissions=("users:read",)),
+    )
+    assert policy.can_list_all(admin)
 
 
 def test_user_create_requires_the_users_create_permission() -> None:

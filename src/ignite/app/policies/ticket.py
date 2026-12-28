@@ -3,11 +3,13 @@
 Each check combines permissions with role and ownership rules.
 """
 
+from ignite.app.enums.permission_action import PermissionAction
+from ignite.app.enums.resource import Resource
 from ignite.app.enums.role import Role
 from ignite.app.models.ticket import Ticket
 from ignite.app.models.user import User
 from ignite.app.policies.access import (
-    has_permission,
+    allows_action,
     is_admin,
     role_slugs,
 )
@@ -24,7 +26,7 @@ class TicketPolicy:
 
         Each check combines permissions with role and ownership rules.
         """
-        return has_permission(user, "tickets:read")
+        return allows_action(user, Resource.TICKETS, PermissionAction.READ)
 
     def view(self, user: User, record: object) -> bool:
         """Allow requesters their own tickets and agents their queue.
@@ -36,9 +38,9 @@ class TicketPolicy:
         if is_admin(user):
             return True
         if record.requester_id == user.id:
-            return has_permission(user, "tickets:read")
+            return allows_action(user, Resource.TICKETS, PermissionAction.READ)
         return self.is_staff(user) and (
-            has_permission(user, "tickets:assign")
+            allows_action(user, Resource.TICKETS, PermissionAction.ASSIGN)
             or record.assigned_to_id in (None, user.id)
         )
 
@@ -47,7 +49,7 @@ class TicketPolicy:
 
         Each check combines permissions with role and ownership rules.
         """
-        return has_permission(user, "tickets:create")
+        return allows_action(user, Resource.TICKETS, PermissionAction.CREATE)
 
     def update(self, user: User, record: Ticket) -> bool:
         """Allow staff to update tickets visible in their queue.
@@ -56,7 +58,7 @@ class TicketPolicy:
         """
         return is_admin(user) or (
             self.is_staff(user)
-            and has_permission(user, "tickets:update")
+            and allows_action(user, Resource.TICKETS, PermissionAction.UPDATE)
             and self.view(user, record)
         )
 
@@ -74,7 +76,7 @@ class TicketPolicy:
             return True
         if not self.is_staff(user) or not self.view(user, record):
             return False
-        if has_permission(user, "tickets:assign"):
+        if allows_action(user, Resource.TICKETS, PermissionAction.ASSIGN):
             return True
         return assignee_id == user.id and record.assigned_to_id is None
 
@@ -86,8 +88,12 @@ class TicketPolicy:
         if not self.view(user, record):
             return False
         if is_admin(user) or self.is_staff(user):
-            return has_permission(user, "tickets:update")
-        return has_permission(user, "tickets:create")
+            return allows_action(
+                user,
+                Resource.TICKETS,
+                PermissionAction.UPDATE,
+            )
+        return allows_action(user, Resource.TICKETS, PermissionAction.CREATE)
 
     def view_notes(self, user: User, record: Ticket) -> bool:
         """Allow only authorized staff to read private ticket notes.
@@ -98,7 +104,11 @@ class TicketPolicy:
             is_admin(user)
             or (
                 self.is_staff(user)
-                and has_permission(user, "ticket_notes:read")
+                and allows_action(
+                    user,
+                    Resource.TICKET_NOTES,
+                    PermissionAction.READ,
+                )
             )
         )
 
@@ -111,7 +121,11 @@ class TicketPolicy:
             is_admin(user)
             or (
                 self.is_staff(user)
-                and has_permission(user, "ticket_notes:create")
+                and allows_action(
+                    user,
+                    Resource.TICKET_NOTES,
+                    PermissionAction.CREATE,
+                )
             )
         )
 
@@ -121,7 +135,8 @@ class TicketPolicy:
         Each check combines permissions with role and ownership rules.
         """
         return is_admin(user) or (
-            self.is_staff(user) and has_permission(user, "tickets:assign")
+            self.is_staff(user)
+            and allows_action(user, Resource.TICKETS, PermissionAction.ASSIGN)
         )
 
     def is_staff(self, user: User) -> bool:
@@ -129,6 +144,8 @@ class TicketPolicy:
 
         Each check combines permissions with role and ownership rules.
         """
-        return Role.AGENT.value in role_slugs(user) and has_permission(
-            user, "tickets:read"
+        return Role.AGENT.value in role_slugs(user) and allows_action(
+            user,
+            Resource.TICKETS,
+            PermissionAction.READ,
         )

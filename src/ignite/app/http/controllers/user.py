@@ -29,7 +29,6 @@ from ignite.app.http.resources.user_profile import UserProfileResource
 from ignite.app.http.resources.users import UsersResource
 from ignite.app.models.user import User
 from ignite.app.policies import UserPolicy
-from ignite.app.policies.access import is_admin
 
 
 class UserController(Controller):
@@ -57,7 +56,7 @@ class UserController(Controller):
             One page of users for administrators, or the authenticated user.
         """
         self.authorize(policy.view_any(current))
-        if not is_admin(current):
+        if not policy.can_list_all(current):
             return UsersResource(
                 data=[UserResource.model_validate(current)],
             )

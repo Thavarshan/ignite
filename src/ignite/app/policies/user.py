@@ -10,10 +10,9 @@ from typing import TYPE_CHECKING
 from ignite.app.enums.permission_action import PermissionAction
 from ignite.app.enums.resource import Resource
 from ignite.app.policies.access import (
+    allows_action,
     allows_owned_action,
-    has_permission,
     is_admin,
-    permission_name_for,
 )
 
 if TYPE_CHECKING:
@@ -36,10 +35,21 @@ class UserPolicy:
         Returns:
             Whether the condition holds.
         """
-        return has_permission(
-            user,
-            permission_name_for(Resource.USERS, PermissionAction.READ),
-        )
+        return allows_action(user, Resource.USERS, PermissionAction.READ)
+
+    def can_list_all(self, user: User) -> bool:
+        """Return whether the caller may list every user record.
+
+        Ordinary users may list only their own record. Administrators may
+        browse the complete directory.
+
+        Args:
+            user: Authenticated user.
+
+        Returns:
+            Whether the caller may receive the full user listing.
+        """
+        return is_admin(user)
 
     def view(self, user: User, record: User) -> bool:
         """Allow viewing only one's own record with the read permission.
@@ -82,7 +92,12 @@ class UserPolicy:
         Returns:
             Whether the user may view this activity timeline.
         """
-        return user.id == record.id or is_admin(user)
+        return allows_owned_action(
+            user,
+            Resource.USERS,
+            PermissionAction.READ,
+            record.id,
+        )
 
     def update(self, user: User, record: User) -> bool:
         """Allow updating only one's own record with the update permission.
@@ -127,10 +142,7 @@ class UserPolicy:
         Returns:
             Whether the condition holds.
         """
-        return has_permission(
-            user,
-            permission_name_for(Resource.USERS, PermissionAction.CREATE),
-        )
+        return allows_action(user, Resource.USERS, PermissionAction.CREATE)
 
     def manage_roles(self, user: User, _record: User) -> bool:
         """Allow assigning or revoking roles only with the roles permission.
@@ -145,7 +157,4 @@ class UserPolicy:
         Returns:
             Whether the condition holds.
         """
-        return has_permission(
-            user,
-            permission_name_for(Resource.ROLES, PermissionAction.UPDATE),
-        )
+        return allows_action(user, Resource.ROLES, PermissionAction.UPDATE)

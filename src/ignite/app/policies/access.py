@@ -121,6 +121,26 @@ def has_permission(user: User, permission: str) -> bool:
     return is_admin(user) or permission in permission_names(user)
 
 
+def allows_action(
+    user: User,
+    resource: str,
+    action: PermissionAction,
+) -> bool:
+    """Return whether ``user`` may perform an action on a resource.
+
+    Administrators may perform every action.
+
+    Args:
+        user: Authenticated user.
+        resource: Resource the permission targets.
+        action: Action being authorized.
+
+    Returns:
+        Whether the user is an administrator or holds the permission.
+    """
+    return has_permission(user, permission_name_for(resource, action))
+
+
 def allows_owned_action(
     user: User,
     resource: str,
@@ -142,6 +162,5 @@ def allows_owned_action(
         Whether the user may perform the action.
     """
     return is_admin(user) or (
-        has_permission(user, permission_name_for(resource, action))
-        and user.id == owner_id
+        allows_action(user, resource, action) and user.id == owner_id
     )

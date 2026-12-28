@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from ignite.app.enums.permission_action import PermissionAction
-from ignite.app.policies.access import has_permission, permission_name_for
+from ignite.app.policies.access import allows_action
 
 if TYPE_CHECKING:
     from ignite.app.models.user import User
@@ -34,10 +34,7 @@ class SharedRecordPolicy:
         Returns:
             Whether the condition holds.
         """
-        return has_permission(
-            user,
-            permission_name_for(self.resource, PermissionAction.READ),
-        )
+        return allows_action(user, self.resource, PermissionAction.READ)
 
     def view(self, user: User, _record: object) -> bool:
         """Allow viewing any record with the read permission.
@@ -49,10 +46,7 @@ class SharedRecordPolicy:
         Returns:
             Whether the condition holds.
         """
-        return has_permission(
-            user,
-            permission_name_for(self.resource, PermissionAction.READ),
-        )
+        return allows_action(user, self.resource, PermissionAction.READ)
 
     def create(self, user: User) -> bool:
         """Allow creating a record with the create permission.
@@ -63,10 +57,7 @@ class SharedRecordPolicy:
         Returns:
             Whether the condition holds.
         """
-        return has_permission(
-            user,
-            permission_name_for(self.resource, PermissionAction.CREATE),
-        )
+        return allows_action(user, self.resource, PermissionAction.CREATE)
 
     def update(self, user: User, _record: Any) -> bool:
         """Allow updating any record with the update permission.
@@ -78,10 +69,7 @@ class SharedRecordPolicy:
         Returns:
             Whether the condition holds.
         """
-        return has_permission(
-            user,
-            permission_name_for(self.resource, PermissionAction.UPDATE),
-        )
+        return allows_action(user, self.resource, PermissionAction.UPDATE)
 
     def delete(self, user: User, _record: Any) -> bool:
         """Allow deleting any record with the delete permission.
@@ -93,7 +81,4 @@ class SharedRecordPolicy:
         Returns:
             Whether the condition holds.
         """
-        return has_permission(
-            user,
-            permission_name_for(self.resource, PermissionAction.DELETE),
-        )
+        return allows_action(user, self.resource, PermissionAction.DELETE)

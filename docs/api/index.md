@@ -28,10 +28,10 @@ and documentation endpoints.
 | `PUT` | `/v1/users/{username}` | Yes | No | Update the caller's own record |
 | `DELETE` | `/v1/users/{username}` | Yes | No | Delete the caller's own record |
 | `GET` | `/v1/channels` | Yes | No | List forum channels |
-| `POST` | `/v1/channels` | Yes | Yes | Create a forum channel (administrators only) |
+| `POST` | `/v1/channels` | Yes | Yes | Create a forum channel (`channels:create`) |
 | `GET` | `/v1/channels/{channel_id}` | Yes | No | Read a forum channel |
-| `PUT` | `/v1/channels/{channel_id}` | Yes | No | Update a channel (administrators only) |
-| `DELETE` | `/v1/channels/{channel_id}` | Yes | No | Delete a channel (administrators only) |
+| `PUT` | `/v1/channels/{channel_id}` | Yes | No | Update a channel (`channels:update`) |
+| `DELETE` | `/v1/channels/{channel_id}` | Yes | No | Delete a channel (`channels:delete`) |
 | `GET` | `/v1/channels/{channel_id}/threads` | Yes | No | List threads in a channel |
 | `POST` | `/v1/channels/{channel_id}/threads` | Yes | Yes | Open a thread |
 | `GET` | `/v1/threads/{thread_id}` | Yes | No | Read a thread |
