@@ -105,6 +105,65 @@ describe("useApiResource", () => {
     expect(loads).toEqual(["1", "2"]);
   });
 
+  it("hides old data and loads immediately when the key changes", async () => {
+    const next = deferred<string>();
+    const { result, rerender } = renderHook(
+      ({ id }: { id: string }) =>
+        useApiResource(`user:${id}`, () =>
+          id === "1" ? Promise.resolve("profile 1") : next.promise,
+        ),
+      { initialProps: { id: "1" } },
+    );
+    await waitFor(() => {
+      expect(result.current.data).toBe("profile 1");
+    });
+
+    rerender({ id: "2" });
+
+    expect(result.current.loading).toBe(true);
+    expect(result.current.data).toBeUndefined();
+    await act(async () => {
+      next.resolve("profile 2");
+      await next.promise;
+    });
+    expect(result.current.data).toBe("profile 2");
+  });
+
+  it("clears data when disabled and does not revive it when re-enabled", async () => {
+    let finishReload: (value: string) => void = () => undefined;
+    let attempts = 0;
+    const reload = new Promise<string>((resolve) => {
+      finishReload = resolve;
+    });
+    const initialProps: { key: string | null } = { key: "profile" };
+    const { result, rerender } = renderHook(
+      ({ key }: { key: string | null }) =>
+        useApiResource(key, () => {
+          attempts += 1;
+          return attempts === 1
+            ? Promise.resolve("profile data")
+            : reload;
+        }),
+      { initialProps },
+    );
+    await waitFor(() => {
+      expect(result.current.data).toBe("profile data");
+    });
+
+    rerender({ key: null });
+    expect(result.current.data).toBeUndefined();
+    expect(result.current.loading).toBe(false);
+
+    rerender({ key: "profile" });
+    expect(result.current.loading).toBe(true);
+    expect(result.current.data).toBeUndefined();
+    await act(async () => {
+      finishReload("fresh profile data");
+      await reload;
+    });
+    expect(result.current.data).toBe("fresh profile data");
+  });
+
   it("ignores a stale response after the key has changed", async () => {
     const slow = deferred<string>();
     let started = false;

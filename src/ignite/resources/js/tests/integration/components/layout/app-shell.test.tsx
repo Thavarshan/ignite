@@ -313,24 +313,32 @@ describe("AppShell", () => {
     expect(await screen.findByText("A")).toBeInTheDocument();
   });
 
-  it("shows a placeholder when no one is signed in", async () => {
+  it("offers sign-in instead of account actions when no one is signed in", async () => {
     renderShell();
 
+    expect(await screen.findByRole("link", { name: "Sign in" })).toBeVisible();
     expect(
-      within(screen.getByRole("button", { name: "Account menu" })).getByText(
-        "?",
-      ),
-    ).toBeInTheDocument();
-    await openAccountMenu();
-
-    const menu = await screen.findByRole("menu");
-    expect(
-      within(menu).getByRole("menuitem", { name: "Sign out" }),
-    ).toBeInTheDocument();
+      screen.queryByRole("button", { name: "Account menu" }),
+    ).not.toBeInTheDocument();
   });
 
-  it("signs out, clears the session and returns to the login page", async () => {
-    server.use(...signIn(), jsonHandler("post", "/v1/logout", undefined, 204));
+  it("clears local auth immediately while server sign-out is pending", async () => {
+    let finishLogout: () => void = () => undefined;
+    let logoutStarted: () => void = () => undefined;
+    const logoutRequest = new Promise<void>((resolve) => {
+      logoutStarted = resolve;
+    });
+    const logoutResponse = new Promise<void>((resolve) => {
+      finishLogout = resolve;
+    });
+    server.use(
+      ...signIn(),
+      http.post(apiUrl("/v1/logout"), async () => {
+        logoutStarted();
+        await logoutResponse;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
     renderShell();
 
     await screen.findByText("AL");
@@ -339,10 +347,14 @@ describe("AppShell", () => {
       await screen.findByRole("menuitem", { name: "Sign out" }),
     );
 
-    await waitFor(() => {
-      expect(mocks.router.replace).toHaveBeenCalledWith("/login");
-    });
+    await logoutRequest;
     expect(window.localStorage.getItem("ignite.token")).toBeNull();
+    expect(mocks.router.replace).toHaveBeenCalledWith("/login");
+
+    finishLogout();
+    await waitFor(() => {
+      expect(screen.getByRole("link", { name: "Sign in" })).toBeVisible();
+    });
   });
 
   it("still signs out locally when the server rejects the sign-out", async () => {

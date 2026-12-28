@@ -18,10 +18,11 @@ export function useApiResource<T>(
   const loadRef = useRef(load);
   const [version, setVersion] = useState(0);
   const [state, setState] = useState<{
+    key: string | null;
     data: T | undefined;
     error: unknown;
     loading: boolean;
-  }>({ data: undefined, error: undefined, loading: key !== null });
+  }>({ key, data: undefined, error: undefined, loading: key !== null });
 
   useEffect(() => {
     loadRef.current = load;
@@ -29,6 +30,12 @@ export function useApiResource<T>(
 
   useEffect(() => {
     if (key === null) {
+      setState({
+        key: null,
+        data: undefined,
+        error: undefined,
+        loading: false,
+      });
       return;
     }
     let active = true;
@@ -40,18 +47,24 @@ export function useApiResource<T>(
         return;
       }
       setState((previous) => ({
-        ...previous,
+        key,
+        data: previous.key === key ? previous.data : undefined,
         error: undefined,
         loading: true,
       }));
       try {
         const data = await loadRef.current();
         if (isActive()) {
-          setState({ data, error: undefined, loading: false });
+          setState({ key, data, error: undefined, loading: false });
         }
       } catch (error) {
         if (isActive()) {
-          setState((previous) => ({ ...previous, error, loading: false }));
+          setState((previous) => ({
+            key,
+            data: previous.key === key ? previous.data : undefined,
+            error,
+            loading: false,
+          }));
         }
       }
     }
@@ -66,5 +79,15 @@ export function useApiResource<T>(
     setVersion((value) => value + 1);
   }, []);
 
-  return { ...state, reload };
+  const visibleState =
+    state.key === key
+      ? state
+      : { data: undefined, error: undefined, loading: key !== null };
+
+  return {
+    data: visibleState.data,
+    error: visibleState.error,
+    loading: visibleState.loading,
+    reload,
+  };
 }

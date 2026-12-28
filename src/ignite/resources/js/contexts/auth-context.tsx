@@ -7,6 +7,7 @@ import {
 } from "react";
 import {
   ApiError,
+  AUTH_EXPIRED_EVENT,
   authApi,
   usersApi,
   type AuthResponse,
@@ -15,6 +16,8 @@ import {
   type UpdateUserInput,
   type User,
 } from "@/lib/api";
+import { useOptionalRouter } from "@/lib/router-context";
+import { safeNextPath } from "@/lib/navigation";
 import { readStoredToken, writeStoredToken } from "@/lib/token-storage";
 
 export type AuthStatus = "loading" | "authenticated" | "unauthenticated";
@@ -31,6 +34,7 @@ interface AuthContextValue {
   roles: string[];
   isAdmin: boolean;
   can: (permission: string) => boolean;
+  accessReady: boolean;
 }
 
 interface Access {
@@ -53,15 +57,44 @@ const AuthContext = createContext<AuthContextValue | null>(null);
  * the rest of the app.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const router = useOptionalRouter();
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [loadedAccess, setLoadedAccess] = useState<LoadedAccess | null>(null);
-  const accessSubject = token && user ? `${token}:${user.id}` : null;
+  // Permissions belong to the user identity, so token rotation keeps access
+  // ready while the refreshed token is checked.
+  const accessSubject = user ? String(user.id) : null;
   const access =
     accessSubject && loadedAccess?.subject === accessSubject
       ? loadedAccess.access
       : NO_ACCESS;
+
+  useEffect(() => {
+    function handleAuthExpired(event: Event) {
+      const expiredToken = (event as CustomEvent<{ token?: unknown }>).detail
+        .token;
+      if (
+        typeof expiredToken !== "string" ||
+        (token !== expiredToken && readStoredToken() !== expiredToken)
+      ) {
+        return;
+      }
+
+      clearSession();
+      if (router && router.pathname !== "/login") {
+        const next = safeNextPath(router.asPath);
+        void router.replace(
+          next ? { pathname: "/login", query: { next } } : "/login",
+        );
+      }
+    }
+
+    window.addEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
+    return () => {
+      window.removeEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
+    };
+  }, [router, token]);
 
   useEffect(() => {
     let active = true;
@@ -83,7 +116,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         ]);
         if (isActive()) {
           setLoadedAccess({
-            subject: `${token}:${user.id}`,
+            subject: String(user.id),
             access: {
               roles: roles.data.map((role) => role.slug),
               permissions: permissions.data.map(
@@ -95,7 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch {
         if (isActive()) {
           setLoadedAccess({
-            subject: `${token}:${user.id}`,
+            subject: String(user.id),
             access: NO_ACCESS,
           });
         }
@@ -161,6 +194,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     writeStoredToken(null);
     setToken(null);
     setUser(null);
+    setLoadedAccess(null);
     setStatus("unauthenticated");
   }
 
@@ -175,14 +209,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function logout(): Promise<void> {
+    const signedOutToken = token;
+    clearSession();
+
+    if (!signedOutToken) {
+      return;
+    }
+
     try {
-      if (token) {
-        await authApi.logout(token);
-      }
+      await authApi.logout(signedOutToken);
     } catch {
       // The token may already be invalid; local sign-out still succeeds.
-    } finally {
-      clearSession();
     }
   }
 
@@ -236,6 +273,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAdmin,
         can: (permission: string) =>
           isAdmin || access.permissions.includes(permission),
+        accessReady: Boolean(
+          accessSubject && loadedAccess?.subject === accessSubject,
+        ),
       }}
     >
       {children}

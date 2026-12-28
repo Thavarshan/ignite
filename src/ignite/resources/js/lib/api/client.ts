@@ -8,6 +8,8 @@ const API_BASE_URL = (
   configuredApiUrl || (import.meta.env.DEV ? DEV_API_BASE_URL : "")
 ).replace(/\/+$/, "");
 
+export const AUTH_EXPIRED_EVENT = "ignite:auth-expired";
+
 /**
  * Error thrown for a failed API call. Carries the HTTP status, a
  * machine-readable code, and any per-field validation messages.
@@ -76,6 +78,11 @@ export async function apiRequest<T>(
   const payload: unknown = raw ? parseJson(raw) : undefined;
 
   if (!response.ok) {
+    if (response.status === 401 && token && typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent(AUTH_EXPIRED_EVENT, { detail: { token } }),
+      );
+    }
     throw errorFromPayload(response.status, response.statusText, payload);
   }
 

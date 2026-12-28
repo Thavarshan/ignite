@@ -285,8 +285,9 @@ export function AppShell({
   const navItems = navigationItems(can);
 
   async function handleSignOut() {
-    await logout();
+    const pendingLogout = logout();
     await router.replace("/login");
+    await pendingLogout;
   }
 
   return (
@@ -342,17 +343,23 @@ export function AppShell({
                 orientation="vertical"
                 className="mx-1 my-auto hidden h-5 sm:block"
               />
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span>
-                    <AccountMenu
-                      user={user}
-                      onSignOut={() => void handleSignOut()}
-                    />
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent>{user?.name ?? "Account"}</TooltipContent>
-              </Tooltip>
+              {user ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span>
+                      <AccountMenu
+                        user={user}
+                        onSignOut={() => void handleSignOut()}
+                      />
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>{user.name}</TooltipContent>
+                </Tooltip>
+              ) : (
+                <Button asChild variant="ghost" size="sm">
+                  <Link href="/login">Sign in</Link>
+                </Button>
+              )}
             </div>
           </div>
         </header>

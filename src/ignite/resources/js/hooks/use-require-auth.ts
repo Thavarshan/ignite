@@ -16,11 +16,13 @@ export interface RequireAuthResult {
  * next parameter when it is safe. Pass false as enabled to skip the redirect.
  */
 export function useRequireAuth(enabled = true): RequireAuthResult {
-  const { status, user, token } = useAuth();
+  const { status: authStatus, user, token, accessReady } = useAuth();
   const router = useRouter();
+  const status =
+    authStatus === "authenticated" && !accessReady ? "loading" : authStatus;
 
   useEffect(() => {
-    if (!enabled || status !== "unauthenticated") {
+    if (!enabled || authStatus !== "unauthenticated") {
       return;
     }
 
@@ -28,7 +30,7 @@ export function useRequireAuth(enabled = true): RequireAuthResult {
     void router.replace(
       next ? { pathname: "/login", query: { next } } : "/login",
     );
-  }, [enabled, router, status]);
+  }, [authStatus, enabled, router]);
 
   return { status, user, token };
 }

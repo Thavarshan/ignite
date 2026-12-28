@@ -1,8 +1,10 @@
 import { renderHook, waitFor } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "@/contexts/auth-context";
 import { useRequireAuth } from "@/hooks/use-require-auth";
-import { makeUser } from "../../support/fixtures";
+import { apiUrl, getJson } from "../../support/api";
+import { collection, makeUser } from "../../support/fixtures";
 import { signIn, TOKEN } from "../../support/session";
 import { server } from "../../support/server";
 
@@ -83,5 +85,42 @@ describe("useRequireAuth", () => {
     expect(result.current.user).toEqual(user);
     expect(result.current.token).toBe(TOKEN);
     expect(mocks.router.replace).not.toHaveBeenCalled();
+  });
+
+  it("waits for permission checks before treating the session as ready", async () => {
+    let finishRoleRequest: () => void = () => undefined;
+    let roleRequestStarted: () => void = () => undefined;
+    const roleRequest = new Promise<void>((resolve) => {
+      roleRequestStarted = resolve;
+    });
+    const roleResponse = new Promise<void>((resolve) => {
+      finishRoleRequest = resolve;
+    });
+    window.localStorage.setItem("ignite.token", TOKEN);
+    server.use(
+      getJson("/v1/me", makeUser()),
+      http.get(
+        apiUrl("/v1/users/ada-lovelace/roles"),
+        async () => {
+          roleRequestStarted();
+          await roleResponse;
+          return HttpResponse.json(collection([]));
+        },
+      ),
+      getJson(
+        "/v1/users/ada-lovelace/permissions",
+        collection([]),
+      ),
+    );
+
+    const { result } = renderRequireAuth();
+
+    await roleRequest;
+    expect(result.current.status).toBe("loading");
+
+    finishRoleRequest();
+    await waitFor(() => {
+      expect(result.current.status).toBe("authenticated");
+    });
   });
 });

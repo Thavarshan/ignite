@@ -1,4 +1,4 @@
-export { ApiError } from "./client";
+export { ApiError, AUTH_EXPIRED_EVENT } from "./client";
 export { authApi } from "./auth";
 export { channelsApi } from "./channels";
 export { knowledgeApi } from "./knowledge";
