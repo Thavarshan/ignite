@@ -12,9 +12,12 @@ replies; first-class support tickets have a private conversation, lifecycle,
 queue permissions, and status history; and AI execution is persisted workflow
 runs on the durable queue. The reserved `support` forum channel remains for
 compatibility. The product is single-tenant; workspaces are not modeled.
-Knowledge-base RAG and agent tool execution are planned extensions of these
-seams — contracts for transports and models, the queue, and the persisted run
-record — not existing behaviour.
+Knowledge-base management is implemented: the application has one base, with
+permission-checked source management and versioned text snapshots. URL sources
+can be registered and marked for refresh, but no worker fetches or ingests
+them yet. Chunking, embeddings, retrieval/RAG, and agent tool execution remain
+planned extensions of these seams — contracts for transports and models, the
+queue, and the persisted run record — not existing behaviour.
 
 ## Composition root
 
@@ -138,6 +141,8 @@ WorkflowRunner    → WorkflowService
 ChatModelFactory  → LangChainChatModelFactory
 Cache             → RedisCache / MemoryCache
 RateLimiter       → SqlRateLimitRepository
+KnowledgeManager  → KnowledgeService
+KnowledgeRepository → SqlKnowledgeRepository
 ```
 
 Providers bind each contract once. A later provider can replace a binding,
@@ -152,11 +157,17 @@ which is how the test suite swaps in a test database engine.
 | Forum threads | `ThreadService` / `ThreadRepository` | `threads` |
 | Forum replies | `ReplyService` / `ReplyRepository` | `replies` |
 | Workflow runs | `WorkflowService` / repository | `workflow_runs` |
+| Knowledge-base metadata | `KnowledgeService` / `SqlKnowledgeRepository` | `knowledge_bases` |
+| Knowledge sources and versioned snapshots | `KnowledgeService` / `SqlKnowledgeRepository` | `knowledge_sources`, `knowledge_documents` |
 | Queued jobs | `JobRepository` / `DatabaseQueue` | `jobs` |
 | Permanently failed jobs | `DatabaseQueue.fail` | `failed_jobs` |
 | Rate limits | `SqlRateLimitRepository` | `rate_limits` |
 | User cache (roles and permissions) | `AuthService` / `UserService` | Redis or memory |
 | Chat cache | `CachedChatModel` | Redis or memory |
+
+Knowledge HTTP mutations pass through request-scoped actions and the
+`KnowledgeManager` contract. `KnowledgeService` owns source lifecycle rules,
+while `SqlKnowledgeRepository` persists metadata and snapshots.
 
 Ignite currently keeps workflow state in two places: the run row and the
 job row. They are written in the same request when possible, but there is

@@ -30,6 +30,10 @@ Implemented today:
 - AI workflow runs: queue a prompt, execute it on a worker through a
   LangGraph graph and a LangChain chat model, persist the run, and cache
   completions per user, model, and temperature.
+- Application-level knowledge-base management: update the singleton base,
+  register and manage sources, and retain versioned text snapshots with
+  checksums. URL sources can be marked for refresh, but they are not fetched
+  or ingested yet; see the [knowledge API](../api/knowledge.md).
 - A Vite + React single-page web application covering sign-in, channels,
   threads, AI
   workflow runs, and administration of users, roles, and permissions.
@@ -57,8 +61,9 @@ Planned:
   ticket with the model and run that produced it.
 - AI-generated response drafts and resolution assistance, shown to an
   agent for approval or editing before anything is sent.
-- Knowledge bases with retrieval-augmented generation (RAG), so drafts
-  can be grounded in a team's own documentation.
+- Knowledge ingestion and retrieval-augmented generation (RAG), building
+  on the implemented source-management API. URL fetching, chunking,
+  embeddings, and retrieval are not yet implemented.
 - AI agents with controlled tool execution: named tools, least-privilege
   credentials, and a reviewable record of every call.
 - Human-in-the-loop approval and escalation points inside workflows.

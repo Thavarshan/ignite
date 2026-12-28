@@ -39,8 +39,9 @@ The current codebase is the foundation the product is being built on:
 | Private support tickets with lifecycle, queue, and internal notes | Implemented | [Ticket endpoints](../api/tickets.md) |
 | Durable queue with retries and failed-job records | Implemented | [Queues and jobs](../guide/queues.md) |
 | AI workflow runs (queued, persisted, cached) | Implemented | [AI workflows](../guide/ai-workflows.md) |
+| Knowledge-base metadata, source management, and versioned text snapshots | Implemented | [Knowledge endpoints](../api/knowledge.md) |
+| URL ingestion, chunking, embeddings, retrieval/RAG | Planned | [Roadmap](roadmap.md) |
 | Web app: sign-in, channels, threads, workflows, admin | Implemented | [Frontend](../guide/frontend.md) |
-| Ticket automation, knowledge base, RAG | Planned | [Roadmap](roadmap.md) |
 
 Support tickets are now separate from the public forum. The reserved
 `support` channel remains available for existing clients, but new support
@@ -77,8 +78,10 @@ The full sequence is on the [roadmap](roadmap.md). In brief:
 1. **Ticket operations** — SLA tracking, routing configuration, and
    customer/agent/admin experiences over the first-class ticket domain.
 2. **AI assistance** — classification and prioritisation on intake,
-   drafted replies and resolution suggestions for agent approval, and a
-   knowledge base used through retrieval-augmented generation.
+  drafted replies and resolution suggestions for agent approval, and
+  retrieval-augmented generation over approved knowledge sources. Source
+  management and versioned text snapshots exist; ingestion and retrieval
+  remain planned.
 3. **Agents and operations** — AI agents with controlled tool execution,
    human approval and escalation points, persistent checkpointed
    workflows, audit trails, usage tracking, and integrations with
