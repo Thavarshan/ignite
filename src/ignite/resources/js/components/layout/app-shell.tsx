@@ -297,8 +297,8 @@ export function AppShell({
         >
           Skip to main content
         </a>
-        <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur supports-backdrop-filter:bg-background/60">
-          <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
+        <header className="sticky top-0 z-30 border-b border-border/80 bg-card/85 shadow-sm backdrop-blur-xl">
+          <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
             <Brand href="/dashboard" />
 
             <Navigation items={navItems} pathname={router.pathname} />
@@ -365,7 +365,7 @@ export function AppShell({
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-6 outline-none focus-visible:outline-none sm:space-y-8 sm:px-6 sm:py-8 lg:py-10"
+          className="mx-auto w-full max-w-6xl flex-1 space-y-7 px-4 py-8 outline-none focus-visible:outline-none sm:space-y-8 sm:px-6 sm:py-10 lg:py-12"
         >
           <div className="space-y-4">
             {breadcrumbs && breadcrumbs.length > 0 ? (
@@ -373,12 +373,12 @@ export function AppShell({
             ) : null}
 
             <div className="flex flex-wrap items-end justify-between gap-4">
-              <div className="space-y-1">
-                <h1 className="text-3xl font-semibold tracking-tight">
+              <div className="space-y-1.5">
+                <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
                   {title}
                 </h1>
                 {description ? (
-                  <p className="max-w-2xl text-sm text-muted-foreground">
+                  <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
                     {description}
                   </p>
                 ) : null}
