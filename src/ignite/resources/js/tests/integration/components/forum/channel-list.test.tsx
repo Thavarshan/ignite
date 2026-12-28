@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -10,35 +11,33 @@ interface Props {
   loading?: boolean;
   loaded?: boolean;
   searching?: boolean;
+  query?: string;
+  onClearSearch?: () => void;
   canCreateChannel?: boolean;
+  createAction?: ReactNode;
   onRetry?: () => void;
 }
 
-function renderList({
-  channels = [],
-  error = null,
-  loading = false,
-  loaded = true,
-  searching = false,
-  canCreateChannel = false,
-  onRetry = vi.fn(),
-}: Props = {}) {
-  return render(
-    <ChannelList
-      channels={channels}
-      error={error}
-      loading={loading}
-      loaded={loaded}
-      searching={searching}
-      canCreateChannel={canCreateChannel}
-      onRetry={onRetry}
-    />,
-  );
+const DEFAULT_PROPS: Required<Props> = {
+  channels: [],
+  error: null,
+  loading: false,
+  loaded: true,
+  searching: false,
+  query: "",
+  onClearSearch: vi.fn(),
+  canCreateChannel: false,
+  createAction: null,
+  onRetry: vi.fn(),
+};
+
+function renderList(props: Props = {}) {
+  return render(<ChannelList {...DEFAULT_PROPS} {...props} />);
 }
 
 describe("ChannelList", () => {
   it("links each channel card to the channel page", () => {
-    renderList({
+    const { container } = renderList({
       channels: [
         makeChannel({ id: 1, name: "General", slug: "general" }),
         makeChannel({ id: 2, name: "Random", slug: "random" }),
@@ -53,6 +52,9 @@ describe("ChannelList", () => {
       "href",
       "/channels/random",
     );
+    expect(container.querySelector("svg.lucide-arrow-up-right")).toHaveClass(
+      "group-focus-visible:opacity-100",
+    );
   });
 
   it("shows the channel description and an active time for each card", () => {
@@ -61,7 +63,7 @@ describe("ChannelList", () => {
     });
 
     expect(screen.getByText("Build talk.")).toBeInTheDocument();
-    expect(screen.getByText(/^Active/)).toBeInTheDocument();
+    expect(screen.getByText(/^Last active/)).toBeInTheDocument();
   });
 
   it("uses a placeholder when a channel has no description", () => {
@@ -128,15 +130,36 @@ describe("ChannelList", () => {
     ).toBeInTheDocument();
   });
 
-  it("says that nothing matched when a search returned no channels", () => {
-    renderList({ searching: true, canCreateChannel: true });
+  it("shows the search term and a clear action when no channels match", async () => {
+    const onClearSearch = vi.fn();
+    renderList({
+      searching: true,
+      query: "  zzz  ",
+      canCreateChannel: true,
+      onClearSearch,
+    });
 
     expect(
-      screen.getByText("No channels match your search"),
+      screen.getByText("No channels match “zzz”"),
     ).toBeInTheDocument();
-    expect(screen.getByText("Try a different word.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Try a different search, or clear it to see all channels."),
+    ).toBeInTheDocument();
     expect(
       screen.queryByText("Create the first channel to start a conversation."),
     ).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(onClearSearch).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a create action in the empty workspace state", () => {
+    renderList({
+      canCreateChannel: true,
+      createAction: <button>Create channel</button>,
+    });
+
+    expect(
+      screen.getByRole("button", { name: "Create channel" }),
+    ).toBeInTheDocument();
   });
 });

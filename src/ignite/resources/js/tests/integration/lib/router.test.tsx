@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { Suspense } from "react";
 import { Link } from "@/lib/link";
 import { RouterProvider, useRouter } from "@/lib/router";
 import { describe, expect, it, vi } from "vitest";
@@ -103,6 +104,68 @@ describe("RouterProvider", () => {
 
     expect(result.current.pathname).toBe("/login");
     expect(result.current.query).toEqual({ next: "/dashboard" });
+  });
+
+  it("keeps the current page visible while the next route suspends", async () => {
+    window.history.replaceState(null, "", "/");
+    let resolveNextPage: (() => void) | undefined;
+    let nextPageLoaded = false;
+    const nextPage = new Promise<void>((resolve) => {
+      resolveNextPage = () => {
+        nextPageLoaded = true;
+        resolve();
+      };
+    });
+
+    function CurrentPage() {
+      const router = useRouter();
+      if (router.pathname === "/next" && !nextPageLoaded) {
+        // Suspense pauses rendering until the destination module is ready.
+        // eslint-disable-next-line @typescript-eslint/only-throw-error
+        throw nextPage;
+      }
+      return <p>Page: {router.pathname}</p>;
+    }
+
+    function NavigationStatus() {
+      const { isNavigating, push } = useRouter();
+      return (
+        <>
+          <p>Pending: {String(isNavigating)}</p>
+          <button
+            type="button"
+            onClick={() => {
+              void push("/next");
+            }}
+          >
+            Go to next page
+          </button>
+        </>
+      );
+    }
+
+    render(
+      <RouterProvider>
+        <NavigationStatus />
+        <Suspense fallback={<p>Page fallback</p>}>
+          <CurrentPage />
+        </Suspense>
+      </RouterProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Go to next page" }));
+
+    expect(screen.getByText("Page: /")).toBeInTheDocument();
+    expect(screen.queryByText("Page fallback")).not.toBeInTheDocument();
+    expect(screen.getByText("Pending: true")).toBeInTheDocument();
+
+    await act(async () => {
+      resolveNextPage?.();
+      await nextPage;
+    });
+
+    expect(screen.getByText("Page: /next")).toBeInTheDocument();
+    expect(screen.getByText("Pending: false")).toBeInTheDocument();
   });
 });
 

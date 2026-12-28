@@ -47,7 +47,15 @@ describe("Table", () => {
     const { container } = render(<People />);
 
     const wrapper = container.querySelector('[data-slot="table-container"]');
-    expect(wrapper).toHaveClass("overflow-x-auto", "w-full", "bg-white");
+    expect(wrapper).toHaveClass(
+      "overflow-x-auto",
+      "w-full",
+      "rounded-xl",
+      "bg-card",
+      "shadow-sm",
+      "ring-1",
+      "ring-foreground/10",
+    );
     expect(within(wrapper as HTMLElement).getByRole("table")).toHaveAttribute(
       "data-slot",
       "table",
@@ -55,13 +63,19 @@ describe("Table", () => {
   });
 
   it("renders a semantic table with headers, body rows and footer", () => {
-    render(<People />);
+    const { container } = render(<People />);
 
     const table = screen.getByRole("table");
     expect(within(table).getAllByRole("columnheader")).toHaveLength(2);
     expect(
       within(table).getByRole("columnheader", { name: "Name" }),
     ).toHaveClass("text-left");
+    expect(
+      container.querySelector('[data-slot="table-header"]'),
+    ).not.toHaveClass("bg-muted/30");
+    expect(container.querySelector('[data-slot="table-row"]')).toHaveClass(
+      "border-border/70",
+    );
     expect(within(table).getAllByRole("row")).toHaveLength(4);
     expect(within(table).getByText("Ada").tagName).toBe("TD");
   });

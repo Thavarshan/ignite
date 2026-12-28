@@ -75,6 +75,7 @@ describe("Select", () => {
     expect(trigger).toHaveAttribute("data-slot", "select-trigger");
     expect(trigger).toHaveAttribute("data-size", "default");
     expect(trigger).toHaveTextContent("Pick a fruit");
+    expect(trigger).toHaveClass("bg-card");
     expect(
       trigger.querySelector('[data-slot="select-value"]'),
     ).toHaveTextContent("Pick a fruit");

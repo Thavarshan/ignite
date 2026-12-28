@@ -24,6 +24,7 @@ export interface AppRouter {
   pathname: string;
   asPath: string;
   isReady: boolean;
+  isNavigating: boolean;
   query: RouterQuery;
   push: (url: RouterUrl) => Promise<boolean>;
   replace: (url: RouterUrl) => Promise<boolean>;

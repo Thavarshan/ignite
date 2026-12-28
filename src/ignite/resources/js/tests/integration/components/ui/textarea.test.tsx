@@ -11,7 +11,7 @@ describe("Textarea", () => {
     const textarea = screen.getByRole("textbox", { name: "Notes" });
     expect(textarea.tagName).toBe("TEXTAREA");
     expect(textarea).toHaveAttribute("data-slot", "textarea");
-    expect(textarea).toHaveClass("min-h-16", "w-full");
+    expect(textarea).toHaveClass("min-h-16", "w-full", "bg-card");
   });
 
   it("accepts typed text including newlines", async () => {

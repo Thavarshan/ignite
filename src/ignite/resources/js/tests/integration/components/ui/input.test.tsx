@@ -11,7 +11,7 @@ describe("Input", () => {
     const input = screen.getByRole("textbox", { name: "Name" });
     expect(input.tagName).toBe("INPUT");
     expect(input).toHaveAttribute("data-slot", "input");
-    expect(input).toHaveClass("h-8", "w-full");
+    expect(input).toHaveClass("h-8", "w-full", "bg-card");
   });
 
   it("passes the type through to the element", () => {

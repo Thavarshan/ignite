@@ -1,8 +1,8 @@
-import type { ComponentType } from "react";
 import { useRouter } from "@/lib/router";
 import {
   matchRoute,
   type RouteDefinition,
+  type RoutePage,
   type RouteResolution,
 } from "@/lib/routes";
 
@@ -34,7 +34,7 @@ export function routeForPattern(
   routes: readonly RouteDefinition[],
   notFound: RouteDefinition,
   pattern: string,
-): ComponentType<Record<string, never>> {
+): RoutePage {
   if (pattern === notFound.pattern) {
     return notFound.page;
   }

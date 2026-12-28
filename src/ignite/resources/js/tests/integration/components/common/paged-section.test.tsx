@@ -70,4 +70,25 @@ describe("PagedSection", () => {
     expect(screen.getByText("Rows")).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "pagination" })).toBeNull();
   });
+
+  it("gives its search field a white card surface", () => {
+    render(
+      <PagedSection
+        offset={0}
+        count={2}
+        onOffsetChange={vi.fn()}
+        subject="users"
+        query=""
+        onQueryChange={vi.fn()}
+      >
+        <p>Rows</p>
+      </PagedSection>,
+    );
+
+    expect(
+      screen
+        .getByRole("textbox", { name: "Search users" })
+        .closest('[data-slot="input-group"]'),
+    ).toHaveClass("bg-card");
+  });
 });

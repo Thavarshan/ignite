@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -49,9 +49,14 @@ async function fill({ name, email, password, confirm }: FormValues) {
   if (confirm) {
     await userEvent.type(screen.getByLabelText("Confirm password"), confirm);
   }
-  await userEvent.click(
-    await screen.findByRole("button", { name: "Create account" }),
-  );
+  const submitButton = await screen.findByRole("button", {
+    name: "Create account",
+  });
+  const form = submitButton.closest("form");
+  if (!form) {
+    throw new Error("Registration submit button is not inside a form.");
+  }
+  fireEvent.submit(form);
 }
 
 const valid: FormValues = {

@@ -37,68 +37,66 @@ export function PermissionsTable({
   onSaved,
 }: PermissionsTableProps) {
   return (
-    <div className="rounded-xl border">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Permission</TableHead>
-            <TableHead className="hidden sm:table-cell">Resource</TableHead>
-            <TableHead className="hidden sm:table-cell">Action</TableHead>
-            <TableHead className="hidden md:table-cell">Description</TableHead>
-            <TableHead className="text-right">Actions</TableHead>
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Permission</TableHead>
+          <TableHead className="hidden sm:table-cell">Resource</TableHead>
+          <TableHead className="hidden sm:table-cell">Action</TableHead>
+          <TableHead className="hidden md:table-cell">Description</TableHead>
+          <TableHead className="text-right">Actions</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {permissions.map((permission) => (
+          <TableRow key={permission.id}>
+            <TableCell>
+              <span className="flex items-center gap-1">
+                <Badge variant="outline" className="font-mono">
+                  {permission.name}
+                </Badge>
+                <CopyButton
+                  value={permission.name}
+                  label="Copy permission name"
+                />
+              </span>
+            </TableCell>
+            <TableCell className="hidden capitalize sm:table-cell">
+              {permission.resource}
+            </TableCell>
+            <TableCell className="hidden capitalize sm:table-cell">
+              {permission.action}
+            </TableCell>
+            <TableCell className="hidden text-muted-foreground md:table-cell">
+              {permission.description ?? "—"}
+            </TableCell>
+            <TableCell className="text-right">
+              {canUpdate ? (
+                <PermissionDialog
+                  token={token}
+                  permission={permission}
+                  onSaved={onSaved}
+                  trigger={
+                    <Hint label="Change the description">
+                      <Button variant="ghost" size="sm">
+                        <Pencil />
+                        Edit
+                      </Button>
+                    </Hint>
+                  }
+                />
+              ) : null}
+              {canDelete ? (
+                <DeleteButton
+                  title={`Delete ${permission.name}?`}
+                  description="Roles that grant this permission will no longer grant it."
+                  onConfirm={() => onDelete(permission.id)}
+                />
+              ) : null}
+            </TableCell>
           </TableRow>
-        </TableHeader>
-        <TableBody>
-          {permissions.map((permission) => (
-            <TableRow key={permission.id}>
-              <TableCell>
-                <span className="flex items-center gap-1">
-                  <Badge variant="outline" className="font-mono">
-                    {permission.name}
-                  </Badge>
-                  <CopyButton
-                    value={permission.name}
-                    label="Copy permission name"
-                  />
-                </span>
-              </TableCell>
-              <TableCell className="hidden capitalize sm:table-cell">
-                {permission.resource}
-              </TableCell>
-              <TableCell className="hidden capitalize sm:table-cell">
-                {permission.action}
-              </TableCell>
-              <TableCell className="hidden text-muted-foreground md:table-cell">
-                {permission.description ?? "—"}
-              </TableCell>
-              <TableCell className="text-right">
-                {canUpdate ? (
-                  <PermissionDialog
-                    token={token}
-                    permission={permission}
-                    onSaved={onSaved}
-                    trigger={
-                      <Hint label="Change the description">
-                        <Button variant="ghost" size="sm">
-                          <Pencil />
-                          Edit
-                        </Button>
-                      </Hint>
-                    }
-                  />
-                ) : null}
-                {canDelete ? (
-                  <DeleteButton
-                    title={`Delete ${permission.name}?`}
-                    description="Roles that grant this permission will no longer grant it."
-                    onConfirm={() => onDelete(permission.id)}
-                  />
-                ) : null}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+        ))}
+      </TableBody>
+    </Table>
   );
 }

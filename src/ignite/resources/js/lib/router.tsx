@@ -3,6 +3,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  useTransition,
   type ReactNode,
 } from "react";
 import {
@@ -37,19 +38,22 @@ export function RouterProvider({
     pathname: window.location.pathname,
     search: window.location.search,
   }));
+  const [isNavigating, startTransition] = useTransition();
 
   useEffect(() => {
     function onPopState() {
-      setLocation({
-        pathname: window.location.pathname,
-        search: window.location.search,
+      startTransition(() => {
+        setLocation({
+          pathname: window.location.pathname,
+          search: window.location.search,
+        });
       });
     }
     window.addEventListener("popstate", onPopState);
     return () => {
       window.removeEventListener("popstate", onPopState);
     };
-  }, []);
+  }, [startTransition]);
 
   const navigate = useCallback(
     (url: RouterUrl, replace: boolean): Promise<boolean> => {
@@ -61,14 +65,16 @@ export function RouterProvider({
         } else {
           window.history.pushState(null, "", next);
         }
-        setLocation({
-          pathname: window.location.pathname,
-          search: window.location.search,
+        startTransition(() => {
+          setLocation({
+            pathname: window.location.pathname,
+            search: window.location.search,
+          });
         });
       }
       return Promise.resolve(true);
     },
-    [],
+    [startTransition],
   );
 
   const push = useCallback(
@@ -86,11 +92,12 @@ export function RouterProvider({
       pathname: matched.pathname,
       asPath: `${location.pathname}${location.search}`,
       isReady: true,
+      isNavigating,
       query: { ...matched.query, ...queryFromSearch(location.search) },
       push,
       replace,
     };
-  }, [location, push, replace, resolve]);
+  }, [isNavigating, location, push, replace, resolve]);
 
   return (
     <RouterContext.Provider value={value}>{children}</RouterContext.Provider>

@@ -14,6 +14,7 @@ interface SearchFieldProps {
   value: string;
   onChange: (value: string) => void;
   className?: string;
+  clearLabel?: string;
 }
 
 /**
@@ -26,6 +27,7 @@ export function SearchField({
   value,
   onChange,
   className,
+  clearLabel = "Clear search",
 }: SearchFieldProps) {
   return (
     <InputGroup className={cn("max-w-xs bg-card", className)}>
@@ -42,12 +44,12 @@ export function SearchField({
       />
       {value ? (
         <InputGroupAddon align="inline-end">
-          <Hint label="Clear search">
+          <Hint label={clearLabel}>
             <Button
               type="button"
               variant="ghost"
               size="icon-xs"
-              aria-label="Clear search"
+              aria-label={clearLabel}
               onClick={() => {
                 onChange("");
               }}

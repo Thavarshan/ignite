@@ -1,5 +1,9 @@
-import type { ComponentType } from "react";
+import type { ComponentType, LazyExoticComponent } from "react";
 import type { RouterQuery } from "@/lib/router-context";
+
+export type RoutePage =
+  | ComponentType<Record<string, never>>
+  | LazyExoticComponent<ComponentType<Record<string, never>>>;
 
 /**
  * One page route: its URL segments, route pattern, and component.
@@ -7,7 +11,7 @@ import type { RouterQuery } from "@/lib/router-context";
 export interface RouteDefinition {
   segments: string[];
   pattern: string;
-  page: ComponentType<Record<string, never>>;
+  page: RoutePage;
 }
 
 /**
@@ -16,7 +20,7 @@ export interface RouteDefinition {
 export interface RouteResolution {
   pattern: string;
   query: RouterQuery;
-  page: ComponentType<Record<string, never>>;
+  page: RoutePage;
 }
 
 function matchSegments(

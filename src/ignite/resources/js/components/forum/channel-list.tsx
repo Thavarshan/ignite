@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "@/lib/link";
 import { ArrowUpRight, Hash } from "lucide-react";
 import { LoadError } from "@/components/common/load-error";
@@ -14,6 +15,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Channel } from "@/lib/api";
 import { RelativeTime } from "@/components/common/relative-time";
@@ -24,7 +26,10 @@ interface ChannelListProps {
   loading: boolean;
   loaded: boolean;
   searching: boolean;
+  query: string;
+  onClearSearch: () => void;
   canCreateChannel: boolean;
+  createAction?: ReactNode;
   onRetry: () => void;
 }
 
@@ -38,7 +43,10 @@ export function ChannelList({
   loading,
   loaded,
   searching,
+  query,
+  onClearSearch,
   canCreateChannel,
+  createAction,
   onRetry,
 }: ChannelListProps) {
   if (error) {
@@ -55,7 +63,13 @@ export function ChannelList({
   }
   if (channels.length === 0) {
     return (
-      <NoChannels searching={searching} canCreateChannel={canCreateChannel} />
+      <NoChannels
+        searching={searching}
+        query={query}
+        onClearSearch={onClearSearch}
+        canCreateChannel={canCreateChannel}
+        createAction={createAction}
+      />
     );
   }
   return (
@@ -69,10 +83,16 @@ export function ChannelList({
 
 function NoChannels({
   searching,
+  query,
+  onClearSearch,
   canCreateChannel,
+  createAction,
 }: {
   searching: boolean;
+  query: string;
+  onClearSearch: () => void;
   canCreateChannel: boolean;
+  createAction?: ReactNode;
 }) {
   return (
     <Empty className="border">
@@ -81,15 +101,24 @@ function NoChannels({
           <Hash />
         </EmptyMedia>
         <EmptyTitle>
-          {searching ? "No channels match your search" : "No channels yet"}
+          {searching
+            ? `No channels match “${query.trim()}”`
+            : "No channels yet"}
         </EmptyTitle>
         <EmptyDescription>
           {searching
-            ? "Try a different word."
+            ? "Try a different search, or clear it to see all channels."
             : canCreateChannel
               ? "Create the first channel to start a conversation."
               : "No channels have been created yet."}
         </EmptyDescription>
+        {searching ? (
+          <Button variant="outline" size="sm" onClick={onClearSearch}>
+            Clear search
+          </Button>
+        ) : (
+          createAction
+        )}
       </EmptyHeader>
     </Empty>
   );
@@ -107,14 +136,17 @@ function ChannelCard({ channel }: { channel: Channel }) {
             <span className="flex size-9 items-center justify-center rounded-lg bg-accent text-accent-foreground">
               <Hash className="size-4" />
             </span>
-            <ArrowUpRight className="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+            <ArrowUpRight
+              aria-hidden="true"
+              className="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+            />
           </div>
           <CardTitle className="text-base">{channel.name}</CardTitle>
           <CardDescription className="line-clamp-2 min-h-10">
             {channel.description ?? "No description yet."}
           </CardDescription>
           <p className="border-t pt-3 text-xs text-muted-foreground">
-            Active <RelativeTime value={channel.updated_at} />
+            Last active · <RelativeTime value={channel.updated_at} />
           </p>
         </CardHeader>
       </Card>

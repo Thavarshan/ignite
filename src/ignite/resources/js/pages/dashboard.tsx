@@ -1,18 +1,14 @@
 import Head from "@/lib/head";
-import { useState } from "react";
-import { Plus, Search } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Plus } from "lucide-react";
 import { PageLoader } from "@/components/auth/page-loader";
 import { ChannelDialog } from "@/components/forum/channel-dialog";
 import { ChannelStats } from "@/components/forum/channel-stats";
 import { ChannelList } from "@/components/forum/channel-list";
+import { SearchField } from "@/components/common/search-field";
 import { AppShell } from "@/components/layout/app-shell";
 import { AccessDenied } from "@/components/common/access-denied";
 import { Button } from "@/components/ui/button";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/ui/input-group";
 import { useAuth } from "@/contexts/auth-context";
 import { useApiResource } from "@/hooks/use-api-resource";
 import { useRequireAuth } from "@/hooks/use-require-auth";
@@ -43,17 +39,84 @@ function DashboardContent({
 }) {
   const { can } = useAuth();
   const canReadChannels = can("channels:read");
+  const canCreateChannels = can("channels:create");
+  const dashboard = useDashboardChannels(token, canReadChannels);
+
+  return (
+    <DashboardPageContent
+      token={token}
+      user={user}
+      canReadChannels={canReadChannels}
+      canCreateChannels={canCreateChannels}
+      dashboard={dashboard}
+    />
+  );
+}
+
+function useDashboardChannels(token: string, canReadChannels: boolean) {
   const [query, setQuery] = useState("");
   const [loadedAt] = useState(() => Date.now());
-  const channels = useApiResource(
+  const resource = useApiResource(
     canReadChannels ? `channels:${token}` : null,
     () => channelsApi.list(token, { limit: 100 }),
   );
-
   const needle = normalizeQuery(query);
-  const visible = (channels.data?.data ?? []).filter((channel) =>
+  const allChannels = resource.data?.data ?? [];
+  const visibleChannels = allChannels.filter((channel) =>
     matchesQuery(needle, channel.name, channel.description),
   );
+
+  return {
+    resource,
+    query,
+    setQuery,
+    loadedAt,
+    allChannels,
+    visibleChannels,
+    searching: needle !== "",
+  };
+}
+
+function DashboardPageContent({
+  token,
+  user,
+  canReadChannels,
+  canCreateChannels,
+  dashboard,
+}: {
+  token: string;
+  user: User | null;
+  canReadChannels: boolean;
+  canCreateChannels: boolean;
+  dashboard: ReturnType<typeof useDashboardChannels>;
+}) {
+  const {
+    resource,
+    query,
+    setQuery,
+    loadedAt,
+    allChannels,
+    visibleChannels,
+    searching,
+  } = dashboard;
+  const showEmptyCreate =
+    canCreateChannels &&
+    resource.data !== undefined &&
+    allChannels.length === 0;
+  const createAction = canCreateChannels ? (
+    <ChannelDialog
+      token={token}
+      onSaved={() => {
+        resource.reload();
+      }}
+      trigger={
+        <Button size="sm">
+          <Plus />
+          {showEmptyCreate ? "Create channel" : "New channel"}
+        </Button>
+      }
+    />
+  ) : null;
 
   return (
     <>
@@ -63,37 +126,24 @@ function DashboardContent({
       <AppShell
         title={user ? `${greeting()}, ${firstName(user.name)}` : "Channels"}
         description="Find the right channel, or start a conversation in one."
-        actions={
-          can("channels:create") ? (
-            <ChannelDialog
-              token={token}
-              onSaved={() => {
-                channels.reload();
-              }}
-              trigger={
-                <Button size="sm">
-                  <Plus />
-                  New channel
-                </Button>
-              }
-            />
-          ) : null
-        }
+        actions={showEmptyCreate ? null : createAction}
       >
         <DashboardChannelList
           canRead={canReadChannels}
-          canCreate={can("channels:create")}
-          channels={visible}
-          allChannels={channels.data?.data ?? []}
-          error={channels.error}
-          loading={channels.loading}
-          loaded={Boolean(channels.data)}
-          statsLoading={channels.loading && !channels.data}
+          canCreate={canCreateChannels}
+          channels={visibleChannels}
+          allChannels={allChannels}
+          error={resource.error}
+          loading={resource.loading}
+          loaded={Boolean(resource.data)}
+          statsLoading={resource.loading && !resource.data}
           now={loadedAt}
-          searching={needle !== ""}
+          searching={searching}
           query={query}
+          totalChannels={allChannels.length}
+          createAction={showEmptyCreate ? createAction : null}
           onQueryChange={setQuery}
-          onRetry={channels.reload}
+          onRetry={resource.reload}
         />
       </AppShell>
     </>
@@ -112,6 +162,8 @@ function DashboardChannelList({
   now,
   searching,
   query,
+  totalChannels,
+  createAction,
   onQueryChange,
   onRetry,
 }: {
@@ -126,6 +178,8 @@ function DashboardChannelList({
   now: number;
   searching: boolean;
   query: string;
+  totalChannels: number;
+  createAction: ReactNode;
   onQueryChange: (query: string) => void;
   onRetry: () => void;
 }) {
@@ -138,26 +192,38 @@ function DashboardChannelList({
       {error ? null : (
         <ChannelStats channels={allChannels} loading={statsLoading} now={now} />
       )}
-      <InputGroup className="max-w-md bg-card">
-        <InputGroupAddon>
-          <Search />
-        </InputGroupAddon>
-        <InputGroupInput
-          aria-label="Search channels"
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <SearchField
+          label="Search channels"
           placeholder="Search channels"
           value={query}
-          onChange={(event) => {
-            onQueryChange(event.target.value);
-          }}
+          onChange={onQueryChange}
+          clearLabel="Clear search field"
+          className="max-w-md"
         />
-      </InputGroup>
+        {searching && !error && loaded ? (
+          <p
+            className="text-sm whitespace-nowrap text-muted-foreground"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {channels.length} of {totalChannels}{" "}
+            {totalChannels === 1 ? "channel" : "channels"}
+          </p>
+        ) : null}
+      </div>
       <ChannelList
         channels={channels}
         error={error}
         loading={loading}
         loaded={loaded}
         searching={searching}
+        query={query}
+        onClearSearch={() => {
+          onQueryChange("");
+        }}
         canCreateChannel={canCreate}
+        createAction={createAction}
         onRetry={onRetry}
       />
     </>

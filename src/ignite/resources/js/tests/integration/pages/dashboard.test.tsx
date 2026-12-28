@@ -117,6 +117,7 @@ describe("dashboard page", () => {
     expect(await screen.findByText("General")).toBeInTheDocument();
     expect(screen.getByText("Support")).toBeInTheDocument();
     expect(screen.getByText("Everything else.")).toBeInTheDocument();
+    expect(screen.queryByText("2 of 2 channels")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /General/ })).toHaveAttribute(
       "href",
       "/channels/general",
@@ -186,6 +187,16 @@ describe("dashboard page", () => {
 
     expect(screen.getByText("Support")).toBeInTheDocument();
     expect(screen.queryByText("General")).not.toBeInTheDocument();
+    expect(screen.getByText("1 of 2 channels")).toHaveAttribute(
+      "aria-live",
+      "polite",
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Clear search field" }),
+    );
+    expect(screen.getByText("General")).toBeInTheDocument();
+    expect(screen.queryByText("2 of 2 channels")).not.toBeInTheDocument();
   });
 
   it("searches channels that have no description without matching them by accident", async () => {
@@ -225,9 +236,16 @@ describe("dashboard page", () => {
     );
 
     expect(
-      screen.getByText("No channels match your search"),
+      screen.getByText("No channels match “zzz”"),
     ).toBeInTheDocument();
-    expect(screen.getByText("Try a different word.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Try a different search, or clear it to see all channels."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("0 of 2 channels")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(screen.getByText("General")).toBeInTheDocument();
+    expect(screen.getByText("Support")).toBeInTheDocument();
   });
 
   it("explains an empty workspace to a member", async () => {
@@ -349,14 +367,13 @@ describe("dashboard page", () => {
     });
     hold.release();
 
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Create channel" }),
+    );
+    expect(await screen.findByLabelText("Name")).toBeVisible();
     expect(
-      await screen.findByText(
-        "Create the first channel to start a conversation.",
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /New channel/ }),
-    ).toBeInTheDocument();
+      screen.queryByRole("button", { name: "New channel" }),
+    ).not.toBeInTheDocument();
   });
 
   it("signs the user out from the account menu and sends them to sign in", async () => {

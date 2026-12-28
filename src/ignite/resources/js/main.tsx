@@ -1,30 +1,35 @@
-import { StrictMode, type ComponentType } from "react";
+import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import App from "@/pages/_app";
-import NotFoundPage from "@/pages/404";
-import AccountPage from "@/pages/account";
-import AdminPermissionsPage from "@/pages/admin/permissions";
-import AdminRolePage from "@/pages/admin/roles/[roleId]";
-import AdminRolesPage from "@/pages/admin/roles";
-import AdminUsersPage from "@/pages/admin/users";
-import AdminKnowledgePage from "@/pages/admin/knowledge";
-import ChannelPage from "@/pages/channels/[slug]";
-import DashboardPage from "@/pages/dashboard";
-import ForgotPasswordPage from "@/pages/forgot-password";
-import HomePage from "@/pages/index";
-import LoginPage from "@/pages/login";
-import RegisterPage from "@/pages/register";
-import ResetPasswordPage from "@/pages/reset-password";
-import SetPasswordPage from "@/pages/set-password";
-import ThreadPage from "@/pages/threads/[slug]";
-import TicketPage from "@/pages/tickets/[ticketId]";
-import TicketsPage from "@/pages/tickets";
-import UserProfilePage from "@/pages/users/[username]";
-import WorkflowsPage from "@/pages/workflows";
+import {
+  PageLoadingBar,
+  RouteProgressBar,
+} from "@/components/common/page-loading-bar";
 import { RouterProvider, useRouter } from "@/lib/router";
 import type { RouterQuery } from "@/lib/router-context";
-import type { RouteDefinition } from "@/lib/routes";
+import type { RouteDefinition, RoutePage } from "@/lib/routes";
 import { resolveRoute, routeForPattern } from "@/lib/routes-react";
+
+const NotFoundPage = lazy(() => import("@/pages/404"));
+const AccountPage = lazy(() => import("@/pages/account"));
+const AdminPermissionsPage = lazy(() => import("@/pages/admin/permissions"));
+const AdminRolePage = lazy(() => import("@/pages/admin/roles/[roleId]"));
+const AdminRolesPage = lazy(() => import("@/pages/admin/roles"));
+const AdminUsersPage = lazy(() => import("@/pages/admin/users"));
+const AdminKnowledgePage = lazy(() => import("@/pages/admin/knowledge"));
+const ChannelPage = lazy(() => import("@/pages/channels/[slug]"));
+const DashboardPage = lazy(() => import("@/pages/dashboard"));
+const ForgotPasswordPage = lazy(() => import("@/pages/forgot-password"));
+const HomePage = lazy(() => import("@/pages/index"));
+const LoginPage = lazy(() => import("@/pages/login"));
+const RegisterPage = lazy(() => import("@/pages/register"));
+const ResetPasswordPage = lazy(() => import("@/pages/reset-password"));
+const SetPasswordPage = lazy(() => import("@/pages/set-password"));
+const ThreadPage = lazy(() => import("@/pages/threads/[slug]"));
+const TicketPage = lazy(() => import("@/pages/tickets/[ticketId]"));
+const TicketsPage = lazy(() => import("@/pages/tickets"));
+const UserProfilePage = lazy(() => import("@/pages/users/[username]"));
+const WorkflowsPage = lazy(() => import("@/pages/workflows"));
 
 const ROUTES: RouteDefinition[] = [
   { segments: [], pattern: "/", page: HomePage },
@@ -112,12 +117,15 @@ function resolvePath(pathname: string): {
 
 function AppFrame() {
   const router = useRouter();
-  const Page: ComponentType<Record<string, never>> = routeForPattern(
-    ROUTES,
-    NOT_FOUND,
-    router.pathname,
+  const Page: RoutePage = routeForPattern(ROUTES, NOT_FOUND, router.pathname);
+  return (
+    <>
+      <RouteProgressBar pending={router.isNavigating} />
+      <Suspense fallback={<PageLoadingBar />}>
+        <App Component={Page} pageProps={{}} />
+      </Suspense>
+    </>
   );
-  return <App Component={Page} pageProps={{}} />;
 }
 
 function Root() {
