@@ -134,7 +134,8 @@ CORS origins come from `CORS_ALLOW_ORIGINS`; the other CORS settings are edited 
 | Key | Default | Description |
 | --- | --- | --- |
 | `models.default` | `gpt-4o-mini` | Model used when a run omits `model` |
-| `models.catalog` | two OpenAI models | List of `{id, name, provider}` entries |
+| `models.catalog` | configured chat and embedding models | List of model definitions with provider, capabilities, context window, and optional parameters |
+| `models.defaults` | chat and embedding defaults | Optional model IDs keyed by capability |
 
 No environment placeholders are used in this file. Edit it to add models.
 
@@ -179,6 +180,12 @@ No environment placeholders are used in this file. Edit it to add models.
 | `ai.openai.temperature` | `AI_TEMPERATURE` | `0` | Sampling temperature |
 | `ai.openai.max_tokens` | `AI_MAX_OUTPUT_TOKENS` | `2048` | Provider-side completion token limit |
 | `ai.openai.timeout_seconds` | - | `30` | Timeout for one provider request |
+| `ai.openai.max_retries` | - | `1` | Provider retries for transient request failures |
+| `ai.openai_compatible.api_key` | `OPENAI_COMPATIBLE_API_KEY` | empty | Credential for a compatible provider |
+| `ai.openai_compatible.base_url` | `OPENAI_COMPATIBLE_BASE_URL` | `https://api.openai.com/v1` | Compatible provider endpoint |
+| `ai.openai_compatible.allowed_hosts` | `OPENAI_COMPATIBLE_ALLOWED_HOSTS` | empty | Required comma-separated exact HTTPS hosts |
+| `ai.openai_compatible.timeout_seconds` | - | `30` | Timeout for compatible-provider requests |
+| `ai.openai_compatible.max_retries` | - | `1` | Compatible-provider retries |
 | `ai.safety.max_input_chars` | - | `4000` | Maximum accepted prompt size |
 | `ai.safety.max_output_chars` | - | `16000` | Maximum accepted model response size |
 | `ai.safety.redact_pii` | - | `true` | Redact detected email, phone, SSN and payment-card-like values before storage and provider calls |
@@ -208,7 +215,8 @@ FRONTEND_ENABLED FRONTEND_PUBLIC_DIR FRONTEND_API_URL
 METRICS_ENABLED SENTRY_DSN SENTRY_TRACES_SAMPLE_RATE
 OTEL_ENABLED OTEL_SERVICE_NAME OTEL_EXPORTER_OTLP_ENDPOINT
 OPENAI_API_KEY OPENAI_BASE_URL AI_ALLOWED_HOSTS AI_TEMPERATURE
-AI_MAX_OUTPUT_TOKENS
+AI_MAX_OUTPUT_TOKENS OPENAI_COMPATIBLE_API_KEY
+OPENAI_COMPATIBLE_BASE_URL OPENAI_COMPATIBLE_ALLOWED_HOSTS
 ```
 
 `.env.example` is the canonical local template. The Vite build also reads

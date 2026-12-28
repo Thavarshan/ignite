@@ -5,15 +5,21 @@ This module implements the AI service provider.
 
 from dishka import Provider, Scope
 
-from ignite.app.ai.factory import LangChainChatModelFactory
-from ignite.app.ai.model_catalog import (
-    ModelCatalog,
+from ignite.app.ai.factory import (
+    LangChainChatModelFactory,
+    LangChainEmbeddingModelFactory,
+)
+from ignite.app.ai.model_catalog import ModelCatalog
+from ignite.app.ai.model_provider import (
+    ModelProviderRegistry,
+    default_model_provider_registry,
 )
 from ignite.app.ai.safety import AiSafety
 from ignite.app.contracts.cache import Cache
 from ignite.app.contracts.chat_model_factory import (
     ChatModelFactory,
 )
+from ignite.app.contracts.embedding_model_factory import EmbeddingModelFactory
 from ignite.app.contracts.workflow_manager import WorkflowManager
 from ignite.app.contracts.workflow_run_repository import (
     WorkflowRunRepository,
@@ -38,7 +44,9 @@ class AiServiceProvider(Provider):
         Each binding is registered with the container at its scope.
         """
         super().__init__()
+        self.provide(default_model_provider_registry, scope=Scope.APP)
         self.provide(self.chat_model_factory, scope=Scope.APP)
+        self.provide(self.embedding_model_factory, scope=Scope.APP)
         self.provide(SqlWorkflowRunRepository, scope=Scope.REQUEST)
         self.provide(self.workflow_run_repository, scope=Scope.REQUEST)
         self.provide(self.workflow_service, scope=Scope.REQUEST)
@@ -50,6 +58,7 @@ class AiServiceProvider(Provider):
         config: Config,
         catalog: ModelCatalog,
         cache: Cache,
+        registry: ModelProviderRegistry,
     ) -> ChatModelFactory:
         """Expose the LangChain factory through its contract.
 
@@ -57,6 +66,7 @@ class AiServiceProvider(Provider):
             config: Application configuration.
             catalog: Model catalog.
             cache: Cache holding chat completions.
+            registry: Registered model provider adapters.
 
         Returns:
             The LangChain factory through its contract.
@@ -66,7 +76,26 @@ class AiServiceProvider(Provider):
             catalog,
             cache=cache,
             ai_ttl=config.require_int("cache.ai_ttl"),
+            registry=registry,
         )
+
+    def embedding_model_factory(
+        self,
+        config: Config,
+        catalog: ModelCatalog,
+        registry: ModelProviderRegistry,
+    ) -> EmbeddingModelFactory:
+        """Expose provider-aware embeddings through the app contract.
+
+        Args:
+            config: Application configuration.
+            catalog: Configured model catalog.
+            registry: Registered model provider adapters.
+
+        Returns:
+            An embedding factory bound to the registered providers.
+        """
+        return LangChainEmbeddingModelFactory(config, catalog, registry)
 
     def workflow_run_repository(
         self,

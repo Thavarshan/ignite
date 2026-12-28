@@ -21,3 +21,12 @@ class StubMessageModel:
         """Return a namespace carrying the stubbed content."""
         self.messages = prompt
         return SimpleNamespace(content=self._content)
+
+    async def astream(self, prompt: Any) -> Any:
+        """Yield small chunks to exercise split-boundary redaction."""
+        self.messages = prompt
+        if isinstance(self._content, str):
+            for offset in range(0, len(self._content), 3):
+                yield SimpleNamespace(
+                    content=self._content[offset : offset + 3],
+                )

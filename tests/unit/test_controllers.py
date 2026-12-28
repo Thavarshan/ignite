@@ -63,3 +63,4 @@ async def test_model_controller_index() -> None:
 
     assert resource.default == "gpt-4o-mini"
     assert resource.data[0].id == "gpt-4o-mini"
+    assert resource.data[0].capabilities == ["chat"]
