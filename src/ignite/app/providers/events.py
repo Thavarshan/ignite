@@ -39,6 +39,7 @@ from ignite.app.events import (
     ThreadCreated,
     ThreadDeleted,
     ThreadUpdated,
+    TicketCreated,
     UserAuthenticated,
     UserDeleted,
     UserInvited,
@@ -207,6 +208,7 @@ class EventServiceProvider(Provider):
                     listeners.assigned_agent,
                     record_activity,
                 ],
+                TicketCreated: [record_activity],
                 ThreadUpdated: [broadcast_thread, log_thread],
                 ThreadDeleted: [broadcast_thread, log_thread],
                 ReplyCreated: [

@@ -82,6 +82,56 @@ describe("workflowsApi", () => {
     });
   });
 
+  it("starts a run with its structured context and linked ticket", async () => {
+    const seen: CapturedRequest[] = [];
+    server.use(
+      http.post(apiUrl("/v1/workflows/runs"), async ({ request }) => {
+        seen.push(await capture(request));
+        return HttpResponse.json(makeRun({ status: "queued", ticket_id: 14 }), {
+          status: 202,
+        });
+      }),
+    );
+
+    await workflowsApi.start(
+      "tok",
+      {
+        prompt: "Summarize this ticket",
+        purpose: "summarize",
+        input_data: { source: "ticket" },
+        ticket_id: 14,
+        prompt_version: "2",
+      },
+      "key-ticket",
+    );
+
+    expect(seen[0].body).toEqual({
+      prompt: "Summarize this ticket",
+      purpose: "summarize",
+      input_data: { source: "ticket" },
+      ticket_id: 14,
+      prompt_version: "2",
+    });
+  });
+
+  it("lists workflow runs associated with a ticket", async () => {
+    const seen: CapturedRequest[] = [];
+    server.use(
+      http.get(
+        apiUrl("/v1/tickets/14/workflow-runs"),
+        async ({ request }) => {
+          seen.push(await capture(request));
+          return HttpResponse.json(collection([makeRun({ ticket_id: 14 })]));
+        },
+      ),
+    );
+
+    await expect(workflowsApi.forTicket("tok", 14)).resolves.toEqual(
+      collection([makeRun({ ticket_id: 14 })]),
+    );
+    expect(seen[0].headers.authorization).toBe("Bearer tok");
+  });
+
   it("starts a run without a model when none is chosen", async () => {
     const seen: CapturedRequest[] = [];
     server.use(

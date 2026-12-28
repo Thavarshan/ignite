@@ -76,7 +76,7 @@ class _LoadSeedOptions:
 
 
 class LoadTestSeeder(Seeder):
-    """Add a repeatable million-user/thread load-test dataset locally.
+    """Ensure the configured full-size load-test dataset exists locally.
 
     The default seeder is guarded so it cannot run outside local development.
     """
@@ -100,8 +100,11 @@ class LoadTestSeeder(Seeder):
             message = "Load-test seeding is available only with APP_ENV=local."
             raise RuntimeError(message)
         print(
-            "Ensuring load-test data: 1,000,000 users, 25 channels, "
-            "1,000,000 threads and 30,000 replies.",
+            "Ensuring load-test data: "
+            f"{DEFAULT_LOAD_USERS:,} users, "
+            f"{DEFAULT_LOAD_CHANNELS:,} channels, "
+            f"{DEFAULT_LOAD_THREADS:,} threads and "
+            f"{DEFAULT_LOAD_REPLIES:,} replies.",
         )
         connection = await self.session.connection()
         await seed_default_load_test(connection)
@@ -248,7 +251,7 @@ async def seed_load_test(
 
 
 async def seed_default_load_test(connection: AsyncConnection) -> bool:
-    """Ensure the stable million-record local load-test dataset exists.
+    """Ensure the stable default local load-test dataset exists.
 
     Args:
         connection: Open connection inside the caller's transaction.

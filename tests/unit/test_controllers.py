@@ -2,7 +2,7 @@
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ignite.app.ai.model_catalog import ModelCatalog
+from ignite.app.ai.models.model_catalog import ModelCatalog
 from ignite.app.http.controllers.model import ModelController
 from ignite.app.http.controllers.user import UserController
 from ignite.app.http.requests.paginate import PaginateRequest

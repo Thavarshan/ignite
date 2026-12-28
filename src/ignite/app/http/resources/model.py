@@ -5,7 +5,7 @@ This module implements the single model resource.
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from ignite.app.ai.model_capability import ModelCapability
+from ignite.app.ai.models.model_capability import ModelCapability
 
 
 class ModelParametersResource(BaseModel):

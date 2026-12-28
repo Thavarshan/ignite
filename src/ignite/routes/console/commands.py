@@ -188,7 +188,7 @@ async def prune_ai_data() -> int:
     Returns:
         The number of deleted workflow records.
     """
-    from ignite.app.ai.safety import AiSafety
+    from ignite.app.ai.security.ai_safety import AiSafety
     from ignite.app.contracts.workflow_run_repository import (
         WorkflowRunRepository,
     )

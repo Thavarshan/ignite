@@ -14,8 +14,8 @@ from uuid import UUID, uuid4
 from langchain_core.callbacks import UsageMetadataCallbackHandler
 from langgraph.errors import NodeCancelledError
 
-from ignite.app.ai.graph import build_workflow_graph
-from ignite.app.ai.safety import AiSafety
+from ignite.app.ai.security.ai_safety import AiSafety
+from ignite.app.ai.workflows.workflow_graph import build_workflow_graph
 from ignite.app.contracts.chat_model_factory import (
     ChatModelFactory,
 )

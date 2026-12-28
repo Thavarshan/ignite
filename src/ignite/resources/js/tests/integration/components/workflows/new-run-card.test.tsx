@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
@@ -193,5 +193,61 @@ describe("NewRunCard", () => {
     const submit = screen.getByRole("button", { name: "Run workflow" });
     expect(submit).toBeDisabled();
     expect(submit.querySelector(".animate-spin")).not.toBeNull();
+  });
+
+  it.each([
+    ["not-json", "Enter valid JSON for structured context."],
+    ["[]", "Structured context must be a JSON object."],
+  ])("rejects invalid structured context %s", async (value, message) => {
+    const { onSubmit } = renderCard();
+    fireEvent.change(screen.getByLabelText("Structured context (JSON)"), {
+      target: { value },
+    });
+    await userEvent.type(screen.getByLabelText("Prompt"), "Check the context");
+    await userEvent.click(screen.getByRole("button", { name: "Run workflow" }));
+
+    expect(await screen.findByText(message)).toBeVisible();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("shows ticket lookup errors and lets users retry", async () => {
+    const reload = vi.fn();
+    renderCard({
+      tickets: {
+        data: undefined,
+        error: new Error("Tickets are offline."),
+        loading: false,
+        reload,
+      },
+    });
+
+    expect(screen.getByText("Tickets are offline.")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it("allows a run to be submitted without linking a ticket", async () => {
+    const { onSubmit } = renderCard({
+      tickets: {
+        data: { data: [] },
+        error: undefined,
+        loading: false,
+        reload: vi.fn(),
+      },
+    });
+
+    await userEvent.click(
+      screen.getByRole("combobox", { name: "Link to a visible ticket" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("option", { name: "No ticket linked" }),
+    );
+    await userEvent.type(screen.getByLabelText("Prompt"), "No ticket context");
+    await userEvent.click(screen.getByRole("button", { name: "Run workflow" }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      prompt: "No ticket context",
+      model: DEFAULT_MODEL,
+    });
   });
 });

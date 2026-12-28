@@ -5,16 +5,18 @@ This module implements the AI service provider.
 
 from dishka import Provider, Scope
 
-from ignite.app.ai.factory import (
+from ignite.app.ai.factories.langchain_chat_model_factory import (
     LangChainChatModelFactory,
+)
+from ignite.app.ai.factories.langchain_embedding_model_factory import (
     LangChainEmbeddingModelFactory,
 )
-from ignite.app.ai.model_catalog import ModelCatalog
-from ignite.app.ai.model_provider import (
+from ignite.app.ai.models.model_catalog import ModelCatalog
+from ignite.app.ai.providers.model_provider_registry import (
     ModelProviderRegistry,
     default_model_provider_registry,
 )
-from ignite.app.ai.safety import AiSafety
+from ignite.app.ai.security.ai_safety import AiSafety
 from ignite.app.contracts.cache import Cache
 from ignite.app.contracts.chat_model_factory import (
     ChatModelFactory,

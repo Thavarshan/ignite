@@ -7,8 +7,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from ignite.app.ai.model_capability import ModelCapability
-from ignite.app.ai.model_parameters import ModelParameters
+from ignite.app.ai.models.model_capability import ModelCapability
+from ignite.app.ai.models.model_parameters import ModelParameters
 
 
 @dataclass(frozen=True)

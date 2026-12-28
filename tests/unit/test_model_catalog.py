@@ -2,10 +2,10 @@
 
 import pytest
 
-from ignite.app.ai.model_capability import ModelCapability
-from ignite.app.ai.model_catalog import ModelCatalog
-from ignite.app.ai.model_definition import ModelDefinition
-from ignite.app.ai.model_parameters import ModelParameters
+from ignite.app.ai.models.model_capability import ModelCapability
+from ignite.app.ai.models.model_catalog import ModelCatalog
+from ignite.app.ai.models.model_definition import ModelDefinition
+from ignite.app.ai.models.model_parameters import ModelParameters
 from ignite.app.exceptions import (
     InvalidModelError,
     UnsupportedModelCapabilityError,

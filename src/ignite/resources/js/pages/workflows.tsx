@@ -1,6 +1,7 @@
 import Head from "@/lib/head";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { useAuth } from "@/contexts/auth-context";
 import { PageLoader } from "@/components/auth/page-loader";
 import { PAGE_SIZE } from "@/components/common/page-size";
 import { AppShell } from "@/components/layout/app-shell";
@@ -14,7 +15,7 @@ import { RunPanel } from "@/components/workflows/run-panel";
 import { useApiResource } from "@/hooks/use-api-resource";
 import { useRequireAuth } from "@/hooks/use-require-auth";
 import { errorMessage } from "@/lib/errors";
-import { workflowsApi, type WorkflowRun } from "@/lib/api";
+import { ticketsApi, workflowsApi, type WorkflowRun } from "@/lib/api";
 import { isTerminal } from "@/lib/workflow-status";
 
 const POLL_INTERVAL_MS = 2000;
@@ -25,8 +26,13 @@ const POLL_INTERVAL_MS = 2000;
  */
 export default function WorkflowsPage() {
   const { status, token } = useRequireAuth();
+  const { can } = useAuth();
   const models = useApiResource(token ? `models:${token}` : null, () =>
     workflowsApi.models(token ?? ""),
+  );
+  const tickets = useApiResource(
+    token && can("tickets:read") ? `workflow-tickets:${token}` : null,
+    () => ticketsApi.list(token ?? "", { limit: 100 }),
   );
   const history = useApiResource(token ? `workflow-runs:${token}` : null, () =>
     workflowsApi.list(token ?? "", { limit: PAGE_SIZE }),
@@ -76,15 +82,21 @@ export default function WorkflowsPage() {
     return <PageLoader label="Loading workflows..." />;
   }
 
-  async function handleSubmit({ prompt, model }: WorkflowDraft) {
+  async function handleSubmit(draft: WorkflowDraft) {
     setSubmitting(true);
     setPollError(null);
     try {
       const started = await workflowsApi.start(
         token ?? "",
         {
-          prompt: prompt.trim(),
-          model: model === DEFAULT_MODEL ? null : model,
+          prompt: draft.prompt.trim(),
+          model: draft.model === DEFAULT_MODEL ? null : draft.model,
+          ...(draft.ticketId ? { ticket_id: draft.ticketId } : {}),
+          ...(draft.purpose !== "prompt" ? { purpose: draft.purpose } : {}),
+          ...(draft.inputData ? { input_data: draft.inputData } : {}),
+          ...(draft.promptVersion && draft.promptVersion !== "1"
+            ? { prompt_version: draft.promptVersion }
+            : {}),
         },
         crypto.randomUUID(),
       );
@@ -138,6 +150,7 @@ export default function WorkflowsPage() {
         <div className="grid gap-6 lg:grid-cols-5">
           <NewRunCard
             models={models}
+            tickets={can("tickets:read") ? tickets : undefined}
             submitting={submitting}
             onSubmit={handleSubmit}
           />

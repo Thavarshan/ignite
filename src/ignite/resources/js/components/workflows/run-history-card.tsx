@@ -94,8 +94,30 @@ export function RunHistoryCard({
                   >
                     {run.status ? STATUS_LABEL[run.status] : "Queued"}
                   </Badge>
-                  <span className="line-clamp-1 flex-1 text-sm">
-                    {run.prompt}
+                  <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                    <span className="line-clamp-1 w-full text-sm">
+                      {run.prompt}
+                    </span>
+                    {run.purpose || run.ticket_id != null ? (
+                      <span className="flex flex-wrap gap-1.5">
+                        {run.purpose ? (
+                          <Badge
+                            variant="secondary"
+                            className="h-4 px-1.5 text-[10px]"
+                          >
+                            {run.purpose.replaceAll("_", " ")}
+                          </Badge>
+                        ) : null}
+                        {run.ticket_id != null ? (
+                          <Badge
+                            variant="outline"
+                            className="h-4 px-1.5 text-[10px]"
+                          >
+                            Ticket linked
+                          </Badge>
+                        ) : null}
+                      </span>
+                    ) : null}
                   </span>
                   {run.model ? (
                     <span className="hidden font-mono text-xs text-muted-foreground sm:inline">

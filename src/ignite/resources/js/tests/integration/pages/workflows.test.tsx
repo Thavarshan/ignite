@@ -1,10 +1,10 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import WorkflowsPage from "@/pages/workflows";
 import { apiUrl, errorBody, getJson } from "../../support/api";
-import { collection, makeRun } from "../../support/fixtures";
+import { collection, makePermission, makeRun } from "../../support/fixtures";
 import { server } from "../../support/server";
 import { signIn } from "../../support/session";
 import { gate, readBody, renderPage } from "./helpers/render-page";
@@ -120,6 +120,96 @@ describe("workflows page", () => {
     expect(keys[0]).toMatch(UUID_PATTERN);
     expect(await screen.findByText("Workflow queued")).toBeInTheDocument();
     expect(screen.getByText("Completed")).toBeInTheDocument();
+  });
+
+  it("submits purpose, structured context, and prompt version metadata", async () => {
+    const bodies: unknown[] = [];
+    server.use(
+      ...signIn(),
+      getJson("/v1/models", models),
+      getJson("/v1/workflows/runs", collection([])),
+      http.post(apiUrl("/v1/workflows/runs"), async ({ request }) => {
+        bodies.push(await readBody(request));
+        return HttpResponse.json(
+          makeRun({
+            status: "completed",
+            purpose: "draft_reply",
+            response: "Here is a draft.",
+          }),
+          { status: 202 },
+        );
+      }),
+    );
+    renderPage(<WorkflowsPage />);
+    await screen.findByRole("heading", { name: "AI workflows" });
+
+    await userEvent.click(
+      screen.getByRole("combobox", { name: "Workflow purpose" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("option", { name: "Draft reply" }),
+    );
+    await userEvent.clear(screen.getByLabelText("Prompt version"));
+    await userEvent.type(screen.getByLabelText("Prompt version"), "reply-v2");
+    fireEvent.change(screen.getByLabelText("Structured context (JSON)"), {
+      target: { value: '{"ticket_state":"open"}' },
+    });
+    await writePrompt("Draft a response");
+    await submitRun();
+
+    expect(await screen.findByText("Here is a draft.")).toBeVisible();
+    expect(bodies).toEqual([
+      {
+        prompt: "Draft a response",
+        model: null,
+        purpose: "draft_reply",
+        input_data: { ticket_state: "open" },
+        prompt_version: "reply-v2",
+      },
+    ]);
+  });
+
+  it("links a run to a ticket the user can access", async () => {
+    const bodies: unknown[] = [];
+    server.use(
+      ...signIn({
+        permissions: [makePermission({ name: "tickets:read" })],
+      }),
+      getJson("/v1/models", models),
+      getJson("/v1/workflows/runs", collection([])),
+      getJson(
+        "/v1/tickets?limit=100",
+        collection([
+          {
+            id: 14,
+            number: 14,
+            title: "Cannot sign in",
+          },
+        ]),
+      ),
+      http.post(apiUrl("/v1/workflows/runs"), async ({ request }) => {
+        bodies.push(await readBody(request));
+        return HttpResponse.json(
+          makeRun({ status: "queued", ticket_id: 14 }),
+          { status: 202 },
+        );
+      }),
+    );
+    renderPage(<WorkflowsPage />);
+    await screen.findByRole("heading", { name: "AI workflows" });
+
+    await userEvent.click(
+      await screen.findByRole("combobox", { name: "Link to a visible ticket" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("option", { name: "#14 · Cannot sign in" }),
+    );
+    await writePrompt("Summarize this ticket");
+    await submitRun();
+
+    expect(bodies).toEqual([
+      { prompt: "Summarize this ticket", model: null, ticket_id: 14 },
+    ]);
   });
 
   it("sends the model the user picked", async () => {

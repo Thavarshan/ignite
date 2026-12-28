@@ -7,12 +7,12 @@ import math
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from ignite.app.ai.model_capability import ModelCapability
-from ignite.app.ai.model_catalog import ModelCatalog
-from ignite.app.ai.model_provider import (
+from ignite.app.ai.models.model_capability import ModelCapability
+from ignite.app.ai.models.model_catalog import ModelCatalog
+from ignite.app.ai.providers.model_provider_registry import (
     ModelProviderRegistry,
 )
-from ignite.app.ai.safety import AiSafety
+from ignite.app.ai.security.ai_safety import AiSafety
 from ignite.app.contracts.job_dispatcher import (
     JobDispatcher,
 )

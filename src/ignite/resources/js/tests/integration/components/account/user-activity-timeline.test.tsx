@@ -65,6 +65,34 @@ describe("UserActivityTimeline", () => {
     expect(await screen.findByText("No activity yet")).toBeInTheDocument();
   });
 
+  it("shows support ticket openings and their safe title", async () => {
+    server.use(
+      ...signIn({ user }),
+      http.get(
+        apiUrl(`/v1/users/${user.username}/activity`),
+        () =>
+          HttpResponse.json({
+            total: 1,
+            data: [
+              {
+                id: 4,
+                action: "support.ticket_created",
+                details: { title: "Cannot access my account" },
+                occurred_at: "2026-12-22T10:30:00Z",
+                actor_name: user.name,
+              },
+            ],
+          }),
+      ),
+    );
+    renderSignedIn(
+      <UserActivityTimeline token={TOKEN} username={user.username} />,
+    );
+
+    expect(await screen.findByText("Opened a support ticket")).toBeVisible();
+    expect(screen.getByText("Cannot access my account")).toBeVisible();
+  });
+
   it("does not repeat the profile owner as the actor on their own timeline", async () => {
     server.use(
       ...signIn({ user }),
@@ -96,6 +124,43 @@ describe("UserActivityTimeline", () => {
 
     expect(await screen.findByText("Signed in")).toBeInTheDocument();
     expect(screen.queryByText(`by ${user.name}`)).not.toBeInTheDocument();
+  });
+
+  it("shows discussion titles and uses a safe fallback for unknown actions", async () => {
+    server.use(
+      ...signIn({ user }),
+      http.get(
+        apiUrl(`/v1/users/${user.username}/activity`),
+        () =>
+          HttpResponse.json({
+            total: 2,
+            data: [
+              {
+                id: 2,
+                action: "content.thread_created",
+                details: { title: "Account access" },
+                occurred_at: "2026-12-22T10:30:00Z",
+                actor_name: null,
+              },
+              {
+                id: 1,
+                action: "custom.unrecognized",
+                details: { title: "Do not display this value" },
+                occurred_at: "2026-12-21T10:30:00Z",
+                actor_name: null,
+              },
+            ],
+          }),
+      ),
+    );
+    renderSignedIn(
+      <UserActivityTimeline token={TOKEN} username={user.username} />,
+    );
+
+    expect(await screen.findByText("Started a discussion")).toBeVisible();
+    expect(screen.getByText("Account access")).toBeVisible();
+    expect(screen.getByText("Account activity")).toBeVisible();
+    expect(screen.queryByText("Do not display this value")).toBeNull();
   });
 
   it("paginates through a long activity history", async () => {

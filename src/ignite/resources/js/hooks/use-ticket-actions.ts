@@ -23,19 +23,37 @@ export function useTicketActions({
   const [sending, setSending] = useState(false);
   const [updating, setUpdating] = useState(false);
 
-  async function send(event: SubmitEvent<HTMLFormElement>) {
+  async function send(event: SubmitEvent<HTMLFormElement>, isInternal = false) {
     event.preventDefault();
     if (!message.trim()) return;
     setSending(true);
     try {
-      await ticketsApi.addMessage(token, ticketId, { body: message.trim() });
+      await ticketsApi.addMessage(token, ticketId, {
+        body: message.trim(),
+        ...(isInternal ? { is_internal: true } : {}),
+      });
       setMessage("");
       onMessageSaved();
-      toast.success("Reply sent");
+      toast.success(isInternal ? "Internal note added" : "Reply sent");
     } catch (error) {
       toast.error(errorMessage(error));
     } finally {
       setSending(false);
+    }
+  }
+
+  async function claim(assigneeId: number) {
+    setUpdating(true);
+    try {
+      await ticketsApi.update(token, ticketId, {
+        assigned_to_id: assigneeId,
+      });
+      onTicketUpdated();
+      toast.success("Ticket assigned to you");
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      setUpdating(false);
     }
   }
 
@@ -52,5 +70,5 @@ export function useTicketActions({
     }
   }
 
-  return { message, setMessage, sending, updating, send, update };
+  return { message, setMessage, sending, updating, send, update, claim };
 }

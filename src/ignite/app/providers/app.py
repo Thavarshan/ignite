@@ -46,7 +46,7 @@ from ignite.app.actions.update_role import UpdateRoleAction
 from ignite.app.actions.update_thread import UpdateThreadAction
 from ignite.app.actions.update_ticket import UpdateTicketAction
 from ignite.app.actions.update_user import UpdateUserAction
-from ignite.app.ai.model_catalog import ModelCatalog
+from ignite.app.ai.models.model_catalog import ModelCatalog
 from ignite.app.contracts.activity_manager import ActivityManager
 from ignite.app.contracts.cache import Cache
 from ignite.app.contracts.channel_manager import ChannelManager
@@ -397,17 +397,19 @@ class AppServiceProvider(Provider):
         self,
         tickets: TicketRepository,
         roles: RoleRepository,
+        events: EventDispatcher,
     ) -> TicketService:
-        """Build the ticket service with persistence and role access.
+        """Build the ticket service with persistence and event dispatch.
 
         Args:
             tickets: Ticket repository.
             roles: Role repository used to validate assignees.
+            events: Event dispatcher for ticket lifecycle events.
 
         Returns:
             The ticket service.
         """
-        return TicketService(tickets, roles)
+        return TicketService(tickets, roles, events)
 
     def ticket_manager(self, service: TicketService) -> TicketManager:
         """Expose the ticket service through its application contract.

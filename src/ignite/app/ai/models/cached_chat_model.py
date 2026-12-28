@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, TypeVar, cast
 import structlog
 from pydantic import BaseModel
 
-from ignite.app.ai.safety import AiSafety
+from ignite.app.ai.security.ai_safety import AiSafety
 from ignite.app.contracts.chat_model import ChatModel
 from ignite.app.contracts.streaming_chat_model import StreamingChatModel
 from ignite.app.contracts.structured_chat_model import StructuredChatModel

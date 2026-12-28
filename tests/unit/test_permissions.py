@@ -52,6 +52,7 @@ from ignite.app.policies.permission import PermissionPolicy
 from ignite.app.repositories.permission import SqlPermissionRepository
 from ignite.app.repositories.user import SqlUserRepository
 from ignite.app.services.permission import parse_permission_name
+from ignite.app.support.permission_catalog import permission_description_for
 from ignite.app.support.repository import Config
 from ignite.database.factories.permission import PermissionFactory
 from ignite.database.seeders.rbac import (
@@ -533,6 +534,17 @@ async def test_rbac_seeder_creates_default_catalog_and_admin(
     )
 
     await seeder.run()
+    seeded_permissions = await build_permission_service(session).list()
+    by_name = {permission.name: permission for permission in seeded_permissions}
+    by_name["ticket_notes:assign"].description = None
+    by_name[
+        "knowledge_bases:read"
+    ].description = "Manage application knowledge base metadata."
+    by_name[
+        "knowledge_sources:read"
+    ].description = "Manage approved knowledge sources."
+    by_name["users:read"].description = "Custom administrator description."
+    await session.flush()
     await seeder.run()
 
     roles = await build_role_service(session).list()
@@ -544,6 +556,23 @@ async def test_rbac_seeder_creates_default_catalog_and_admin(
     assert {permission.resource for permission in permissions} == set(
         Resource,
     )
+    assert {permission.name for permission in permissions} == {
+        permission_name_for(resource, action)
+        for resource in Resource
+        for action in PermissionAction
+    }
+    for permission in permissions:
+        resource, action = parse_permission_name(permission.name)
+        assert permission.resource == resource
+        assert permission.action == action
+        assert permission.description
+        if permission.name == "users:read":
+            assert permission.description == "Custom administrator description."
+        else:
+            assert permission.description == permission_description_for(
+                resource,
+                PermissionAction(action),
+            )
 
     by_slug = {role.slug: role for role in roles}
     admin_grants = await build_permission_service(session).list_for_role(

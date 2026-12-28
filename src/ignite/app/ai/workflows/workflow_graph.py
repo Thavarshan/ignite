@@ -5,26 +5,16 @@ This module implements the langGraph workflow graph.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, TypedDict
+from typing import TYPE_CHECKING, Any
 
 from langgraph.graph import END, START, StateGraph
+
+from ignite.app.ai.workflows.workflow_state import WorkflowState
 
 if TYPE_CHECKING:
     from langgraph.graph.state import CompiledStateGraph
 
     from ignite.app.contracts.chat_model import ChatModel
-
-
-class WorkflowState(TypedDict):
-    """State passed between workflow graph nodes.
-
-    Attributes:
-        prompt: Prompt text sent to the model.
-        response: Response.
-    """
-
-    prompt: str
-    response: str
 
 
 def build_workflow_graph(

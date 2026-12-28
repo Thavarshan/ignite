@@ -9,7 +9,7 @@ from ignite.app.exceptions.application_error import ApplicationError
 
 
 class InvalidTicketAssigneeError(ApplicationError):
-    """Raised when a ticket is assigned to a non-agent account.
+    """Raised when a ticket is assigned to a non-staff account.
 
     The error is safe to expose in the HTTP response.
     """
@@ -22,4 +22,4 @@ class InvalidTicketAssigneeError(ApplicationError):
 
         The error is safe to expose in the HTTP response.
         """
-        super().__init__("The assignee must have the agent role.")
+        super().__init__("The assignee must have the agent or admin role.")

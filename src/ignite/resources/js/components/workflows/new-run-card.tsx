@@ -10,6 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -21,11 +22,21 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import type { ApiResource } from "@/hooks/use-api-resource";
-import type { ModelCatalog } from "@/lib/api";
+import type { ModelCatalog, Ticket, WorkflowPurpose } from "@/lib/api";
+import type { Collection } from "@/lib/api/types";
 
 export const DEFAULT_MODEL = "__default__";
 
 const MAX_PROMPT = 4000;
+
+const PURPOSES: { value: WorkflowPurpose; label: string }[] = [
+  { value: "prompt", label: "General prompt" },
+  { value: "classify", label: "Classify" },
+  { value: "draft_reply", label: "Draft reply" },
+  { value: "summarize", label: "Summarize" },
+  { value: "retrieve_answer", label: "Retrieve answer" },
+  { value: "agent_task", label: "Agent task" },
+];
 
 const EXAMPLES = [
   "Summarise the open threads in the support channel.",
@@ -36,10 +47,15 @@ const EXAMPLES = [
 export interface WorkflowDraft {
   prompt: string;
   model: string;
+  ticketId?: number;
+  purpose?: WorkflowPurpose;
+  inputData?: Record<string, unknown>;
+  promptVersion?: string;
 }
 
 interface NewRunCardProps {
   models: ApiResource<ModelCatalog>;
+  tickets?: ApiResource<Collection<Ticket>>;
   submitting: boolean;
   onSubmit: (draft: WorkflowDraft) => Promise<void>;
 }
@@ -48,13 +64,38 @@ interface NewRunCardProps {
  * Card with the form for queueing a workflow run: a prompt, a model choice,
  * and a submit button. The chosen values are passed to onSubmit.
  */
-export function NewRunCard({ models, submitting, onSubmit }: NewRunCardProps) {
+export function NewRunCard({
+  models,
+  tickets,
+  submitting,
+  onSubmit,
+}: NewRunCardProps) {
   const [prompt, setPrompt] = useState("");
   const [model, setModel] = useState(DEFAULT_MODEL);
+  const [ticketId, setTicketId] = useState("");
+  const [purpose, setPurpose] = useState<WorkflowPurpose>("prompt");
+  const [inputData, setInputData] = useState("");
+  const [promptVersion, setPromptVersion] = useState("1");
+  const [contextError, setContextError] = useState<string | null>(null);
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    void onSubmit({ prompt, model });
+    const parsedContext = parseContextInput(inputData);
+    if (parsedContext.error) {
+      setContextError(parsedContext.error);
+      return;
+    }
+    setContextError(null);
+    void onSubmit(
+      createWorkflowDraft({
+        prompt,
+        model,
+        ticketId,
+        purpose,
+        inputData: parsedContext.inputData,
+        promptVersion,
+      }),
+    );
   }
 
   return (
@@ -121,6 +162,52 @@ export function NewRunCard({ models, submitting, onSubmit }: NewRunCardProps) {
             <Label htmlFor="model">Model</Label>
             <ModelSelect models={models} value={model} onChange={setModel} />
           </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="workflow-purpose">Workflow purpose</Label>
+              <Select
+                value={purpose}
+                onValueChange={(value) => {
+                  setPurpose(value as WorkflowPurpose);
+                }}
+              >
+                <SelectTrigger id="workflow-purpose" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PURPOSES.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="workflow-prompt-version">Prompt version</Label>
+              <Input
+                id="workflow-prompt-version"
+                value={promptVersion}
+                maxLength={64}
+                onChange={(event) => {
+                  setPromptVersion(event.target.value);
+                }}
+              />
+            </div>
+          </div>
+          <StructuredContextField
+            value={inputData}
+            error={contextError}
+            onChange={(value) => {
+              setInputData(value);
+              setContextError(null);
+            }}
+          />
+          <TicketLinkField
+            tickets={tickets}
+            ticketId={ticketId}
+            onTicketIdChange={setTicketId}
+          />
           <div className="flex items-center justify-between gap-3">
             <p className="text-xs text-muted-foreground">
               <Kbd>⌘</Kbd> <Kbd>Enter</Kbd> to run
@@ -133,6 +220,133 @@ export function NewRunCard({ models, submitting, onSubmit }: NewRunCardProps) {
         </form>
       </CardContent>
     </Card>
+  );
+}
+
+function parseContextInput(input: string): {
+  inputData?: Record<string, unknown>;
+  error?: string;
+} {
+  if (!input.trim()) return {};
+  try {
+    const parsed: unknown = JSON.parse(input);
+    if (
+      typeof parsed !== "object" ||
+      parsed === null ||
+      Array.isArray(parsed)
+    ) {
+      return { error: "Structured context must be a JSON object." };
+    }
+    return { inputData: parsed as Record<string, unknown> };
+  } catch {
+    return { error: "Enter valid JSON for structured context." };
+  }
+}
+
+function createWorkflowDraft({
+  prompt,
+  model,
+  ticketId,
+  purpose,
+  inputData,
+  promptVersion,
+}: {
+  prompt: string;
+  model: string;
+  ticketId: string;
+  purpose: WorkflowPurpose;
+  inputData?: Record<string, unknown>;
+  promptVersion: string;
+}): WorkflowDraft {
+  const version = promptVersion.trim();
+  return {
+    prompt,
+    model,
+    ...(ticketId ? { ticketId: Number(ticketId) } : {}),
+    ...(purpose !== "prompt" ? { purpose } : {}),
+    ...(inputData ? { inputData } : {}),
+    ...(version && version !== "1" ? { promptVersion: version } : {}),
+  };
+}
+
+function StructuredContextField({
+  value,
+  error,
+  onChange,
+}: {
+  value: string;
+  error: string | null;
+  onChange: (value: string) => void;
+}) {
+  const helpId = error ? "workflow-context-error" : "workflow-context-help";
+  return (
+    <div className="space-y-2">
+      <Label htmlFor="workflow-context">Structured context (JSON)</Label>
+      <Textarea
+        id="workflow-context"
+        rows={4}
+        value={value}
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
+        placeholder={'{\n  "source": "manual"\n}'}
+        aria-invalid={Boolean(error)}
+        aria-describedby={helpId}
+      />
+      <p
+        id={helpId}
+        className={
+          error ? "text-xs text-destructive" : "text-xs text-muted-foreground"
+        }
+        role={error ? "alert" : undefined}
+      >
+        {error ??
+          "Stored as redacted run metadata; the current workflow sends only the prompt to the model."}
+      </p>
+    </div>
+  );
+}
+
+function TicketLinkField({
+  tickets,
+  ticketId,
+  onTicketIdChange,
+}: {
+  tickets?: ApiResource<Collection<Ticket>>;
+  ticketId: string;
+  onTicketIdChange: (value: string) => void;
+}) {
+  if (tickets?.error) {
+    return <LoadError error={tickets.error} onRetry={tickets.reload} />;
+  }
+  if (!tickets?.data) return null;
+
+  return (
+    <div className="space-y-2">
+      <Label htmlFor="workflow-ticket">Link to a visible ticket</Label>
+      <Select
+        value={ticketId || "none"}
+        onValueChange={(value) => {
+          onTicketIdChange(value === "none" ? "" : value);
+        }}
+      >
+        <SelectTrigger id="workflow-ticket" className="w-full">
+          <SelectValue placeholder="No ticket linked" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="none">No ticket linked</SelectItem>
+          {tickets.data.data.map((ticket) => (
+            <SelectItem key={ticket.id} value={String(ticket.id)}>
+              #{ticket.number} · {ticket.title}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <p className="text-xs text-muted-foreground">
+        Linking a ticket adds this run to its AI history. Only your prompt is
+        sent to the model.
+      </p>
+    </div>
   );
 }
 

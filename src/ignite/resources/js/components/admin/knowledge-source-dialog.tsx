@@ -2,6 +2,13 @@ import { useState, type ReactNode, type SubmitEvent } from "react";
 import { toast } from "sonner";
 import { DialogField, FormDialog } from "@/components/common/form-dialog";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { knowledgeApi, type KnowledgeSource } from "@/lib/api";
@@ -192,22 +199,21 @@ function SourceTypeField({
   if (!visible) return null;
   return (
     <DialogField id="knowledge-source-type" label="Source type">
-      <select
-        id="knowledge-source-type"
-        className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm"
+      <Select
         value={sourceType}
-        onChange={(event) => {
-          onChange(
-            event.target.value as NonNullable<
-              KnowledgeSourceInput["source_type"]
-            >,
-          );
+        onValueChange={(value) => {
+          onChange(value as NonNullable<KnowledgeSourceInput["source_type"]>);
         }}
       >
-        <option value="manual">Manual text / Markdown</option>
-        <option value="upload">Text or Markdown file</option>
-        <option value="url">Registered URL</option>
-      </select>
+        <SelectTrigger id="knowledge-source-type" className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="manual">Manual text / Markdown</SelectItem>
+          <SelectItem value="upload">Text or Markdown file</SelectItem>
+          <SelectItem value="url">Registered URL</SelectItem>
+        </SelectContent>
+      </Select>
     </DialogField>
   );
 }

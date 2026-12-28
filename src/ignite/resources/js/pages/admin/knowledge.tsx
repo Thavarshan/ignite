@@ -19,6 +19,17 @@ import { PageLoader } from "@/components/auth/page-loader";
 import { ListSkeleton } from "@/components/common/list-skeleton";
 import { ResourceView } from "@/components/common/resource-view";
 import { AppShell } from "@/components/layout/app-shell";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -315,10 +326,6 @@ function SourcesPanel({
   onSaved: () => void;
 }) {
   async function remove(source: KnowledgeSource) {
-    const confirmed = window.confirm(
-      `Delete “${source.name}” and all ${source.document_count} saved document versions?`,
-    );
-    if (!confirmed) return;
     try {
       await knowledgeApi.remove(token, source.id);
       toast.success("Knowledge source deleted");
@@ -439,6 +446,7 @@ function SourceCard({
   onDelete: () => void;
   onSaved: () => void;
 }) {
+  const [deleteOpen, setDeleteOpen] = useState(false);
   return (
     <Card>
       <CardHeader className="gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -482,17 +490,36 @@ function SourceCard({
             </>
           ) : null}
           {canDelete ? (
-            <Hint label="Delete source">
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                className="text-destructive hover:text-destructive"
-                onClick={onDelete}
-                aria-label="Delete source"
-              >
-                <Trash2 />
-              </Button>
-            </Hint>
+            <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+              <Hint label="Delete source">
+                <AlertDialogTrigger asChild>
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    className="text-destructive hover:text-destructive"
+                    aria-label="Delete source"
+                  >
+                    <Trash2 />
+                  </Button>
+                </AlertDialogTrigger>
+              </Hint>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete {source.name}?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This permanently removes the source and its{" "}
+                    {source.document_count} saved document version
+                    {source.document_count === 1 ? "" : "s"}.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction variant="destructive" onClick={onDelete}>
+                    Delete source
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           ) : null}
         </div>
       </CardHeader>

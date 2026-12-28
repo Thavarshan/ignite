@@ -11,6 +11,7 @@ from ignite.app.events import (
     ReplyCreated,
     RoleAssigned,
     ThreadCreated,
+    TicketCreated,
     UserUpdated,
 )
 from ignite.app.listeners.record_user_activity import RecordUserActivity
@@ -131,3 +132,24 @@ async def test_forum_activity_omits_reply_bodies_and_unused_ids() -> None:
     assert activities.entries[0]["details"] == {"title": "A public discussion"}
     assert activities.entries[1]["details"] is None
     assert activities.entries[2]["details"] is None
+
+
+async def test_ticket_creation_activity_records_safe_details() -> None:
+    """Record the ticket title but never copy its opening message."""
+    activities = RecordingActivityManager()
+    listener = RecordUserActivity(activities)
+
+    await listener.handle(
+        TicketCreated(
+            ticket_id=18,
+            title="Unable to access account",
+            user_id=7,
+        ),
+    )
+
+    entry = activities.entries[0]
+    assert entry["user_id"] == 7
+    assert entry["actor_user_id"] == 7
+    assert entry["action"] == "support.ticket_created"
+    assert entry["details"] == {"title": "Unable to access account"}
+    assert "opening message" not in str(entry)

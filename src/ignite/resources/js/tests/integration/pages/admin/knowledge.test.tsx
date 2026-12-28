@@ -226,7 +226,6 @@ describe("admin knowledge page", () => {
       { documents: [document] },
     );
     server.use(...signInAsAdmin(), ...handlers);
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     renderPage(<AdminKnowledgePage />);
 
     expect(await screen.findByText("Refund policy")).toBeVisible();
@@ -289,8 +288,12 @@ describe("admin knowledge page", () => {
         name: "Delete source",
       }),
     );
-    expect(confirm).toHaveBeenCalledWith(
-      "Delete “Help center” and all 2 saved document versions?",
+    const confirmation = await screen.findByRole("alertdialog");
+    expect(confirmation).toHaveTextContent(
+      "This permanently removes the source and its 2 saved document versions.",
+    );
+    await userEvent.click(
+      within(confirmation).getByRole("button", { name: "Delete source" }),
     );
     expect(await screen.findByText("Knowledge source deleted")).toBeVisible();
     expect(screen.queryByText("Help center")).not.toBeInTheDocument();
@@ -364,11 +367,14 @@ describe("admin knowledge page", () => {
   it("leaves a source undeleted when the confirmation is declined", async () => {
     const { handlers, calls } = knowledgeHandlers([urlSource]);
     server.use(...signInAsAdmin(), ...handlers);
-    vi.spyOn(window, "confirm").mockReturnValue(false);
     renderPage(<AdminKnowledgePage />);
     await screen.findByText("Help center");
 
     await userEvent.click(screen.getByRole("button", { name: "Delete source" }));
+    const confirmation = await screen.findByRole("alertdialog");
+    await userEvent.click(
+      within(confirmation).getByRole("button", { name: "Cancel" }),
+    );
     expect(screen.getByText("Help center")).toBeVisible();
     expect(calls.deleted).toBe(0);
   });

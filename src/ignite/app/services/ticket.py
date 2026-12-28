@@ -6,12 +6,15 @@ Lifecycle and persistence rules stay within the ticket service.
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
+from ignite.app.concerns import DispatchesEvents
+from ignite.app.contracts.event_dispatcher import EventDispatcher
 from ignite.app.contracts.role_repository import RoleRepository
 from ignite.app.contracts.ticket_manager import TicketManager
 from ignite.app.contracts.ticket_repository import TicketRepository
 from ignite.app.enums.role import Role
 from ignite.app.enums.ticket_priority import TicketPriority
 from ignite.app.enums.ticket_status import TicketStatus
+from ignite.app.events import TicketCreated
 from ignite.app.exceptions import (
     InvalidTicketAssigneeError,
     InvalidTicketTransitionError,
@@ -38,23 +41,35 @@ _ALLOWED_TRANSITIONS: dict[TicketStatus, frozenset[TicketStatus]] = {
 }
 
 
-class TicketService(TicketManager):
+class TicketService(DispatchesEvents, TicketManager):
     """Coordinate ticket persistence and lifecycle rules.
 
     Lifecycle and persistence rules stay within the ticket service.
+
+    Attributes:
+        tickets: Ticket repository.
+        roles: Role repository.
+        events: Event dispatcher.
     """
 
     def __init__(
         self,
         tickets: TicketRepository,
         roles: RoleRepository,
+        events: EventDispatcher,
     ) -> None:
         """Store the ticket and role repositories.
 
         Lifecycle and persistence rules stay within the ticket service.
+
+        Args:
+            tickets: Ticket repository.
+            roles: Role repository.
+            events: Event dispatcher.
         """
         self.tickets = tickets
         self.roles = roles
+        self.events = events
 
     async def list(self, filters: TicketFilters) -> Sequence[Ticket]:
         """Return the page of tickets visible to ``viewer_id``.
@@ -116,6 +131,14 @@ class TicketService(TicketManager):
             ],
         )
         created = await self.tickets.add(ticket)
+        await self.dispatch(
+            TicketCreated(
+                ticket_id=created.id,
+                title=created.title,
+                user_id=requester_id,
+                actor_user_id=requester_id,
+            ),
+        )
         return await self.get(created.id)
 
     async def update(
@@ -241,12 +264,14 @@ class TicketService(TicketManager):
             ticket.closed_at = None
 
     async def _validate_assignee(self, user_id: int | None) -> None:
-        """Allow clearing assignment or assigning only to an agent.
+        """Allow clearing assignment or assigning to staff accounts.
 
         Lifecycle and persistence rules stay within the ticket service.
         """
         if user_id is None:
             return
         roles = await self.roles.for_user(user_id)
-        if Role.AGENT.value not in {role.slug for role in roles}:
+        if not {Role.AGENT.value, Role.ADMIN.value}.intersection(
+            role.slug for role in roles
+        ):
             raise InvalidTicketAssigneeError

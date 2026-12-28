@@ -1,6 +1,5 @@
 default: gpt-4o-mini
 defaults:
-  chat: gpt-4o-mini
   embeddings: text-embedding-3-small
 catalog:
   - id: gpt-4o-mini

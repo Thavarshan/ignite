@@ -100,9 +100,11 @@ async def test_ticket_service_enforces_transitions_and_records_history(
         email="ada@example.com",
         password="password123",
     )
+    events = RecordingDispatcher()
     service = TicketService(
         SqlTicketRepository(session),
         SqlRoleRepository(session),
+        events,
     )
     ticket = await service.create(
         requester_id=owner.id,
@@ -118,6 +120,9 @@ async def test_ticket_service_enforces_transitions_and_records_history(
         "The login page rejects my password."
     )
     assert ticket.conversation.messages[0].is_internal is False
+    assert len(events.events) == 1
+    assert events.events[0].event_name == "TicketCreated"
+    assert events.events[0].actor_user_id == owner.id
 
     resolved = await service.update(
         ticket.id,
@@ -183,6 +188,7 @@ async def test_ticket_service_only_assigns_to_agents(
     service = TicketService(
         SqlTicketRepository(session),
         SqlRoleRepository(session),
+        RecordingDispatcher(),
     )
     ticket = await service.create(
         requester_id=requester.id,
@@ -212,6 +218,7 @@ async def test_ticket_private_notes_are_filtered_in_repository(
     service = TicketService(
         SqlTicketRepository(session),
         SqlRoleRepository(session),
+        RecordingDispatcher(),
     )
     ticket = await service.create(
         requester_id=owner.id,

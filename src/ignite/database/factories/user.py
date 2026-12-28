@@ -45,5 +45,5 @@ class UserFactory(Factory[User]):
             "name": name,
             "username": f"{slugify(name)}-{uuid4().hex[:8]}",
             "email": f"{uuid4().hex}@example.com",
-            "password": self.hasher.hash("password"),
+            "password": self.hasher.hash("password123"),
         }

@@ -5,7 +5,7 @@ This module implements the model controller.
 
 from dishka import FromDishka
 
-from ignite.app.ai.model_catalog import ModelCatalog
+from ignite.app.ai.models.model_catalog import ModelCatalog
 from ignite.app.http.controllers.controller import Controller
 from ignite.app.http.resources.model import ModelResource
 from ignite.app.http.resources.models import ModelsResource

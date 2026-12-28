@@ -3,6 +3,7 @@
 # White-box tests exercise the config resolver internals directly.
 
 import os
+import re
 from pathlib import Path
 
 import pytest
@@ -62,6 +63,23 @@ def test_load_config_reads_yaml_files() -> None:
     assert settings.get("app.name") == "Ignite"
     assert settings.get("auth.default") == "api"
     assert config("app.env") == "local"
+
+
+def test_env_example_documents_every_config_override() -> None:
+    """Keep the environment template aligned with YAML placeholders."""
+    root = Path(__file__).resolve().parents[2]
+    placeholders = {
+        name
+        for path in (root / "src" / "ignite" / "config").glob("*.yaml")
+        for name in re.findall(r"\$\{([A-Z][A-Z0-9_]*)", path.read_text())
+    }
+    documented = {
+        line.split("=", maxsplit=1)[0]
+        for line in (root / ".env.example").read_text().splitlines()
+        if "=" in line and not line.lstrip().startswith("#")
+    }
+
+    assert placeholders <= documented
 
 
 def test_app_env_defaults_to_production(

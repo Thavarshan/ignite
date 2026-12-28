@@ -28,6 +28,7 @@ from ignite.app.events.role_updated import RoleUpdated
 from ignite.app.events.thread_created import ThreadCreated
 from ignite.app.events.thread_deleted import ThreadDeleted
 from ignite.app.events.thread_updated import ThreadUpdated
+from ignite.app.events.ticket_created import TicketCreated
 from ignite.app.events.user_authenticated import UserAuthenticated
 from ignite.app.events.user_deleted import UserDeleted
 from ignite.app.events.user_invited import UserInvited
@@ -61,6 +62,7 @@ __all__ = [
     "ThreadCreated",
     "ThreadDeleted",
     "ThreadUpdated",
+    "TicketCreated",
     "UserAuthenticated",
     "UserDeleted",
     "UserInvited",

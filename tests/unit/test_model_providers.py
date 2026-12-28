@@ -7,15 +7,21 @@ from langchain_core.embeddings import Embeddings
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_openai import ChatOpenAI
 
-from ignite.app.ai.factory import (
+from ignite.app.ai.factories.langchain_chat_model_factory import (
     LangChainChatModelFactory,
+)
+from ignite.app.ai.factories.langchain_embedding_model_factory import (
     LangChainEmbeddingModelFactory,
 )
-from ignite.app.ai.model_capability import ModelCapability
-from ignite.app.ai.model_catalog import ModelCatalog
-from ignite.app.ai.model_definition import ModelDefinition
-from ignite.app.ai.model_provider import ModelProviderRegistry
-from ignite.app.ai.openai_adapter import OpenAICompatibleAdapter
+from ignite.app.ai.models.model_capability import ModelCapability
+from ignite.app.ai.models.model_catalog import ModelCatalog
+from ignite.app.ai.models.model_definition import ModelDefinition
+from ignite.app.ai.providers.model_provider_registry import (
+    ModelProviderRegistry,
+)
+from ignite.app.ai.providers.openai_compatible_adapter import (
+    OpenAICompatibleAdapter,
+)
 from ignite.app.exceptions import (
     InvalidConfigError,
     UnsupportedModelCapabilityError,

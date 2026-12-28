@@ -33,5 +33,6 @@ export type {
   UserActivity,
   UserActivityPage,
   WorkflowRun,
+  WorkflowPurpose,
   WorkflowStatus,
 } from "./types";

@@ -10,8 +10,8 @@ from typing import TYPE_CHECKING, TypeVar
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel
 
-from ignite.app.ai.model_capability import ModelCapability
-from ignite.app.ai.safety import AiSafety
+from ignite.app.ai.models.model_capability import ModelCapability
+from ignite.app.ai.security.ai_safety import AiSafety
 from ignite.app.contracts.chat_model import ChatModel
 from ignite.app.contracts.streaming_chat_model import StreamingChatModel
 from ignite.app.contracts.structured_chat_model import StructuredChatModel

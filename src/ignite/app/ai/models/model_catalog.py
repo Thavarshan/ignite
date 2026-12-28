@@ -6,9 +6,9 @@ This module implements the AI model catalog.
 from collections.abc import Mapping
 from typing import Any, cast
 
-from ignite.app.ai.model_capability import ModelCapability
-from ignite.app.ai.model_definition import ModelDefinition
-from ignite.app.ai.model_parameters import ModelParameters
+from ignite.app.ai.models.model_capability import ModelCapability
+from ignite.app.ai.models.model_definition import ModelDefinition
+from ignite.app.ai.models.model_parameters import ModelParameters
 from ignite.app.exceptions.invalid_model_error import InvalidModelError
 from ignite.app.exceptions.unsupported_model_capability_error import (
     UnsupportedModelCapabilityError,

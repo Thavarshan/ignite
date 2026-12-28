@@ -6,9 +6,11 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from ignite.app.ai.cached_chat_model import CachedChatModel
-from ignite.app.ai.factory import LangChainChatModelFactory
-from ignite.app.ai.model_catalog import ModelCatalog
+from ignite.app.ai.factories.langchain_chat_model_factory import (
+    LangChainChatModelFactory,
+)
+from ignite.app.ai.models.cached_chat_model import CachedChatModel
+from ignite.app.ai.models.model_catalog import ModelCatalog
 from ignite.app.cache.drivers import MemoryCache, RedisCache
 from ignite.app.exceptions.invalid_token_error import InvalidTokenError
 from ignite.app.providers.cache import CacheServiceProvider

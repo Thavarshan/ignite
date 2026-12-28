@@ -15,7 +15,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { useApiResource } from "@/hooks/use-api-resource";
 import { useRequireAuth } from "@/hooks/use-require-auth";
 import { useTicketActions } from "@/hooks/use-ticket-actions";
-import { ticketsApi } from "@/lib/api";
+import { ticketsApi, workflowsApi } from "@/lib/api";
 import { useRouter } from "@/lib/router";
 
 /** Support conversation, lifecycle, and staff-only ticket controls. */
@@ -40,7 +40,7 @@ function TicketContent({
   token: string;
   ticketId: number;
 }) {
-  const { can } = useAuth();
+  const { can, isAdmin, roles, user } = useAuth();
   const ticket = useApiResource(
     ticketResourceKey(token, ticketId, "ticket"),
     () => ticketsApi.get(token, ticketId),
@@ -52,6 +52,10 @@ function TicketContent({
   const history = useApiResource(
     ticketResourceKey(token, ticketId, "ticket-history"),
     () => ticketsApi.history(token, ticketId),
+  );
+  const workflowRuns = useApiResource(
+    workflowRunsResourceKey(can, token, ticketId),
+    () => workflowsApi.forTicket(token, ticketId),
   );
   const actions = useTicketActions({
     token,
@@ -106,6 +110,14 @@ function TicketContent({
     );
   }
 
+  const permissions = ticketPermissions(
+    can,
+    isAdmin,
+    roles,
+    Boolean(user),
+    current.assigned_to === null,
+  );
+
   return (
     <TicketFrame
       title={title}
@@ -121,17 +133,31 @@ function TicketContent({
         historyError={history.error}
         onRetryHistory={history.reload}
         canReply={canReply}
-        canUpdate={can("tickets:update")}
+        canViewNotes={permissions.canViewNotes}
+        canAddNote={permissions.canAddNote}
+        canUpdate={permissions.canUpdate}
+        canClaim={permissions.canClaim}
+        claiming={actions.updating}
         message={actions.message}
         sending={actions.sending}
         updating={actions.updating}
         onMessageChange={actions.setMessage}
-        onSend={(event) => {
-          void actions.send(event);
+        onSend={(event, isInternal) => {
+          void actions.send(event, isInternal);
         }}
         onUpdate={(status, priority) => {
           void actions.update(status, priority);
         }}
+        onClaim={() => {
+          if (user) {
+            void actions.claim(user.id);
+          }
+        }}
+        canViewWorkflows={can("workflows:read")}
+        workflowRuns={workflowRuns.data?.data}
+        workflowRunsError={workflowRuns.error}
+        workflowRunsLoading={workflowRuns.loading}
+        onRetryWorkflowRuns={workflowRuns.reload}
       />
     </TicketFrame>
   );
@@ -145,8 +171,40 @@ function ticketResourceKey(
   return ticketId > 0 ? `${resource}:${token}:${ticketId}` : null;
 }
 
+function workflowRunsResourceKey(
+  can: (permission: string) => boolean,
+  token: string,
+  ticketId: number,
+): string | null {
+  return can("workflows:read")
+    ? ticketResourceKey(token, ticketId, "ticket-workflow-runs")
+    : null;
+}
+
 function canReplyToTicket(can: (permission: string) => boolean): boolean {
   return can("tickets:create") || can("tickets:update");
+}
+
+function ticketPermissions(
+  can: (permission: string) => boolean,
+  isAdmin: boolean,
+  roles: string[],
+  hasUser: boolean,
+  isUnassigned: boolean,
+): {
+  canViewNotes: boolean;
+  canAddNote: boolean;
+  canUpdate: boolean;
+  canClaim: boolean;
+} {
+  const canUpdate = can("tickets:update");
+  const isAgentOrAdmin = isAdmin || roles.includes("agent");
+  return {
+    canViewNotes: can("ticket_notes:read"),
+    canAddNote: can("ticket_notes:create") && isAgentOrAdmin,
+    canUpdate,
+    canClaim: hasUser && isUnassigned && canUpdate && isAgentOrAdmin,
+  };
 }
 
 function TicketFrame({

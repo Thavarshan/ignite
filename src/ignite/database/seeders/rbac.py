@@ -14,8 +14,14 @@ from ignite.app.enums.role import Role as RoleName
 from ignite.app.models.role import Role
 from ignite.app.models.user import User
 from ignite.app.policies.access import permission_name_for
+from ignite.app.support.permission_catalog import permission_description_for
 from ignite.app.support.repository import Config
 from ignite.database.seeders.seeder import Seeder
+
+_LEGACY_DEFAULT_DESCRIPTIONS = {
+    Resource.KNOWLEDGE_BASES: "Manage application knowledge base metadata.",
+    Resource.KNOWLEDGE_SOURCES: "Manage approved knowledge sources.",
+}
 
 USER_PERMISSIONS = (
     (Resource.USERS, PermissionAction.READ),
@@ -125,19 +131,32 @@ class RbacSeeder(Seeder):
         await self.role_manager.sync_roles(admin.id, [admin_role.id])
 
     async def _seed_permissions(self) -> dict[str, int]:
-        """Create every catalog permission, reusing existing ones."""
+        """Create or normalize every catalog permission."""
         existing = {
-            permission.name: permission.id
+            permission.name: permission
             for permission in await self.permission_manager.list()
         }
         seeded: dict[str, int] = {}
         for resource in Resource:
             for action in PermissionAction:
                 name = permission_name_for(resource, action)
-                if name in existing:
-                    seeded[name] = existing[name]
+                description = permission_description_for(resource, action)
+                permission = existing.get(name)
+                if permission is not None:
+                    if not permission.description or (
+                        permission.description
+                        == _LEGACY_DEFAULT_DESCRIPTIONS.get(resource)
+                    ):
+                        permission = await self.permission_manager.update(
+                            permission.id,
+                            description=description,
+                        )
+                    seeded[name] = permission.id
                     continue
-                permission = await self.permission_manager.create(name=name)
+                permission = await self.permission_manager.create(
+                    name=name,
+                    description=description,
+                )
                 seeded[name] = permission.id
         return seeded
 

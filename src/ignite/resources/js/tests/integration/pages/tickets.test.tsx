@@ -5,9 +5,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import TicketPage from "@/pages/tickets/[ticketId]";
 import TicketsPage from "@/pages/tickets";
 import { apiUrl, errorBody, getJson } from "../../support/api";
-import { collection, makePermission } from "../../support/fixtures";
+import { collection, makePermission, makeRole } from "../../support/fixtures";
 import { server } from "../../support/server";
-import { signIn } from "../../support/session";
+import { signIn, signInAsAdmin } from "../../support/session";
 import { readBody, renderPage } from "./helpers/render-page";
 
 const mocks = vi.hoisted(() => ({
@@ -98,6 +98,165 @@ describe("support ticket pages", () => {
     ).toBeInTheDocument();
   });
 
+  it("lets an authorized agent claim an unassigned ticket", async () => {
+    mocks.router.pathname = "/tickets/[ticketId]";
+    mocks.router.asPath = "/tickets/14";
+    mocks.router.query = { ticketId: "14" };
+    const bodies: unknown[] = [];
+    server.use(
+      ...signIn({
+        roles: [makeRole({ slug: "agent" })],
+        permissions: ["tickets:read", "tickets:update"].map((name) =>
+          makePermission({ name }),
+        ),
+      }),
+      getJson("/v1/tickets/14", ticket),
+      getJson("/v1/tickets/14/messages", collection([])),
+      getJson("/v1/tickets/14/history", collection([])),
+      getJson("/v1/tickets/14/workflow-runs", collection([])),
+      http.patch(apiUrl("/v1/tickets/14"), async ({ request }) => {
+        bodies.push(await readBody(request));
+        return HttpResponse.json({
+          ...ticket,
+          assigned_to: {
+            id: 1,
+            name: "Ada Lovelace",
+            username: "ada-lovelace",
+          },
+        });
+      }),
+    );
+    renderPage(<TicketPage />);
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Claim ticket" }),
+    );
+
+    await waitFor(() => {
+      expect(bodies).toEqual([{ assigned_to_id: 1 }]);
+    });
+    expect(await screen.findByText("Ticket assigned to you")).toBeVisible();
+  });
+
+  it("lets an administrator claim an unassigned ticket", async () => {
+    mocks.router.pathname = "/tickets/[ticketId]";
+    mocks.router.asPath = "/tickets/14";
+    mocks.router.query = { ticketId: "14" };
+    const bodies: unknown[] = [];
+    server.use(
+      ...signInAsAdmin(),
+      getJson("/v1/tickets/14", ticket),
+      getJson("/v1/tickets/14/messages", collection([])),
+      getJson("/v1/tickets/14/history", collection([])),
+      getJson("/v1/tickets/14/workflow-runs", collection([])),
+      http.patch(apiUrl("/v1/tickets/14"), async ({ request }) => {
+        bodies.push(await readBody(request));
+        return HttpResponse.json({
+          ...ticket,
+          assigned_to: {
+            id: 1,
+            name: "Ada Lovelace",
+            username: "ada-lovelace",
+          },
+        });
+      }),
+    );
+    renderPage(<TicketPage />);
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Claim ticket" }),
+    );
+
+    await waitFor(() => {
+      expect(bodies).toEqual([{ assigned_to_id: 1 }]);
+    });
+  });
+
+  it("lets authorized staff add an internal note", async () => {
+    mocks.router.pathname = "/tickets/[ticketId]";
+    mocks.router.asPath = "/tickets/14";
+    mocks.router.query = { ticketId: "14" };
+    const bodies: unknown[] = [];
+    server.use(
+      ...signIn({
+        roles: [makeRole({ slug: "agent" })],
+        permissions: ["tickets:read", "ticket_notes:create"].map((name) =>
+          makePermission({ name }),
+        ),
+      }),
+      getJson("/v1/tickets/14", ticket),
+      getJson("/v1/tickets/14/messages", collection([])),
+      getJson("/v1/tickets/14/history", collection([])),
+      http.post(apiUrl("/v1/tickets/14/messages"), async ({ request }) => {
+        bodies.push(await readBody(request));
+        return HttpResponse.json(
+          {
+            id: 5,
+            author: { id: 1, name: "Ada Lovelace", username: "ada-lovelace" },
+            body: "Check account history first.",
+            is_internal: true,
+            created_at: ticket.updated_at,
+          },
+          { status: 201 },
+        );
+      }),
+    );
+    renderPage(<TicketPage />);
+
+    await userEvent.type(
+      await screen.findByLabelText("Write an internal note"),
+      "Check account history first.",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Add internal note" }),
+    );
+
+    await waitFor(() => {
+      expect(bodies).toEqual([
+        { body: "Check account history first.", is_internal: true },
+      ]);
+    });
+  });
+
+  it("shows ticket-linked workflow metadata to viewers with workflow access", async () => {
+    mocks.router.pathname = "/tickets/[ticketId]";
+    mocks.router.asPath = "/tickets/14";
+    mocks.router.query = { ticketId: "14" };
+    server.use(
+      ...signIn({
+        permissions: ["tickets:read", "workflows:read"].map((name) =>
+          makePermission({ name }),
+        ),
+      }),
+      getJson("/v1/tickets/14", ticket),
+      getJson("/v1/tickets/14/messages", collection([])),
+      getJson("/v1/tickets/14/history", collection([])),
+      getJson(
+        "/v1/tickets/14/workflow-runs",
+        collection([
+          {
+            run_id: "run-ticket-14",
+            status: "completed",
+            prompt: "Summarize the request",
+            model: "gpt-test",
+            response: "The customer needs account access.",
+            purpose: "summarize",
+            ticket_id: 14,
+            input_tokens: 24,
+            output_tokens: 11,
+          },
+        ]),
+      ),
+    );
+    renderPage(<TicketPage />);
+
+    expect(
+      await screen.findByText("The customer needs account access."),
+    ).toBeVisible();
+    expect(screen.getByText("summarize")).toBeVisible();
+    expect(screen.getByText("24 input · 11 output tokens")).toBeVisible();
+  });
+
   it("shows the customer conversation and sends a public reply", async () => {
     mocks.router.pathname = "/tickets/[ticketId]";
     mocks.router.asPath = "/tickets/14";
@@ -136,7 +295,7 @@ describe("support ticket pages", () => {
     renderPage(<TicketPage />);
 
     expect(await screen.findByText("I cannot access my account.")).toBeVisible();
-    await userEvent.type(screen.getByLabelText("Add a reply"), "Any update?");
+    await userEvent.type(screen.getByLabelText("Write a reply"), "Any update?");
     await userEvent.click(screen.getByRole("button", { name: "Send reply" }));
 
     await waitFor(() => {
@@ -214,7 +373,7 @@ describe("support ticket pages", () => {
     );
     expect(await screen.findByText("Ticket update failed")).toBeVisible();
 
-    await userEvent.type(screen.getByLabelText("Add a reply"), "Please help.");
+    await userEvent.type(screen.getByLabelText("Write a reply"), "Please help.");
     await userEvent.click(screen.getByRole("button", { name: "Send reply" }));
     expect(await screen.findByText("Reply could not be sent")).toBeVisible();
   });

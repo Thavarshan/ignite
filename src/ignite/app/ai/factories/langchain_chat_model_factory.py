@@ -1,6 +1,6 @@
-"""Provider-aware LangChain model factories.
+"""Factory for catalog-selected LangChain chat models.
 
-The factories use catalog metadata to select registered provider adapters.
+The factory applies owner-scoped completion caching when configured.
 """
 
 from __future__ import annotations
@@ -8,24 +8,21 @@ from __future__ import annotations
 import hashlib
 from typing import TYPE_CHECKING
 
-from ignite.app.ai.cached_chat_model import CachedChatModel
-from ignite.app.ai.chat_model import LangChainChatModel
-from ignite.app.ai.embedding_model import LangChainEmbeddingModel
-from ignite.app.ai.model_capability import ModelCapability
-from ignite.app.ai.model_provider import (
+from ignite.app.ai.models.cached_chat_model import CachedChatModel
+from ignite.app.ai.models.langchain_chat_model import LangChainChatModel
+from ignite.app.ai.models.model_capability import ModelCapability
+from ignite.app.ai.providers.model_provider_registry import (
     ModelProviderRegistry,
     default_model_provider_registry,
 )
-from ignite.app.ai.safety import AiSafety
+from ignite.app.ai.security.ai_safety import AiSafety
 from ignite.app.contracts.chat_model_factory import ChatModelFactory
-from ignite.app.contracts.embedding_model_factory import EmbeddingModelFactory
 
 if TYPE_CHECKING:
-    from ignite.app.ai.model_catalog import ModelCatalog
-    from ignite.app.ai.model_definition import ModelDefinition
+    from ignite.app.ai.models.model_catalog import ModelCatalog
+    from ignite.app.ai.models.model_definition import ModelDefinition
     from ignite.app.contracts.cache import Cache
     from ignite.app.contracts.chat_model import ChatModel
-    from ignite.app.contracts.embedding_model import EmbeddingModel
     from ignite.app.support.repository import Config
 
 
@@ -130,49 +127,3 @@ class LangChainChatModelFactory(ChatModelFactory):
         )
         fingerprint = hashlib.sha256(identity.encode()).hexdigest()
         return f"{owner}:{fingerprint}"
-
-
-class LangChainEmbeddingModelFactory(EmbeddingModelFactory):
-    """Create embedding models selected from the configured catalog.
-
-    Embedding models are resolved independently from the chat default.
-    """
-
-    def __init__(
-        self,
-        config: Config,
-        catalog: ModelCatalog,
-        registry: ModelProviderRegistry | None = None,
-    ) -> None:
-        """Store configuration, catalog, and provider registrations.
-
-        Args:
-            config: Application configuration.
-            catalog: Configured model catalog.
-            registry: Registered provider adapters.
-        """
-        self._config = config
-        self._catalog = catalog
-        self._registry = registry or default_model_provider_registry()
-
-    def create(self, model: str) -> EmbeddingModel:
-        """Create embeddings from an explicitly selected catalog model.
-
-        Args:
-            model: Catalog identifier with embedding capability.
-
-        Returns:
-            The provider-independent embedding model adapter.
-        """
-        definition = self._catalog.resolve_definition(
-            model,
-            capability=ModelCapability.EMBEDDINGS,
-        )
-        adapter = self._registry.validate(
-            definition.provider,
-            definition.id,
-            ModelCapability.EMBEDDINGS,
-        )
-        return LangChainEmbeddingModel(
-            adapter.create_embedding_model(definition, self._config),
-        )

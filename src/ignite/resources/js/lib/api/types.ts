@@ -187,6 +187,14 @@ export interface ModelCatalog {
 export type WorkflowStatus =
   "queued" | "running" | "completed" | "failed" | "cancelled";
 
+export type WorkflowPurpose =
+  | "prompt"
+  | "classify"
+  | "draft_reply"
+  | "summarize"
+  | "retrieve_answer"
+  | "agent_task";
+
 export interface WorkflowRun {
   run_id: string;
   status: WorkflowStatus | null;
@@ -194,6 +202,23 @@ export interface WorkflowRun {
   model: string | null;
   response: string | null;
   error: string | null;
+  input_tokens?: number | null;
+  output_tokens?: number | null;
+  purpose?: WorkflowPurpose | null;
+  provider?: string | null;
+  ticket_id?: number | null;
+  conversation_id?: number | null;
+  input_data?: Record<string, unknown> | null;
+  output_data?: Record<string, unknown> | null;
+  correlation_id?: string | null;
+  job_id?: string | null;
+  execution_id?: string | null;
+  prompt_version?: string | null;
+  started_at?: string | null;
+  finished_at?: string | null;
+  duration_ms?: number | null;
+  attempt_count?: number | null;
+  error_code?: string | null;
 }
 
 export interface KnowledgeBase {

@@ -51,6 +51,11 @@ async function openDialog() {
   return screen.findByRole("dialog");
 }
 
+async function chooseSourceType(label: string) {
+  await userEvent.click(screen.getByRole("combobox", { name: "Source type" }));
+  await userEvent.click(await screen.findByRole("option", { name: label }));
+}
+
 describe("KnowledgeSourceDialog", () => {
   it("registers manual text and reports success", async () => {
     let body: unknown;
@@ -111,10 +116,7 @@ describe("KnowledgeSourceDialog", () => {
       name: "Register source",
     });
     await userEvent.type(screen.getByLabelText("Name"), "Help center");
-    await userEvent.selectOptions(
-      screen.getByLabelText("Source type"),
-      "url",
-    );
+    await chooseSourceType("Registered URL");
 
     expect(screen.queryByLabelText("Content")).not.toBeInTheDocument();
     expect(submit).toBeDisabled();
@@ -144,10 +146,7 @@ describe("KnowledgeSourceDialog", () => {
     );
     renderDialog();
     await openDialog();
-    await userEvent.selectOptions(
-      screen.getByLabelText("Source type"),
-      "upload",
-    );
+    await chooseSourceType("Text or Markdown file");
     const upload = screen.getByLabelText("Text or Markdown file");
     await userEvent.upload(
       upload,
@@ -178,10 +177,7 @@ describe("KnowledgeSourceDialog", () => {
   it("rejects files over one megabyte", async () => {
     renderDialog();
     await openDialog();
-    await userEvent.selectOptions(
-      screen.getByLabelText("Source type"),
-      "upload",
-    );
+    await chooseSourceType("Text or Markdown file");
     await userEvent.upload(
       screen.getByLabelText("Text or Markdown file"),
       new File(["x".repeat(1_000_001)], "large.txt", {

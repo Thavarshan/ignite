@@ -79,11 +79,51 @@ function RunDetails({
         </p>
         <CopyButton value={run.run_id} label="Copy run ID" />
       </div>
+      <RunMetadata run={run} />
+      <RunStatusActions run={run} cancelling={cancelling} onCancel={onCancel} />
+      <RunResponse run={run} />
+      <RunFailure run={run} />
+      <RunUsage run={run} />
+      <RunRetry run={run} pollError={pollError} onRetry={onRetry} />
+    </>
+  );
+}
+
+function RunMetadata({ run }: { run: WorkflowRun }) {
+  return (
+    <>
       {run.model ? (
         <p className="text-xs text-muted-foreground">
           Model <Badge variant="outline">{run.model}</Badge>
         </p>
       ) : null}
+      {run.purpose || run.provider ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {run.purpose ? (
+            <Badge variant="outline">{run.purpose.replaceAll("_", " ")}</Badge>
+          ) : null}
+          {run.provider ? (
+            <span className="text-xs text-muted-foreground">
+              Provider: {run.provider}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function RunStatusActions({
+  run,
+  cancelling,
+  onCancel,
+}: {
+  run: WorkflowRun;
+  cancelling: boolean;
+  onCancel: () => void;
+}) {
+  return (
+    <>
       {!isTerminal(run.status) ? (
         <p className="text-muted-foreground">Waiting for the model...</p>
       ) : null}
@@ -97,32 +137,92 @@ function RunDetails({
           {cancelling ? "Cancelling…" : "Cancel run"}
         </Button>
       ) : null}
-      {run.response ? (
-        <div className="space-y-1">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-muted-foreground">
-              Response
-            </p>
-            <CopyButton value={run.response} label="Copy response" />
-          </div>
-          <p className="whitespace-pre-wrap leading-6">{run.response}</p>
-        </div>
-      ) : null}
-      {run.error ? (
-        <p className="whitespace-pre-wrap text-destructive">{run.error}</p>
-      ) : null}
-      {pollError ? (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            onRetry(run.run_id);
-          }}
-        >
-          <RotateCw />
-          Check again
-        </Button>
-      ) : null}
     </>
   );
+}
+
+function RunResponse({ run }: { run: WorkflowRun }) {
+  if (!run.response) return null;
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center justify-between">
+        <p className="text-xs font-medium text-muted-foreground">Response</p>
+        <CopyButton value={run.response} label="Copy response" />
+      </div>
+      <p className="whitespace-pre-wrap leading-6">{run.response}</p>
+    </div>
+  );
+}
+
+function RunFailure({ run }: { run: WorkflowRun }) {
+  if (!run.error) return null;
+  return (
+    <div className="space-y-1">
+      <p className="whitespace-pre-wrap text-destructive">{run.error}</p>
+      {run.error_code ? (
+        <p className="font-mono text-xs text-muted-foreground">
+          {run.error_code}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function RunUsage({ run }: { run: WorkflowRun }) {
+  if (!hasUsageDetails(run)) return null;
+  return (
+    <div className="flex flex-wrap gap-x-4 gap-y-1 border-t pt-3 text-xs text-muted-foreground">
+      {run.input_tokens != null ? (
+        <span>{run.input_tokens.toLocaleString()} input tokens</span>
+      ) : null}
+      {run.output_tokens != null ? (
+        <span>{run.output_tokens.toLocaleString()} output tokens</span>
+      ) : null}
+      {run.duration_ms != null ? (
+        <span>{formatDuration(run.duration_ms)}</span>
+      ) : null}
+      {run.attempt_count != null && run.attempt_count > 1 ? (
+        <span>{run.attempt_count} attempts</span>
+      ) : null}
+    </div>
+  );
+}
+
+function RunRetry({
+  run,
+  pollError,
+  onRetry,
+}: {
+  run: WorkflowRun;
+  pollError: unknown;
+  onRetry: (runId: string) => void;
+}) {
+  if (!pollError) return null;
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={() => {
+        onRetry(run.run_id);
+      }}
+    >
+      <RotateCw />
+      Check again
+    </Button>
+  );
+}
+
+function hasUsageDetails(run: WorkflowRun): boolean {
+  return (
+    run.input_tokens != null ||
+    run.output_tokens != null ||
+    run.duration_ms != null ||
+    run.attempt_count != null
+  );
+}
+
+function formatDuration(duration: number): string {
+  return duration < 1000
+    ? `${duration} ms`
+    : `${(duration / 1000).toFixed(1)} s`;
 }

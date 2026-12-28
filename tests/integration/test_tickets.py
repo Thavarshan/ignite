@@ -59,6 +59,37 @@ async def test_customer_tickets_are_owned_and_have_private_conversations(
     ] == [(None, "open")]
 
 
+async def test_opening_ticket_is_recorded_in_requester_activity(
+    client: httpx.AsyncClient,
+) -> None:
+    """Record a safe ticket-created activity for the requester."""
+    customer = await register_user(client)
+    headers = auth_header(customer["token"])
+    created = await client.post(
+        "/v1/tickets",
+        headers=headers,
+        json={
+            "title": "Cannot access my account",
+            "body": "The private opening message.",
+        },
+    )
+
+    activity = await client.get(
+        f"/v1/users/{customer['user']['username']}/activity",
+        headers=headers,
+    )
+    assert created.status_code == 201
+    assert activity.status_code == 200
+    entries = activity.json()["data"]
+    ticket_activity = next(
+        entry
+        for entry in entries
+        if entry["action"] == "support.ticket_created"
+    )
+    assert ticket_activity["details"] == {"title": "Cannot access my account"}
+    assert "The private opening message." not in activity.text
+
+
 async def test_agent_claims_ticket_and_private_notes_stay_hidden(
     client: httpx.AsyncClient,
 ) -> None:
@@ -110,6 +141,29 @@ async def test_agent_claims_ticket_and_private_notes_stay_hidden(
     ]
     assert len(agent_messages.json()["data"]) == 2
     assert agent_messages.json()["data"][1]["is_internal"] is True
+
+
+async def test_administrator_can_claim_an_unassigned_ticket(
+    client: httpx.AsyncClient,
+) -> None:
+    """Allow an administrator to become the assignee of a queue ticket."""
+    customer = await register_user(client)
+    created = await client.post(
+        "/v1/tickets",
+        headers=auth_header(customer["token"]),
+        json={"title": "Need account assistance", "body": "Please help."},
+    )
+    administrator_headers = await admin_headers(client)
+    administrator = await client.get("/v1/me", headers=administrator_headers)
+
+    claim = await client.patch(
+        f"/v1/tickets/{created.json()['id']}",
+        headers=administrator_headers,
+        json={"assigned_to_id": administrator.json()["id"]},
+    )
+
+    assert claim.status_code == 200
+    assert claim.json()["assigned_to"]["id"] == administrator.json()["id"]
 
 
 async def test_customer_can_reply_publicly_but_cannot_add_private_note(

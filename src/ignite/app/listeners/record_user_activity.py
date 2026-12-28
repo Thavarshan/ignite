@@ -12,6 +12,7 @@ from ignite.app.events import (
     RoleAssigned,
     RoleUnassigned,
     ThreadCreated,
+    TicketCreated,
     UserAuthenticated,
     UserInvited,
     UserLoggedOut,
@@ -60,6 +61,7 @@ class RecordUserActivity(EventListener):
                 UserLoggedOut,
                 PasswordChanged,
                 ThreadCreated,
+                TicketCreated,
                 ReplyCreated,
             ),
         ):
@@ -146,4 +148,10 @@ def _map_content_event(event: Event) -> MappedActivity | None:
         )
     if isinstance(event, ReplyCreated):
         return event.user_id, "content.reply_created", None
+    if isinstance(event, TicketCreated):
+        return (
+            event.user_id,
+            "support.ticket_created",
+            {"title": event.title},
+        )
     return None

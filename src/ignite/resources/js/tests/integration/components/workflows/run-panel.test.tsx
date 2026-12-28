@@ -165,4 +165,75 @@ describe("RunPanel", () => {
 
     expect(onCancel).toHaveBeenCalledOnce();
   });
+
+  it("shows provider metadata, token usage, and cancelling state", () => {
+    render(
+      <RunPanel
+        run={makeRun({
+          status: "queued",
+          model: null,
+          purpose: "draft_reply",
+          provider: "openai",
+          response: "A draft response.",
+          input_tokens: 1200,
+          output_tokens: 340,
+          duration_ms: 2400,
+          attempt_count: 2,
+        })}
+        pollError={null}
+        cancelling
+        onRetry={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("draft reply")).toBeVisible();
+    expect(screen.getByText("Provider: openai")).toBeVisible();
+    expect(screen.getByText("A draft response.")).toBeVisible();
+    expect(screen.getByText("1,200 input tokens")).toBeVisible();
+    expect(screen.getByText("340 output tokens")).toBeVisible();
+    expect(screen.getByText("2.4 s")).toBeVisible();
+    expect(screen.getByText("2 attempts")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Cancelling…" }),
+    ).toBeDisabled();
+  });
+
+  it("shows a provider error code with a failed run", () => {
+    render(
+      <RunPanel
+        run={makeRun({
+          status: "failed",
+          error: "The provider timed out.",
+          error_code: "provider_timeout",
+          response: null,
+        })}
+        pollError={null}
+        cancelling={false}
+        onRetry={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("provider_timeout")).toBeVisible();
+  });
+
+  it("shows a provider without a workflow purpose", () => {
+    render(
+      <RunPanel
+        run={makeRun({
+          status: "running",
+          purpose: null,
+          provider: "openai",
+          response: null,
+        })}
+        pollError={null}
+        cancelling={false}
+        onRetry={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Provider: openai")).toBeVisible();
+  });
 });

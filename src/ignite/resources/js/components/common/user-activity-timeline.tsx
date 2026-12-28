@@ -8,6 +8,7 @@ import {
   MessageCircle,
   MessageSquarePlus,
   ShieldCheck,
+  TicketPlus,
   UserRoundPen,
   UserRoundPlus,
   type LucideIcon,
@@ -64,6 +65,10 @@ const ACTIONS: Record<string, ActivityPresentation> = {
   "content.reply_created": {
     label: "Replied to a discussion",
     icon: MessageCircle,
+  },
+  "support.ticket_created": {
+    label: "Opened a support ticket",
+    icon: TicketPlus,
   },
 };
 
@@ -137,58 +142,104 @@ function ActivityGroups({
   return (
     <div className="space-y-6">
       {groupByDate(entries).map(([date, items]) => (
-        <section key={date} aria-label={date} className="space-y-3">
-          <h3 className="text-sm font-medium text-foreground">{date}</h3>
-          <ol className="relative space-y-4 before:absolute before:bottom-4 before:left-[15px] before:top-4 before:w-px before:bg-border">
-            {items.map((item) => {
-              const presentation = ACTIONS[item.action] ?? DEFAULT_ACTIVITY;
-              const Icon = presentation.icon;
-              const title = item.details?.title;
-              const threadTitle =
-                typeof title === "string" &&
-                item.action === "content.thread_created"
-                  ? title
-                  : null;
-              const actor =
-                item.actor_name && !(isSelf && item.actor_name === profileName)
-                  ? item.actor_name
-                  : null;
-
-              return (
-                <li
-                  key={item.id}
-                  className="relative grid min-w-0 grid-cols-[2rem_minmax(0,1fr)] gap-3"
-                >
-                  <span className="z-10 flex size-8 items-center justify-center rounded-full bg-muted text-muted-foreground ring-4 ring-card">
-                    <Icon aria-hidden="true" className="size-4" />
-                  </span>
-                  <div className="min-w-0 space-y-1 pt-0.5">
-                    <p className="text-sm font-medium leading-snug">
-                      {presentation.label}
-                    </p>
-                    {threadTitle ? (
-                      <p className="break-words text-sm text-muted-foreground">
-                        {threadTitle}
-                      </p>
-                    ) : null}
-                    <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-                      <RelativeTime value={item.occurred_at} />
-                      {actor ? (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span>by {actor}</span>
-                        </>
-                      ) : null}
-                    </p>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        </section>
+        <ActivityDateGroup
+          key={date}
+          date={date}
+          items={items}
+          isSelf={isSelf}
+          profileName={profileName}
+        />
       ))}
     </div>
   );
+}
+
+function ActivityDateGroup({
+  date,
+  items,
+  isSelf,
+  profileName,
+}: {
+  date: string;
+  items: UserActivity[];
+  isSelf: boolean;
+  profileName: string;
+}) {
+  return (
+    <section aria-label={date} className="space-y-3">
+      <h3 className="text-sm font-medium text-foreground">{date}</h3>
+      <ol className="relative space-y-4 before:absolute before:bottom-4 before:left-[15px] before:top-4 before:w-px before:bg-border">
+        {items.map((item) => (
+          <ActivityEntry
+            key={item.id}
+            item={item}
+            isSelf={isSelf}
+            profileName={profileName}
+          />
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function ActivityEntry({
+  item,
+  isSelf,
+  profileName,
+}: {
+  item: UserActivity;
+  isSelf: boolean;
+  profileName: string;
+}) {
+  const presentation = ACTIONS[item.action] ?? DEFAULT_ACTIVITY;
+  const Icon = presentation.icon;
+  const title = activityTitle(item);
+  const actor = activityActor(item, isSelf, profileName);
+
+  return (
+    <li className="relative grid min-w-0 grid-cols-[2rem_minmax(0,1fr)] gap-3">
+      <span className="z-10 flex size-8 items-center justify-center rounded-full bg-muted text-muted-foreground ring-4 ring-card">
+        <Icon aria-hidden="true" className="size-4" />
+      </span>
+      <div className="min-w-0 space-y-1 pt-0.5">
+        <p className="text-sm font-medium leading-snug">{presentation.label}</p>
+        {title ? (
+          <p className="break-words text-sm text-muted-foreground">{title}</p>
+        ) : null}
+        <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+          <RelativeTime value={item.occurred_at} />
+          {actor ? (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>by {actor}</span>
+            </>
+          ) : null}
+        </p>
+      </div>
+    </li>
+  );
+}
+
+function activityTitle(item: UserActivity): string | null {
+  const title = item.details?.title;
+  if (typeof title !== "string") return null;
+  switch (item.action) {
+    case "content.thread_created":
+    case "support.ticket_created":
+      return title;
+    default:
+      return null;
+  }
+}
+
+function activityActor(
+  item: UserActivity,
+  isSelf: boolean,
+  profileName: string,
+): string | null {
+  return item.actor_name && !(isSelf && item.actor_name === profileName)
+    ? item.actor_name
+    : null;
 }
 
 function ActivityPager({
