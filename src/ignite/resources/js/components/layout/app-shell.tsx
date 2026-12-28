@@ -1,7 +1,7 @@
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useState, type ReactNode } from "react";
 import Link from "@/lib/link";
 import { useRouter } from "@/lib/router";
-import { LogOut, Menu, UserRound } from "lucide-react";
+import { ArrowUpRight, Keyboard, LogOut, Menu, UserRound } from "lucide-react";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -11,6 +11,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { CommandMenu } from "@/components/layout/command-menu";
+import { ShortcutsDialog } from "@/components/layout/shortcuts-dialog";
 import { Brand } from "@/components/common/brand";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { Kbd } from "@/components/ui/kbd";
@@ -89,6 +90,19 @@ function navigationItems(
       ? [{ href: "/admin/knowledge", label: "Knowledge base" }]
       : []),
   ];
+}
+
+function footerLabel(href: string): string {
+  const labels: Record<string, string> = {
+    "/dashboard": "Browse channels",
+    "/workflows": "Explore AI workflows",
+    "/tickets": "View support tickets",
+    "/admin/users": "Manage users",
+    "/admin/roles": "Manage roles",
+    "/admin/permissions": "Review permissions",
+    "/admin/knowledge": "Manage knowledge base",
+  };
+  return labels[href] ?? href;
 }
 
 /**
@@ -243,6 +257,10 @@ export function AppShell({
   const router = useRouter();
   const { user, token, logout, can } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const openShortcuts = useCallback(() => {
+    setShortcutsOpen(true);
+  }, []);
   const canAdminister =
     can("users:read") || can("roles:read") || can("permissions:read");
   const navItems = navigationItems(
@@ -266,7 +284,11 @@ export function AppShell({
             <DesktopNav items={navItems} pathname={router.pathname} />
 
             <div className="ml-auto flex items-center gap-2">
-              <CommandMenu token={token} links={navItems} />
+              <CommandMenu
+                token={token}
+                links={navItems}
+                onOpenShortcuts={openShortcuts}
+              />
               <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
                 <SheetTrigger asChild>
                   <Button
@@ -337,18 +359,81 @@ export function AppShell({
           {children}
         </main>
 
-        <footer className="border-t bg-muted/30">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-xs text-muted-foreground sm:px-6">
-            <span>Ignite workspace</span>
-            <span className="flex items-center gap-3">
-              <span>Need help? Ask in a channel.</span>
-              <span className="hidden items-center gap-1 sm:flex">
-                <Kbd>?</Kbd> shortcuts
-              </span>
-            </span>
+        <footer className="border-t bg-muted/20">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="grid gap-9 py-9 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr] lg:gap-12 lg:py-11">
+              <div className="space-y-3">
+                <Brand href="/dashboard" />
+                <p className="max-w-sm text-sm leading-6 text-muted-foreground">
+                  One workspace for thoughtful conversations, customer support,
+                  and the tools that help your team do its best work.
+                </p>
+                <Link
+                  href="/dashboard"
+                  className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Find your team in channels
+                  <ArrowUpRight aria-hidden="true" className="size-4" />
+                </Link>
+              </div>
+
+              <div className="space-y-3">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Workspace
+                </h2>
+                <nav
+                  aria-label="Workspace footer"
+                  className="flex flex-col items-start gap-2"
+                >
+                  {navItems.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className="text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {footerLabel(item.href)}
+                    </Link>
+                  ))}
+                </nav>
+              </div>
+
+              <div className="space-y-3">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Help &amp; account
+                </h2>
+                <Link
+                  href="/account"
+                  className="block w-fit text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Account settings
+                </Link>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-1 gap-2 bg-background"
+                  onClick={openShortcuts}
+                >
+                  <Keyboard aria-hidden="true" />
+                  Keyboard shortcuts
+                  <Kbd>?</Kbd>
+                </Button>
+                <p className="text-xs leading-5 text-muted-foreground">
+                  Jump between pages with <Kbd className="mx-0.5">⌘K</Kbd> or
+                  press <Kbd className="mx-0.5">?</Kbd> for help.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2 border-t py-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+              <p>
+                © {new Date().getFullYear()} Ignite. Made for better teamwork.
+              </p>
+              <p>Keep the conversation moving.</p>
+            </div>
           </div>
         </footer>
       </div>
+      <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
     </TooltipProvider>
   );
 }

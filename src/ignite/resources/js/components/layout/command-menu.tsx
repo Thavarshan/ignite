@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "@/lib/router";
 import { Hash, Keyboard, Search } from "lucide-react";
-import { ShortcutsDialog } from "@/components/layout/shortcuts-dialog";
 import { Button } from "@/components/ui/button";
 import {
   CommandDialog,
@@ -18,6 +17,7 @@ import { channelsApi } from "@/lib/api";
 interface CommandMenuProps {
   token: string | null;
   links: { href: string; label: string }[];
+  onOpenShortcuts: () => void;
 }
 
 function isTyping(target: EventTarget | null): boolean {
@@ -41,10 +41,13 @@ function isHelpKey(event: KeyboardEvent): boolean {
  * Quick-jump palette opened from the header or with Ctrl/Cmd+K. It lists the
  * main pages and the channels, and loads the channels only once it is opened.
  */
-export function CommandMenu({ token, links }: CommandMenuProps) {
+export function CommandMenu({
+  token,
+  links,
+  onOpenShortcuts,
+}: CommandMenuProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [helpOpen, setHelpOpen] = useState(false);
   const channels = useApiResource(
     open && token ? `command-channels:${token}` : null,
     () => channelsApi.list(token ?? "", { limit: 100 }),
@@ -58,14 +61,14 @@ export function CommandMenu({ token, links }: CommandMenuProps) {
         return;
       }
       if (isHelpKey(event)) {
-        setHelpOpen(true);
+        onOpenShortcuts();
       }
     }
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, []);
+  }, [onOpenShortcuts]);
 
   function go(href: string) {
     setOpen(false);
@@ -126,7 +129,7 @@ export function CommandMenu({ token, links }: CommandMenuProps) {
               value="help keyboard shortcuts"
               onSelect={() => {
                 setOpen(false);
-                setHelpOpen(true);
+                onOpenShortcuts();
               }}
             >
               <Keyboard />
@@ -151,7 +154,6 @@ export function CommandMenu({ token, links }: CommandMenuProps) {
           ) : null}
         </CommandList>
       </CommandDialog>
-      <ShortcutsDialog open={helpOpen} onOpenChange={setHelpOpen} />
     </>
   );
 }

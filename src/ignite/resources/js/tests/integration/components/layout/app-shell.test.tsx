@@ -55,8 +55,23 @@ describe("AppShell", () => {
       screen.getByRole("heading", { level: 1, name: "Channels" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Page content")).toBeInTheDocument();
-    expect(screen.getByText("Ignite workspace")).toBeInTheDocument();
     await screen.findByText("AL");
+
+    const footer = screen.getByRole("contentinfo");
+    expect(
+      within(footer).getByRole("link", {
+        name: "Find your team in channels",
+      }),
+    ).toHaveAttribute("href", "/dashboard");
+    expect(
+      within(footer).getByRole("navigation", { name: "Workspace footer" }),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      within(footer).getByRole("button", { name: /Keyboard shortcuts/ }),
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Keyboard shortcuts" }),
+    ).toBeInTheDocument();
   });
 
   it("shows the description only when one is given", async () => {
@@ -398,7 +413,9 @@ describe("AppShell", () => {
     });
 
     await userEvent.keyboard("{Control>}k{/Control}");
-    await userEvent.click(await screen.findByText("Keyboard shortcuts"));
+    await userEvent.click(
+      await screen.findByRole("option", { name: "Keyboard shortcuts" }),
+    );
     expect(
       await screen.findByRole("heading", { name: "Keyboard shortcuts" }),
     ).toBeInTheDocument();
