@@ -43,7 +43,7 @@ test("an administrator queues a workflow run and sees it in their runs", async (
     page.getByRole("heading", { level: 1, name: "AI workflows" }),
   ).toBeVisible();
 
-  await page.getByLabel("Prompt").fill(prompt);
+  await page.getByLabel("Prompt", { exact: true }).fill(prompt);
   await page.getByRole("button", { name: "Run workflow" }).click();
 
   await expect(page.getByText("Workflow queued")).toBeVisible();

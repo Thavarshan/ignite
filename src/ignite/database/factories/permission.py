@@ -28,16 +28,18 @@ class PermissionFactory(Factory[Permission]):
         Returns:
             Default attributes for a permission.
         """
-        resource = Resource(
-            self.faker.random_element([item.value for item in Resource]),
-        )
-        action = PermissionAction(
-            self.faker.random_element(
-                [item.value for item in PermissionAction],
+        name = self.faker.unique.random_element(
+            tuple(
+                f"{resource.value}:{action.value}"
+                for resource in Resource
+                for action in PermissionAction
             ),
         )
+        resource_name, action_name = name.split(":")
+        resource = Resource(resource_name)
+        action = PermissionAction(action_name)
         return {
-            "name": f"{resource.value}:{action.value}",
+            "name": name,
             "resource": resource,
             "action": action.value,
             "description": permission_description_for(resource, action),
