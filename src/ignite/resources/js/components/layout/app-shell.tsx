@@ -92,17 +92,18 @@ function navigationItems(
   ];
 }
 
+const FOOTER_LABELS = new Map<string, string>([
+  ["/dashboard", "Browse channels"],
+  ["/workflows", "Explore AI workflows"],
+  ["/tickets", "View support tickets"],
+  ["/admin/users", "Manage users"],
+  ["/admin/roles", "Manage roles"],
+  ["/admin/permissions", "Review permissions"],
+  ["/admin/knowledge", "Manage knowledge base"],
+]);
+
 function footerLabel(href: string): string {
-  const labels: Record<string, string> = {
-    "/dashboard": "Browse channels",
-    "/workflows": "Explore AI workflows",
-    "/tickets": "View support tickets",
-    "/admin/users": "Manage users",
-    "/admin/roles": "Manage roles",
-    "/admin/permissions": "Review permissions",
-    "/admin/knowledge": "Manage knowledge base",
-  };
-  return labels[href] ?? href;
+  return FOOTER_LABELS.get(href) ?? href;
 }
 
 /**

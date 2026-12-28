@@ -44,6 +44,7 @@ import { useRequireAuth } from "@/hooks/use-require-auth";
 import { useSaveAction } from "@/hooks/use-save-action";
 import {
   knowledgeApi,
+  type KnowledgeBase,
   type KnowledgeDocument,
   type KnowledgeSource,
 } from "@/lib/api";
@@ -63,11 +64,12 @@ export default function AdminKnowledgePage() {
 function KnowledgeContent({ token }: { token: string }) {
   const { can } = useAuth();
   const allowed = can("knowledge_sources:read");
-  const base = useApiResource(allowed ? `knowledge-base:${token}` : null, () =>
-    knowledgeApi.base(token),
+  const base = useApiResource(
+    authorizedResourceKey(allowed, "knowledge-base", token),
+    () => knowledgeApi.base(token),
   );
   const sources = useApiResource(
-    allowed ? `knowledge-sources:${token}` : null,
+    authorizedResourceKey(allowed, "knowledge-sources", token),
     () => knowledgeApi.sources(token),
   );
 
@@ -88,17 +90,13 @@ function KnowledgeContent({ token }: { token: string }) {
           }}
           skeleton={<ListSkeleton rows={2} rowClassName="h-28 w-full" />}
         >
-          {base.data ? (
-            <>
-              <KnowledgeSummary sources={sources.data?.data ?? []} />
-              <KnowledgeBaseSettings
-                base={base.data}
-                canUpdate={can("knowledge_bases:update")}
-                token={token}
-                onSaved={base.reload}
-              />
-            </>
-          ) : null}
+          <KnowledgeBaseOverview
+            base={base.data}
+            sources={sources.data?.data ?? []}
+            canUpdate={can("knowledge_bases:update")}
+            token={token}
+            onSaved={base.reload}
+          />
           <SourcesPanel
             allowed={allowed}
             token={token}
@@ -113,6 +111,41 @@ function KnowledgeContent({ token }: { token: string }) {
           />
         </ResourceView>
       </AppShell>
+    </>
+  );
+}
+
+function authorizedResourceKey(
+  allowed: boolean,
+  resource: "knowledge-base" | "knowledge-sources",
+  token: string,
+): string | null {
+  return allowed ? `${resource}:${token}` : null;
+}
+
+function KnowledgeBaseOverview({
+  base,
+  sources,
+  canUpdate,
+  token,
+  onSaved,
+}: {
+  base: KnowledgeBase | null | undefined;
+  sources: KnowledgeSource[];
+  canUpdate: boolean;
+  token: string;
+  onSaved: () => void;
+}) {
+  if (!base) return null;
+  return (
+    <>
+      <KnowledgeSummary sources={sources} />
+      <KnowledgeBaseSettings
+        base={base}
+        canUpdate={canUpdate}
+        token={token}
+        onSaved={onSaved}
+      />
     </>
   );
 }
@@ -409,48 +442,7 @@ function SourceCard({
   return (
     <Card>
       <CardHeader className="gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0 space-y-1">
-          <div className="flex items-start gap-3">
-            <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground [&_svg]:size-4">
-              {source.source_type === "url" ? <Link2 /> : <FileText />}
-            </span>
-            <div className="min-w-0 space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <CardTitle>{source.name}</CardTitle>
-                <Badge
-                  variant={
-                    source.status === "failed" ? "destructive" : "outline"
-                  }
-                  className={`capitalize ${
-                    source.status === "pending"
-                      ? "border-warning/30 bg-warning/10 text-warning"
-                      : source.status === "ready"
-                        ? "border-success/30 bg-success/10 text-success"
-                        : ""
-                  }`}
-                >
-                  {source.status}
-                </Badge>
-                <Badge variant="secondary">
-                  {sourceTypeLabel(source.source_type)}
-                </Badge>
-                <Badge variant={source.enabled ? "outline" : "secondary"}>
-                  {source.enabled ? "Enabled" : "Disabled"}
-                </Badge>
-              </div>
-              <CardDescription className="break-all">
-                {source.origin_uri ??
-                  `${source.content_type ?? "Text"} · version ${source.version}`}
-                {` · ${source.document_count} document version${source.document_count === 1 ? "" : "s"}`}
-              </CardDescription>
-            </div>
-          </div>
-          {source.ingestion_error ? (
-            <p className="rounded-lg bg-destructive/5 px-3 py-2 text-sm text-destructive sm:ml-12">
-              {source.ingestion_error}
-            </p>
-          ) : null}
-        </div>
+        <SourceCardDetails source={source} />
         <div
           className="flex flex-wrap items-center gap-1"
           role="group"
@@ -510,6 +502,50 @@ function SourceCard({
     </Card>
   );
 }
+
+function SourceCardDetails({ source }: { source: KnowledgeSource }) {
+  return (
+    <div className="min-w-0 space-y-1">
+      <div className="flex items-start gap-3">
+        <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground [&_svg]:size-4">
+          {source.source_type === "url" ? <Link2 /> : <FileText />}
+        </span>
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <CardTitle>{source.name}</CardTitle>
+            <Badge
+              variant={source.status === "failed" ? "destructive" : "outline"}
+              className={`capitalize ${SOURCE_STATUS_CLASSES.get(source.status) ?? ""}`}
+            >
+              {source.status}
+            </Badge>
+            <Badge variant="secondary">
+              {sourceTypeLabel(source.source_type)}
+            </Badge>
+            <Badge variant={source.enabled ? "outline" : "secondary"}>
+              {source.enabled ? "Enabled" : "Disabled"}
+            </Badge>
+          </div>
+          <CardDescription className="break-all">
+            {source.origin_uri ??
+              `${source.content_type ?? "Text"} · version ${source.version}`}
+            {` · ${source.document_count} document version${source.document_count === 1 ? "" : "s"}`}
+          </CardDescription>
+        </div>
+      </div>
+      {source.ingestion_error ? (
+        <p className="rounded-lg bg-destructive/5 px-3 py-2 text-sm text-destructive sm:ml-12">
+          {source.ingestion_error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+const SOURCE_STATUS_CLASSES = new Map<KnowledgeSource["status"], string>([
+  ["pending", "border-warning/30 bg-warning/10 text-warning"],
+  ["ready", "border-success/30 bg-success/10 text-success"],
+]);
 
 function sourceTypeLabel(sourceType: KnowledgeSource["source_type"]): string {
   switch (sourceType) {
