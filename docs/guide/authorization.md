@@ -146,11 +146,14 @@ bypassing checks, so its effective permission list is complete.
 Agents may work the visible support-ticket queue and are also read/create
 automation accounts for content generation;
 regular users manage their own account and their own forum content.
-Users and agents may create and view only their own workflow runs;
-administrators may view any run.
+Users and agents may view their own workflow runs and runs attached to tickets
+they can view; administrators may view any run. Ticket-linked creation and
+history use `TicketPolicy`, keeping private support conversations separate
+from public forum content.
 Registration stays public (no `users:create` gate). Workflow runs require
 `workflows:read` to list or view an owned run and `workflows:create` to submit
-one; the model catalog remains authenticated-only.
+one; creators may cancel their own queued runs. The model catalog remains
+authenticated-only.
 
 ### Why every user can list roles and permissions
 

@@ -5,13 +5,15 @@ This module implements the sQLAlchemy workflow run repository.
 
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
+from uuid import UUID
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 
 from ignite.app.contracts.workflow_run_repository import (
     WorkflowRunRepository,
 )
+from ignite.app.enums.workflow_run_status import WorkflowRunStatus
 from ignite.app.models.workflow_run import WorkflowRunRecord
 from ignite.app.pagination.page import Page
 from ignite.app.repositories.pagination import paginate
@@ -61,12 +63,14 @@ class SqlWorkflowRunRepository(
         self,
         user_id: int,
         key: str,
+        scope: str = "prompt",
     ) -> WorkflowRunRecord | None:
         """Return the run that ``user_id`` stored under ``key``, or ``None``.
 
         Args:
             user_id: Identifier of the user who owns the run.
             key: Idempotency key supplied with the request.
+            scope: Operation and resource context for the key.
 
         Returns:
             The run stored under ``key``, or ``None``.
@@ -75,6 +79,7 @@ class SqlWorkflowRunRepository(
             select(WorkflowRunRecord)
             .where(
                 WorkflowRunRecord.user_id == user_id,
+                WorkflowRunRecord.idempotency_scope == scope,
                 WorkflowRunRecord.idempotency_key == key,
             )
             .limit(1),
@@ -107,6 +112,7 @@ class SqlWorkflowRunRepository(
             existing = await self.find_by_idempotency_key(
                 instance.user_id,
                 instance.idempotency_key,
+                instance.idempotency_scope or "prompt",
             )
             if existing is None:
                 raise
@@ -138,6 +144,120 @@ class SqlWorkflowRunRepository(
             ),
         )
         return int(result or 0)
+
+    async def for_ticket(
+        self,
+        ticket_id: int,
+    ) -> Sequence[WorkflowRunRecord]:
+        """Return runs associated with ``ticket_id``, newest first.
+
+        Args:
+            ticket_id: Support ticket identifier.
+
+        Returns:
+            Runs associated with the ticket.
+        """
+        result = await self.session.scalars(
+            select(WorkflowRunRecord)
+            .where(WorkflowRunRecord.ticket_id == ticket_id)
+            .order_by(
+                WorkflowRunRecord.created_at.desc(),
+                WorkflowRunRecord.id.desc(),
+            ),
+        )
+        return list(result.all())
+
+    async def claim(
+        self,
+        run_id: UUID,
+        *,
+        execution_id: UUID,
+        started_at: datetime,
+    ) -> WorkflowRunRecord | None:
+        """Atomically claim a queued or retryable failed run.
+
+        Args:
+            run_id: Workflow run identifier.
+            execution_id: Identifier assigned to this graph attempt.
+            started_at: Time the attempt starts.
+
+        Returns:
+            The claimed run, or ``None`` if its state changed.
+        """
+        async with self.transaction():
+            result = await self.session.execute(
+                update(WorkflowRunRecord)
+                .where(
+                    WorkflowRunRecord.id == run_id,
+                    WorkflowRunRecord.status.in_(
+                        [
+                            WorkflowRunStatus.QUEUED,
+                            WorkflowRunStatus.FAILED,
+                        ],
+                    ),
+                )
+                .values(
+                    status=WorkflowRunStatus.RUNNING,
+                    started_at=started_at,
+                    finished_at=None,
+                    error=None,
+                    error_code=None,
+                    execution_id=execution_id,
+                    attempt_count=WorkflowRunRecord.attempt_count + 1,
+                    updated_at=started_at,
+                )
+                .returning(WorkflowRunRecord.id),
+            )
+            if result.scalar_one_or_none() is None:
+                return None
+            record = await self.session.scalars(
+                select(WorkflowRunRecord)
+                .where(WorkflowRunRecord.id == run_id)
+                .execution_options(populate_existing=True),
+            )
+            return record.one_or_none()
+
+    async def cancel_queued(
+        self,
+        run_id: UUID,
+        *,
+        user_id: int,
+        cancelled_at: datetime,
+    ) -> WorkflowRunRecord | None:
+        """Atomically cancel a queued run before a worker claims it.
+
+        Args:
+            run_id: Workflow run identifier.
+            user_id: Owner of the run.
+            cancelled_at: Time the run was cancelled.
+
+        Returns:
+            The cancelled run, or ``None`` if it was not queued.
+        """
+        async with self.transaction():
+            result = await self.session.execute(
+                update(WorkflowRunRecord)
+                .where(
+                    WorkflowRunRecord.id == run_id,
+                    WorkflowRunRecord.user_id == user_id,
+                    WorkflowRunRecord.status == WorkflowRunStatus.QUEUED,
+                )
+                .values(
+                    status=WorkflowRunStatus.CANCELLED,
+                    cancelled_at=cancelled_at,
+                    finished_at=cancelled_at,
+                    updated_at=cancelled_at,
+                )
+                .returning(WorkflowRunRecord.id),
+            )
+            if result.scalar_one_or_none() is None:
+                return None
+            record = await self.session.scalars(
+                select(WorkflowRunRecord)
+                .where(WorkflowRunRecord.id == run_id)
+                .execution_options(populate_existing=True),
+            )
+            return record.one_or_none()
 
     async def prune_older_than(self, retention_days: int) -> int:
         """Delete workflow data beyond its configured retention age.

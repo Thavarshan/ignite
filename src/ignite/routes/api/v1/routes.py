@@ -65,6 +65,14 @@ routes.get("/workflows/runs/{run_id}", (WorkflowController, "show")).middleware(
     authenticate,
 )
 routes.post(
+    "/workflows/runs/{run_id}/cancel",
+    (WorkflowController, "cancel"),
+).middleware(authenticate, throttle_writes)
+routes.get(
+    "/tickets/{ticket_id}/workflow-runs",
+    (WorkflowController, "ticket_runs"),
+).middleware(authenticate)
+routes.post(
     "/logout",
     (AuthController, "logout"),
     status_code=status.HTTP_204_NO_CONTENT,

@@ -20,6 +20,7 @@ class RunWorkflowJob(Job):
     Attributes:
         run_id: Identifier of the workflow run.
         user_id: Identifier of the user.
+        correlation_id: Stable trace identifier for workflow logs.
     """
 
     queue = Queue.AI
@@ -29,6 +30,7 @@ class RunWorkflowJob(Job):
 
     run_id: UUID
     user_id: int
+    correlation_id: UUID | None = None
 
     async def handle(
         self,
@@ -45,5 +47,7 @@ class RunWorkflowJob(Job):
         )
         logger.info(
             "workflow_completed",
+            workflow_run_id=str(self.run_id),
+            correlation_id=str(self.correlation_id or self.run_id),
             response_chars=len(response),
         )

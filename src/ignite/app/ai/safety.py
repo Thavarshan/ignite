@@ -8,7 +8,7 @@ on a classifier to make untrusted content safe.
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from ignite.app.exceptions.ai_content_error import AIContentError
 from ignite.app.exceptions.invalid_config_error import InvalidConfigError
@@ -124,12 +124,50 @@ class AiSafety:
             text = _CARD.sub(_redact_card, text)
         return text
 
+    def redact_data(self, value: object) -> object:
+        """Redact sensitive text recursively from JSON-compatible data.
+
+        Returns:
+            The redacted JSON-compatible value.
+        """
+        if isinstance(value, str):
+            return self.redact(value)
+        if isinstance(value, list):
+            list_values = cast("list[object]", value)
+            return [self.redact_data(item) for item in list_values]
+        if isinstance(value, dict):
+            dict_values = cast("dict[object, object]", value)
+            return {
+                str(key): (
+                    "[REDACTED]"
+                    if _sensitive_key(str(key))
+                    else self.redact_data(item)
+                )
+                for key, item in dict_values.items()
+            }
+        return value
+
 
 def _redact_phone(match: re.Match[str]) -> str:
     """Redact phone-like values without masking short dates or IDs."""
     value = match.group()
     digits = sum(character.isdigit() for character in value)
     return "[REDACTED_PHONE]" if 9 <= digits <= 15 else value
+
+
+def _sensitive_key(key: str) -> bool:
+    """Return whether a structured field name suggests a secret."""
+    normalized = key.casefold().replace("-", "_")
+    return any(
+        marker in normalized
+        for marker in (
+            "password",
+            "secret",
+            "api_key",
+            "token",
+            "credential",
+        )
+    )
 
 
 def _redact_card(match: re.Match[str]) -> str:

@@ -65,12 +65,14 @@ class WorkflowRunRepository(Protocol):
         self,
         user_id: int,
         key: str,
+        scope: str,
     ) -> WorkflowRunRecord | None:
         """Return the run that ``user_id`` stored under ``key``, or ``None``.
 
         Args:
             user_id: Identifier of the user who owns the run.
             key: Idempotency key supplied with the request.
+            scope: Operation and resource context for the key.
 
         Returns:
             The run stored under ``key``, or ``None``.
@@ -111,6 +113,55 @@ class WorkflowRunRepository(Protocol):
 
         Returns:
             The input and output tokens recorded on those runs.
+        """
+        ...
+
+    async def for_ticket(self, ticket_id: int) -> Sequence[WorkflowRunRecord]:
+        """Return runs associated with a ticket, newest first.
+
+        Args:
+            ticket_id: Support ticket identifier.
+
+        Returns:
+            Runs associated with the ticket.
+        """
+        ...
+
+    async def claim(
+        self,
+        run_id: UUID,
+        *,
+        execution_id: UUID,
+        started_at: datetime,
+    ) -> WorkflowRunRecord | None:
+        """Atomically claim a queued or failed run for execution.
+
+        Args:
+            run_id: Workflow run identifier.
+            execution_id: Identifier assigned to this graph attempt.
+            started_at: Time the attempt starts.
+
+        Returns:
+            The claimed run, or ``None`` if its state changed.
+        """
+        ...
+
+    async def cancel_queued(
+        self,
+        run_id: UUID,
+        *,
+        user_id: int,
+        cancelled_at: datetime,
+    ) -> WorkflowRunRecord | None:
+        """Atomically cancel a queued run owned by ``user_id``.
+
+        Args:
+            run_id: Workflow run identifier.
+            user_id: Owner of the run.
+            cancelled_at: Time the run was cancelled.
+
+        Returns:
+            The cancelled run, or ``None`` if it was not queued.
         """
         ...
 
