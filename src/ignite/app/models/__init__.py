@@ -12,6 +12,10 @@ from ignite.app.models.rate_limit import RateLimitRecord
 from ignite.app.models.reply import Reply
 from ignite.app.models.role import Role
 from ignite.app.models.thread import Thread
+from ignite.app.models.ticket import Ticket
+from ignite.app.models.ticket_conversation import TicketConversation
+from ignite.app.models.ticket_message import TicketMessage
+from ignite.app.models.ticket_status_history import TicketStatusHistory
 from ignite.app.models.user import User
 from ignite.app.models.user_activity import UserActivityRecord
 from ignite.app.models.workflow_run import WorkflowRunRecord
@@ -26,6 +30,10 @@ __all__ = [
     "Reply",
     "Role",
     "Thread",
+    "Ticket",
+    "TicketConversation",
+    "TicketMessage",
+    "TicketStatusHistory",
     "User",
     "UserActivityRecord",
     "WorkflowRunRecord",

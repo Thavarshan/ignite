@@ -34,6 +34,8 @@ USER_PERMISSIONS = (
     (Resource.REPLIES, PermissionAction.DELETE),
     (Resource.WORKFLOWS, PermissionAction.READ),
     (Resource.WORKFLOWS, PermissionAction.CREATE),
+    (Resource.TICKETS, PermissionAction.READ),
+    (Resource.TICKETS, PermissionAction.CREATE),
 )
 
 AGENT_PERMISSIONS = (
@@ -47,6 +49,10 @@ AGENT_PERMISSIONS = (
     (Resource.REPLIES, PermissionAction.CREATE),
     (Resource.WORKFLOWS, PermissionAction.READ),
     (Resource.WORKFLOWS, PermissionAction.CREATE),
+    (Resource.TICKETS, PermissionAction.READ),
+    (Resource.TICKETS, PermissionAction.UPDATE),
+    (Resource.TICKET_NOTES, PermissionAction.READ),
+    (Resource.TICKET_NOTES, PermissionAction.CREATE),
 )
 
 

@@ -8,6 +8,7 @@ from ignite.app.policies.permission import PermissionPolicy
 from ignite.app.policies.reply import ReplyPolicy
 from ignite.app.policies.role import RolePolicy
 from ignite.app.policies.thread import ThreadPolicy
+from ignite.app.policies.ticket import TicketPolicy
 from ignite.app.policies.user import UserPolicy
 from ignite.app.policies.workflow_run import WorkflowRunPolicy
 
@@ -17,6 +18,7 @@ __all__ = [
     "ReplyPolicy",
     "RolePolicy",
     "ThreadPolicy",
+    "TicketPolicy",
     "UserPolicy",
     "WorkflowRunPolicy",
 ]

@@ -36,20 +36,18 @@ Implemented today:
 - Quality gates: strict typing, linting, architecture contracts, and a
   95% branch-coverage requirement in CI.
 
-## Next: tickets and routing
+## Next: ticket operations and routing
 
-Planned:
+In progress:
 
-- A first-class ticket model — conversation, status, priority, assignee,
-  and timestamps — built alongside (not silently renamed from) the
-  current channel/thread primitives.
-- Multi-tenant workspaces and organisations, with membership and
-  workspace-scoped permissions extending the existing RBAC model.
-- Customer, agent, and administrator experiences: raise and follow a
-  ticket, work an assigned queue, and administer teams and routing.
+- The first-class single-tenant ticket model, lifecycle, conversation, and
+  private staff notes, kept distinct from the existing forum.
+- Customer and agent ticket API operations: create and follow tickets,
+  work the unassigned or assigned queue, and record status history.
+- Customer, agent, and administrator web experiences over the ticket API.
 - Team assignment and routing rules, generalising today's least-loaded
-  agent assignment in the `support` channel.
-- Ticket views, filters, and operational visibility over the queue.
+  agent assignment in the legacy `support` forum channel.
+- SLA tracking and operational visibility over the ticket queue.
 
 ## Later: AI assistance and agents
 

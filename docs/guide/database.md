@@ -97,6 +97,43 @@ class HasTimestamps:
 | `assigned_to_id` | integer | Nullable; agent assigned to support threads; indexed |
 | `created_at`, `updated_at` | timestamptz | Server defaults |
 
+### `tickets`
+
+Support tickets are separate from public forum threads. This single-tenant
+domain has no workspace or tenant key; `requester_id` and `assigned_to_id`
+scope access through the ticket policy.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | integer | Primary key and current public ticket number |
+| `requester_id` | integer | Required; cascades when the requester is deleted |
+| `assigned_to_id` | integer | Nullable; set null if an agent is deleted |
+| `title` | varchar(255) | Required |
+| `category`, `team` | varchar(100) | Nullable queue metadata |
+| `source` | varchar(32) | Defaults to `portal` |
+| `status`, `priority` | varchar(32) | Lifecycle and queue priority |
+| `resolved_at`, `closed_at` | timestamptz | Nullable lifecycle timestamps |
+| `created_at`, `updated_at` | timestamptz | Server defaults |
+
+### `ticket_conversations` and `ticket_messages`
+
+Every ticket has one private conversation. Messages are public by default;
+`is_internal` marks staff-only notes. Author deletion retains the message and
+sets `author_id` to null.
+
+| Table | Important columns |
+| --- | --- |
+| `ticket_conversations` | `id`, unique `ticket_id`, `created_at`, `updated_at` |
+| `ticket_messages` | `id`, `conversation_id`, nullable `author_id`, `body`, `is_internal`, timestamps |
+
+### `ticket_status_history`
+
+Each status change records its actor, previous and requested status, optional
+internal reason, and creation time. The public history resource deliberately
+omits the reason.
+
+### `roles`
+
 ### `roles`
 
 | Column | Type | Notes |
