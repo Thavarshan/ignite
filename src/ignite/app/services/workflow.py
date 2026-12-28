@@ -168,7 +168,6 @@ class WorkflowService(WorkflowRunner, WorkflowManager):
             The recorded run, and whether this call created it.
         """
         prompt = self._safety.prepare_input(prompt)
-        await self._runs.prune_older_than(self._safety.retention_days)
         return await self._runs.add_or_find(
             WorkflowRunRecord(
                 id=uuid4(),
@@ -240,6 +239,14 @@ class WorkflowService(WorkflowRunner, WorkflowManager):
             lambda: WorkflowRunNotFoundError(str(run_id)),
         )
         raise InvalidWorkflowRunTransitionError(current.status, "cancelled")
+
+    async def prune_expired(self) -> int:
+        """Delete workflow records beyond their configured retention age.
+
+        Returns:
+            The number of deleted records.
+        """
+        return await self._runs.prune_older_than(self._safety.retention_days)
 
     async def run(
         self,

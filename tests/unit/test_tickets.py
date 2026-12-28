@@ -145,6 +145,15 @@ async def test_ticket_service_enforces_transitions_and_records_history(
     assert reopened.status == TicketStatus.OPEN.value
     assert reopened.resolved_at is None
     assert reopened.priority == TicketPriority.HIGH.value
+    count_before = len(events.events)
+    await service.update(
+        ticket.id,
+        changes=TicketChanges(
+            actor_id=owner.id,
+            priority=TicketPriority.HIGH,
+        ),
+    )
+    assert len(events.events) == count_before
     history = await service.status_history(ticket.id)
     assert [(item.from_status, item.to_status) for item in history] == [
         (None, TicketStatus.OPEN.value),
@@ -160,6 +169,7 @@ async def test_ticket_service_enforces_transitions_and_records_history(
         ),
     )
     assert closed.closed_at is not None
+    assert any(e.event_name == "TicketUpdated" for e in events.events)
     with pytest.raises(InvalidTicketTransitionError):
         await service.update(
             ticket.id,
@@ -215,10 +225,11 @@ async def test_ticket_private_notes_are_filtered_in_repository(
         email="ada@example.com",
         password="password123",
     )
+    dispatcher = RecordingDispatcher()
     service = TicketService(
         SqlTicketRepository(session),
         SqlRoleRepository(session),
-        RecordingDispatcher(),
+        dispatcher,
     )
     ticket = await service.create(
         requester_id=owner.id,
@@ -230,6 +241,11 @@ async def test_ticket_private_notes_are_filtered_in_repository(
         author_id=owner.id,
         body="Internal diagnostic details",
         is_internal=True,
+    )
+    assert any(
+        e.event_name == "TicketMessageCreated"
+        and getattr(e, "is_internal", False)
+        for e in dispatcher.events
     )
     public_messages = await service.messages(
         ticket.id,

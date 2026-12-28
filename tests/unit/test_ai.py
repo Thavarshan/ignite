@@ -697,7 +697,7 @@ async def test_workflow_runner_rejects_a_job_with_the_wrong_owner(
 async def test_workflow_reservation_prunes_expired_prompt_and_response(
     session: AsyncSession,
 ) -> None:
-    """Enforce configured retention during new-run reservation."""
+    """Enforce configured retention during explicit pruning."""
     runs = SqlWorkflowRunRepository(session)
     owner_id = await create_owner(session)
     expired = await runs.add(
@@ -713,12 +713,9 @@ async def test_workflow_reservation_prunes_expired_prompt_and_response(
     await session.flush()
     service = WorkflowService(cast("Any", FakeChatModelFactory()), runs)
 
-    await service.reserve(
-        user_id=owner_id,
-        prompt="new prompt",
-        model="gpt-4o-mini",
-    )
+    deleted = await service.prune_expired()
 
+    assert deleted == 1
     assert await runs.find(expired.id) is None
 
 

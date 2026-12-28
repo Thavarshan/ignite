@@ -47,6 +47,7 @@ nav = [
     { "User endpoints" = "api/users.md" },
     { "Conversation endpoints" = "api/forum.md" },
     { "Ticket endpoints" = "api/tickets.md" },
+    { "Knowledge base endpoints" = "api/knowledge.md" },
     { "Role endpoints" = "api/roles.md" },
     { "Permission endpoints" = "api/permissions.md" },
     { "Model endpoints" = "api/models.md" },
@@ -60,6 +61,10 @@ nav = [
     { "Console commands" = "reference/console.md" },
     { "Architecture" = "reference/architecture.md" },
     { "Known limitations" = "reference/limitations.md" },
+  ] },
+  { "Audits" = [
+    { "2026-12-18 audit" = "audits/2026-12-18-codebase-audit.md" },
+    { "2026-12-28 audit" = "audits/2026-12-28-codebase-audit.md" },
   ] },
 ]
 

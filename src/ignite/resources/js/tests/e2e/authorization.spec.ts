@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = process.env.E2E_API_URL ?? "http://127.0.0.1:18000";
 const runtimeErrors = new WeakMap<Page, string[]>();
 
 test.beforeEach(({ page }) => {

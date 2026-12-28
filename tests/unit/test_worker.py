@@ -11,6 +11,7 @@ from dishka import make_async_container
 from sqlalchemy.ext.asyncio import AsyncSession
 from structlog.testing import capture_logs
 
+from ignite.app.contracts.workflow_manager import WorkflowManager
 from ignite.app.events import OutboxRelay
 from ignite.app.models.job import JobRecord
 from ignite.app.queue.drivers import DatabaseQueue
@@ -291,9 +292,24 @@ async def test_worker_relays_stored_events_while_it_runs(
             CountingRelay.passes += 1
             return 1
 
+    class CountingWorkflowManager:
+        pruned_passes = 0
+
+        async def prune_expired(self) -> int:
+            CountingWorkflowManager.pruned_passes += 1
+            return 2
+
     worker = QueueWorker(
         DatabaseQueue(engine),
-        cast("AsyncContainer", WorkerContainer({OutboxRelay: CountingRelay()})),
+        cast(
+            "AsyncContainer",
+            WorkerContainer(
+                {
+                    OutboxRelay: CountingRelay(),
+                    WorkflowManager: CountingWorkflowManager(),
+                },
+            ),
+        ),
         concurrency=1,
         poll_interval=0.01,
     )
@@ -308,6 +324,54 @@ async def test_worker_relays_stored_events_while_it_runs(
         await task
 
     assert CountingRelay.passes >= 2
+    assert CountingWorkflowManager.pruned_passes >= 2
+
+
+async def test_worker_logs_when_workflow_pruning_fails(
+    engine: AsyncEngine,
+) -> None:
+    """Log an exception when the workflow prune pass fails."""
+
+    class FailingWorkflowManager:
+        async def prune_expired(self) -> int:
+            message = "database error during prune"
+            raise RuntimeError(message)
+
+    class CountingRelay:
+        passes = 0
+
+        async def relay(self) -> int:
+            CountingRelay.passes += 1
+            return 0
+
+    worker = QueueWorker(
+        DatabaseQueue(engine),
+        cast(
+            "AsyncContainer",
+            WorkerContainer(
+                {
+                    OutboxRelay: CountingRelay(),
+                    WorkflowManager: FailingWorkflowManager(),
+                },
+            ),
+        ),
+        concurrency=1,
+        poll_interval=0.01,
+    )
+
+    with capture_logs() as logs:
+        task = asyncio.create_task(worker.work())
+        for _ in range(100):
+            if CountingRelay.passes >= 1:
+                break
+            await asyncio.sleep(0.01)
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
+
+    assert any(
+        log.get("event") == "workflow_retention_prune_failed" for log in logs
+    )
 
 
 async def test_worker_relay_survives_a_failed_pass(engine: AsyncEngine) -> None:

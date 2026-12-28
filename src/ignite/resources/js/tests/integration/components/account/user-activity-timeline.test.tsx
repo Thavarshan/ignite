@@ -201,6 +201,90 @@ describe("UserActivityTimeline", () => {
     expect(screen.queryByText("Do not display this value")).toBeNull();
   });
 
+  it("shows safe context for ticket lifecycle activity", async () => {
+    server.use(
+      ...signIn({ user }),
+      http.get(
+        apiUrl(`/v1/users/${user.username}/activity`),
+        () =>
+          HttpResponse.json({
+            total: 7,
+            data: [
+              {
+                id: 7,
+                action: "support.ticket_updated",
+                details: {
+                  ticket_id: 71,
+                  status: "resolved",
+                  priority: "high",
+                  category: "billing",
+                  team: "support",
+                },
+                occurred_at: "2026-12-22T10:30:00Z",
+                actor_name: null,
+              },
+              {
+                id: 6,
+                action: "support.ticket_updated",
+                details: { ticket_id: 72 },
+                occurred_at: "2026-12-22T10:30:00Z",
+                actor_name: null,
+              },
+              {
+                id: 5,
+                action: "support.ticket_updated",
+                details: null,
+                occurred_at: "2026-12-22T10:30:00Z",
+                actor_name: null,
+              },
+              {
+                id: 4,
+                action: "support.ticket_assigned",
+                details: { ticket_id: 73, assigned_to_id: 4 },
+                occurred_at: "2026-12-22T10:30:00Z",
+                actor_name: null,
+              },
+              {
+                id: 3,
+                action: "support.ticket_assigned",
+                details: { ticket_id: 74 },
+                occurred_at: "2026-12-22T10:30:00Z",
+                actor_name: null,
+              },
+              {
+                id: 2,
+                action: "support.ticket_unassigned",
+                details: { ticket_id: 75 },
+                occurred_at: "2026-12-22T10:30:00Z",
+                actor_name: null,
+              },
+              {
+                id: 1,
+                action: "support.ticket_message_created",
+                details: { ticket_id: 76 },
+                occurred_at: "2026-12-22T10:30:00Z",
+                actor_name: null,
+              },
+            ],
+          }),
+      ),
+    );
+    renderSignedIn(
+      <UserActivityTimeline token={TOKEN} username={user.username} />,
+    );
+
+    expect(
+      await screen.findByText("Ticket #71 changed status to resolved, priority to high, category to billing, team to support"),
+    ).toBeVisible();
+    expect(screen.getByText("Ticket #72")).toBeVisible();
+    expect(screen.getByText("Ticket #73 assigned to agent #4")).toBeVisible();
+    expect(screen.getByText("Ticket #74")).toBeVisible();
+    expect(screen.getByText("Ticket #75 assignment cleared")).toBeVisible();
+    expect(screen.getByText("Ticket #76")).toBeVisible();
+    expect(screen.getAllByText("Updated a support ticket")).toHaveLength(3);
+    expect(screen.getAllByText("Assigned a support ticket")).toHaveLength(2);
+  });
+
   it("paginates through a long activity history", async () => {
     server.use(
       ...signIn({ user }),

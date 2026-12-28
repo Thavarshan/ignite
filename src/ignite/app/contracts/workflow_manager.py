@@ -126,6 +126,14 @@ class WorkflowManager(Protocol):
         """
         ...
 
+    async def prune_expired(self) -> int:
+        """Delete workflow records beyond their configured retention age.
+
+        Returns:
+            The number of deleted records.
+        """
+        ...
+
     async def record_job(self, run_id: UUID, job_id: UUID) -> None:
         """Associate the queue job identifier with a run.
 

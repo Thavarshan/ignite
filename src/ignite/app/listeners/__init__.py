@@ -23,6 +23,7 @@ from ignite.app.listeners.notify_account_change import NotifyAccountChange
 from ignite.app.listeners.notify_assigned_agent import NotifyAssignedAgent
 from ignite.app.listeners.notify_reply_author import NotifyReplyAuthor
 from ignite.app.listeners.notify_role_change import NotifyRoleChange
+from ignite.app.listeners.notify_ticket_requester import NotifyTicketRequester
 from ignite.app.listeners.record_user_activity import RecordUserActivity
 from ignite.app.listeners.send_account_deleted_email import (
     SendAccountDeletedEmail,
@@ -52,6 +53,7 @@ __all__ = [
     "NotifyAssignedAgent",
     "NotifyReplyAuthor",
     "NotifyRoleChange",
+    "NotifyTicketRequester",
     "RecordUserActivity",
     "SendAccountDeletedEmail",
     "SendAccountUpdatedEmail",

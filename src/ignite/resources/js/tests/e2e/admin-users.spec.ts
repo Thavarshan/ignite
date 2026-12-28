@@ -6,7 +6,7 @@ import {
   type Page,
 } from "@playwright/test";
 
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = process.env.E2E_API_URL ?? "http://127.0.0.1:18000";
 const ADMIN_EMAIL = "admin@example.com";
 const ADMIN_PASSWORD = "password123";
 const MAX_USER_PAGES = 200;

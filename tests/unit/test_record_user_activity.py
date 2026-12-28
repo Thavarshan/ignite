@@ -11,7 +11,10 @@ from ignite.app.events import (
     ReplyCreated,
     RoleAssigned,
     ThreadCreated,
+    TicketAssigned,
     TicketCreated,
+    TicketMessageCreated,
+    TicketUpdated,
     UserUpdated,
 )
 from ignite.app.listeners.record_user_activity import RecordUserActivity
@@ -153,3 +156,82 @@ async def test_ticket_creation_activity_records_safe_details() -> None:
     assert entry["action"] == "support.ticket_created"
     assert entry["details"] == {"title": "Unable to access account"}
     assert "opening message" not in str(entry)
+
+
+async def test_ticket_lifecycle_activity_records_safe_details() -> None:
+    """Record ticket lifecycle and message events with safe identifiers."""
+    activities = RecordingActivityManager()
+    listener = RecordUserActivity(activities)
+
+    await listener.handle(
+        TicketUpdated(
+            ticket_id=18,
+            user_id=7,
+            status="resolved",
+            priority="urgent",
+            category="billing",
+            team="tier2",
+            actor_user_id=3,
+        ),
+    )
+    await listener.handle(
+        TicketAssigned(
+            ticket_id=18,
+            user_id=7,
+            assigned_to_id=5,
+            actor_user_id=3,
+        ),
+    )
+    await listener.handle(
+        TicketAssigned(
+            ticket_id=18,
+            user_id=7,
+            assigned_to_id=None,
+            actor_user_id=3,
+        ),
+    )
+    await listener.handle(
+        TicketMessageCreated(
+            ticket_id=18,
+            message_id=42,
+            user_id=7,
+            is_internal=False,
+            actor_user_id=7,
+        ),
+    )
+    await listener.handle(
+        TicketMessageCreated(
+            ticket_id=18,
+            message_id=43,
+            user_id=5,
+            is_internal=True,
+            actor_user_id=5,
+        ),
+    )
+
+    assert len(activities.entries) == 5
+    assert activities.entries[0]["action"] == "support.ticket_updated"
+    assert activities.entries[0]["details"] == {
+        "ticket_id": 18,
+        "status": "resolved",
+        "priority": "urgent",
+        "category": "billing",
+        "team": "tier2",
+    }
+    assert activities.entries[0]["actor_user_id"] == 3
+
+    assert activities.entries[1]["action"] == "support.ticket_assigned"
+    assert activities.entries[1]["details"] == {
+        "ticket_id": 18,
+        "assigned_to_id": 5,
+    }
+
+    assert activities.entries[2]["action"] == "support.ticket_unassigned"
+    assert activities.entries[2]["details"] == {"ticket_id": 18}
+
+    assert activities.entries[3]["action"] == "support.ticket_message_created"
+    assert activities.entries[3]["details"] == {"ticket_id": 18}
+
+    assert activities.entries[4]["action"] == "support.ticket_note_created"
+    assert activities.entries[4]["details"] == {"ticket_id": 18}
+    assert activities.entries[4]["user_id"] == 5

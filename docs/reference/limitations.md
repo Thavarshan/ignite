@@ -158,4 +158,5 @@ open, so a misconfiguration is silent.
 
 This site is built with Zensical from `docs/`. The `make docs-build` target
 runs in strict mode, so a broken navigation target fails the build. The
-site is not yet part of the CI pipeline; run it locally before publishing.
+documentation is built on pull requests and deployed to GitHub Pages on
+pushes to `main` via `.github/workflows/docs.yml`.

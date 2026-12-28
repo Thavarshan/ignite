@@ -188,19 +188,11 @@ async def prune_ai_data() -> int:
     Returns:
         The number of deleted workflow records.
     """
-    from ignite.app.ai.security.ai_safety import AiSafety
-    from ignite.app.contracts.workflow_run_repository import (
-        WorkflowRunRepository,
-    )
+    from ignite.app.contracts.workflow_manager import WorkflowManager
 
     async with console_container() as container, container() as request:
-        config = await request.get(Config)
-        repository = await request.get(WorkflowRunRepository)
-        return int(
-            await repository.prune_older_than(
-                AiSafety(config).retention_days,
-            ),
-        )
+        workflows = await request.get(WorkflowManager)
+        return int(await workflows.prune_expired())
 
 
 def alembic_config() -> AlembicConfig:

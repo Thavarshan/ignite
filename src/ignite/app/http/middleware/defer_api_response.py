@@ -18,6 +18,8 @@ class DeferApiResponseMiddleware:
     Request-scoped database sessions commit when Dishka closes the request
     container. Holding API response messages until the inner ASGI app returns
     ensures clients cannot start a follow-up request before that commit.
+    Streaming and event-stream responses bypass buffering to deliver tokens
+    and chunks incrementally.
     """
 
     def __init__(self, app: ASGIApp) -> None:
@@ -34,7 +36,7 @@ class DeferApiResponseMiddleware:
         receive: Receive,
         send: Send,
     ) -> None:
-        """Defer ``/v1`` responses until the request completes."""
+        """Defer standard ``/v1`` responses until the request completes."""
         path = scope.get("path", "")
         if scope["type"] != "http" or not (
             path == "/v1" or path.startswith("/v1/")
@@ -43,15 +45,40 @@ class DeferApiResponseMiddleware:
             return
 
         messages: list[Message] = []
+        streaming = False
 
         async def buffer(message: Message) -> None:
-            """Collect response messages until the request scope closes.
+            """Collect response messages unless the response is streaming.
 
             Args:
                 message: A response message emitted by the inner ASGI app.
             """
-            messages.append(message)
+            nonlocal streaming
+            if not streaming and message.get("type") == "http.response.start":
+                streaming = _is_streaming_response(message)
+            if streaming:
+                for pending in messages:
+                    await send(pending)
+                messages.clear()
+                await send(message)
+            else:
+                messages.append(message)
 
         await self.app(scope, receive, buffer)
-        for message in messages:
-            await send(message)
+        if not streaming:
+            for message in messages:
+                await send(message)
+
+
+def _is_streaming_response(message: Message) -> bool:
+    """Return whether response headers indicate an incremental stream."""
+    headers: list[tuple[bytes, bytes]] = message.get("headers", [])
+    for name, value in headers:
+        if name.lower() == b"content-type":
+            lower_value = value.lower()
+            if (
+                b"text/event-stream" in lower_value
+                or b"application/x-ndjson" in lower_value
+            ):
+                return True
+    return False

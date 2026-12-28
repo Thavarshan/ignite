@@ -18,6 +18,7 @@ from dishka.exceptions import (
 )
 from pydantic import ValidationError
 
+from ignite.app.contracts.workflow_manager import WorkflowManager
 from ignite.app.events import OutboxRelay
 from ignite.app.exceptions import InvalidJobError, InvalidModelError
 from ignite.app.jobs.registry import resolve_job
@@ -126,11 +127,32 @@ class QueueWorker:
                 async with self._container() as request:
                     relay = await request.get(OutboxRelay)
                     delivered = await relay.relay()
+                    pruned = await self._prune_workflows(request)
                 if delivered:
                     logger.info("outbox_relayed", delivered=delivered)
+                if pruned:
+                    logger.info("workflow_runs_pruned", count=pruned)
             except Exception:
                 logger.exception("outbox_relay_pass_failed")
             await asyncio.sleep(interval)
+
+    @staticmethod
+    async def _prune_workflows(request: AsyncContainer) -> int:
+        """Prune expired workflow records if the service is available."""
+        try:
+            workflows = await request.get(WorkflowManager)
+        except (
+            GraphMissingFactoryError,
+            NoActiveFactoryError,
+            NoContextValueError,
+            NoFactoryError,
+        ):
+            return 0
+        try:
+            return int(await workflows.prune_expired())
+        except Exception:
+            logger.exception("workflow_retention_prune_failed")
+            return 0
 
     async def _consume(self, queues: Sequence[str] | None, once: bool) -> None:
         """Reserve and process jobs for one worker slot.

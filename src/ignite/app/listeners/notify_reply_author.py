@@ -19,7 +19,9 @@ from ignite.app.contracts.user_repository import (
 )
 from ignite.app.events.event import Event
 from ignite.app.events.reply_created import ReplyCreated
+from ignite.app.events.ticket_message_created import TicketMessageCreated
 from ignite.app.jobs.send_reply_posted_email import SendReplyPostedEmailJob
+from ignite.app.jobs.send_ticket_reply_email import SendTicketReplyEmailJob
 from ignite.app.notifications.notification import Notification
 
 
@@ -54,11 +56,32 @@ class NotifyReplyAuthor(EventListener):
         self.users = users
 
     async def handle(self, event: Event) -> None:
-        """Notify the thread author of a reply made by another user.
+        """Notify the thread author or ticket participant of a new response.
 
         Args:
             event: Event being handled.
         """
+        if isinstance(event, TicketMessageCreated):
+            if event.is_internal or event.recipient_id is None:
+                return
+            recipient = await self.users.find(event.recipient_id)
+            if recipient is None or recipient.id == event.user_id:
+                return
+            await self.notifier.notify(
+                Notification(
+                    recipient=recipient.email,
+                    message=(
+                        f"New message on support ticket #{event.ticket_id}."
+                    ),
+                ),
+            )
+            await self.jobs.dispatch(
+                SendTicketReplyEmailJob(
+                    email=recipient.email,
+                    ticket_id=event.ticket_id,
+                ),
+            )
+            return
         if not isinstance(event, ReplyCreated):
             return
         thread = await self.threads.find(event.thread_id)

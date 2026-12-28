@@ -12,7 +12,10 @@ from ignite.app.events import (
     RoleAssigned,
     RoleUnassigned,
     ThreadCreated,
+    TicketAssigned,
     TicketCreated,
+    TicketMessageCreated,
+    TicketUpdated,
     UserAuthenticated,
     UserInvited,
     UserLoggedOut,
@@ -61,7 +64,10 @@ class RecordUserActivity(EventListener):
                 UserLoggedOut,
                 PasswordChanged,
                 ThreadCreated,
+                TicketAssigned,
                 TicketCreated,
+                TicketMessageCreated,
+                TicketUpdated,
                 ReplyCreated,
             ),
         ):
@@ -78,7 +84,12 @@ class RecordUserActivity(EventListener):
 
 def _map_event(event: Event) -> MappedActivity | None:
     """Map supported event types to a user, action and safe details."""
-    for mapper in (_map_account_event, _map_access_event, _map_content_event):
+    for mapper in (
+        _map_account_event,
+        _map_access_event,
+        _map_forum_content_event,
+        _map_ticket_content_event,
+    ):
         mapped = mapper(event)
         if mapped is not None:
             return mapped
@@ -131,7 +142,7 @@ def _map_access_event(event: Event) -> MappedActivity | None:
     return None
 
 
-def _map_content_event(event: Event) -> MappedActivity | None:
+def _map_forum_content_event(event: Event) -> MappedActivity | None:
     """Map thread and reply creation events without storing their bodies.
 
     Args:
@@ -148,10 +159,63 @@ def _map_content_event(event: Event) -> MappedActivity | None:
         )
     if isinstance(event, ReplyCreated):
         return event.user_id, "content.reply_created", None
+    return None
+
+
+def _ticket_update_details(event: TicketUpdated) -> dict[str, object]:
+    """Extract allowlisted changed ticket fields for timeline presentation."""
+    details: dict[str, object] = {"ticket_id": event.ticket_id}
+    for field in ("status", "priority", "category", "team"):
+        value = getattr(event, field, None)
+        if value is not None:
+            details[field] = value
+    return details
+
+
+def _map_ticket_content_event(event: Event) -> MappedActivity | None:
+    """Map support ticket events to safe timeline entries.
+
+    Args:
+        event: Event to map.
+
+    Returns:
+        The user's support ticket action and safe details, or ``None``.
+    """
     if isinstance(event, TicketCreated):
         return (
             event.user_id,
             "support.ticket_created",
             {"title": event.title},
+        )
+    if isinstance(event, TicketUpdated):
+        return (
+            event.user_id,
+            "support.ticket_updated",
+            _ticket_update_details(event),
+        )
+    if isinstance(event, TicketAssigned):
+        action = (
+            "support.ticket_assigned"
+            if event.assigned_to_id is not None
+            else "support.ticket_unassigned"
+        )
+        assign_details: dict[str, object] = {"ticket_id": event.ticket_id}
+        if event.assigned_to_id is not None:
+            assign_details["assigned_to_id"] = event.assigned_to_id
+        return (
+            event.user_id,
+            action,
+            assign_details,
+        )
+    if isinstance(event, TicketMessageCreated):
+        action = (
+            "support.ticket_note_created"
+            if event.is_internal
+            else "support.ticket_message_created"
+        )
+        return (
+            event.user_id,
+            action,
+            {"ticket_id": event.ticket_id},
         )
     return None

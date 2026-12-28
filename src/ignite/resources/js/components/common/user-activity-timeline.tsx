@@ -6,9 +6,13 @@ import {
   LogOut,
   Mail,
   MessageCircle,
+  MessageSquare,
   MessageSquarePlus,
   ShieldCheck,
+  StickyNote,
+  TicketCheck,
   TicketPlus,
+  UserCheck,
   UserRoundPen,
   UserRoundPlus,
   type LucideIcon,
@@ -69,6 +73,26 @@ const ACTIONS: Record<string, ActivityPresentation> = {
   "support.ticket_created": {
     label: "Opened a support ticket",
     icon: TicketPlus,
+  },
+  "support.ticket_updated": {
+    label: "Updated a support ticket",
+    icon: TicketCheck,
+  },
+  "support.ticket_assigned": {
+    label: "Assigned a support ticket",
+    icon: UserCheck,
+  },
+  "support.ticket_unassigned": {
+    label: "Unassigned a support ticket",
+    icon: UserCheck,
+  },
+  "support.ticket_message_created": {
+    label: "Replied to a support ticket",
+    icon: MessageSquare,
+  },
+  "support.ticket_note_created": {
+    label: "Added an internal ticket note",
+    icon: StickyNote,
   },
 };
 
@@ -220,16 +244,55 @@ function ActivityEntry({
   );
 }
 
+function ticketUpdateTitle(
+  ticketId: string | number,
+  details?: Record<string, string | number> | null,
+): string {
+  const parts: string[] = [];
+  if (details?.status) parts.push(`status to ${details.status}`);
+  if (details?.priority) parts.push(`priority to ${details.priority}`);
+  if (details?.category) parts.push(`category to ${details.category}`);
+  if (details?.team) parts.push(`team to ${details.team}`);
+  if (parts.length > 0) {
+    return `Ticket #${ticketId} changed ${parts.join(", ")}`;
+  }
+  return `Ticket #${ticketId}`;
+}
+
+function ticketActivityTitle(
+  action: string,
+  details?: Record<string, string | number> | null,
+): string | null {
+  const ticketId = details?.ticket_id;
+  if (ticketId === undefined) return null;
+  if (action === "support.ticket_updated") {
+    return ticketUpdateTitle(ticketId, details);
+  }
+  if (action === "support.ticket_assigned") {
+    const assignee = details?.assigned_to_id;
+    return assignee !== undefined
+      ? `Ticket #${ticketId} assigned to agent #${assignee}`
+      : `Ticket #${ticketId}`;
+  }
+  if (action === "support.ticket_unassigned") {
+    return `Ticket #${ticketId} assignment cleared`;
+  }
+  return `Ticket #${ticketId}`;
+}
+
 function activityTitle(item: UserActivity): string | null {
   const title = item.details?.title;
-  if (typeof title !== "string") return null;
-  switch (item.action) {
-    case "content.thread_created":
-    case "support.ticket_created":
-      return title;
-    default:
-      return null;
+  if (
+    typeof title === "string" &&
+    (item.action === "content.thread_created" ||
+      item.action === "support.ticket_created")
+  ) {
+    return title;
   }
+  if (item.action.startsWith("support.ticket_")) {
+    return ticketActivityTitle(item.action, item.details);
+  }
+  return null;
 }
 
 function activityActor(

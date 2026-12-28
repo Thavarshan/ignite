@@ -18,6 +18,13 @@ from ignite.app.jobs.send_role_changed_email import SendRoleChangedEmailJob
 from ignite.app.jobs.send_thread_assigned_email import (
     SendThreadAssignedEmailJob,
 )
+from ignite.app.jobs.send_ticket_assigned_email import (
+    SendTicketAssignedEmailJob,
+)
+from ignite.app.jobs.send_ticket_reply_email import SendTicketReplyEmailJob
+from ignite.app.jobs.send_ticket_status_updated_email import (
+    SendTicketStatusUpdatedEmailJob,
+)
 from ignite.app.jobs.send_welcome_email import SendWelcomeEmailJob
 
 __all__ = [
@@ -30,5 +37,8 @@ __all__ = [
     "SendReplyPostedEmailJob",
     "SendRoleChangedEmailJob",
     "SendThreadAssignedEmailJob",
+    "SendTicketAssignedEmailJob",
+    "SendTicketReplyEmailJob",
+    "SendTicketStatusUpdatedEmailJob",
     "SendWelcomeEmailJob",
 ]

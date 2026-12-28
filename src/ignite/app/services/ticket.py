@@ -14,7 +14,12 @@ from ignite.app.contracts.ticket_repository import TicketRepository
 from ignite.app.enums.role import Role
 from ignite.app.enums.ticket_priority import TicketPriority
 from ignite.app.enums.ticket_status import TicketStatus
-from ignite.app.events import TicketCreated
+from ignite.app.events import (
+    TicketAssigned,
+    TicketCreated,
+    TicketMessageCreated,
+    TicketUpdated,
+)
 from ignite.app.exceptions import (
     InvalidTicketAssigneeError,
     InvalidTicketTransitionError,
@@ -151,19 +156,13 @@ class TicketService(DispatchesEvents, TicketManager):
         Lifecycle and persistence rules stay within the ticket service.
         """
         ticket = await self.get(ticket_id, for_update=True)
-        if changes.status is not None and changes.status.value != ticket.status:
-            self._validate_transition(ticket.status, changes.status)
-            old_status = ticket.status
-            ticket.status = changes.status.value
-            self._set_status_timestamps(ticket, changes.status)
-            ticket.status_history.append(
-                TicketStatusHistory(
-                    actor_id=changes.actor_id,
-                    from_status=old_status,
-                    to_status=changes.status.value,
-                    reason=changes.reason,
-                ),
-            )
+        old_status = ticket.status
+        old_priority = ticket.priority
+        old_team = ticket.team
+        old_category = ticket.category
+        old_assignee = ticket.assigned_to_id
+
+        self._apply_status_change(ticket, changes)
         if changes.priority is not None:
             ticket.priority = changes.priority.value
         if changes.category is not None:
@@ -174,7 +173,79 @@ class TicketService(DispatchesEvents, TicketManager):
             await self._validate_assignee(changes.assigned_to_id)
             ticket.assigned_to_id = changes.assigned_to_id
         ticket.updated_at = datetime.now(UTC)
-        return await self.tickets.save(ticket)
+        saved = await self.tickets.save(ticket)
+        await self._dispatch_update_events(
+            saved,
+            changes,
+            status_changed=saved.status != old_status,
+            priority_changed=saved.priority != old_priority,
+            team_changed=saved.team != old_team,
+            category_changed=saved.category != old_category,
+            assignee_changed=(
+                changes.change_assignee and saved.assigned_to_id != old_assignee
+            ),
+        )
+        return saved
+
+    def _apply_status_change(
+        self,
+        ticket: Ticket,
+        changes: TicketChanges,
+    ) -> None:
+        """Apply and record status transitions if changed."""
+        if changes.status is None or changes.status.value == ticket.status:
+            return
+        self._validate_transition(ticket.status, changes.status)
+        old_status = ticket.status
+        ticket.status = changes.status.value
+        self._set_status_timestamps(ticket, changes.status)
+        ticket.status_history.append(
+            TicketStatusHistory(
+                actor_id=changes.actor_id,
+                from_status=old_status,
+                to_status=changes.status.value,
+                reason=changes.reason,
+            ),
+        )
+
+    async def _dispatch_update_events(  # noqa: PLR0913
+        self,
+        saved: Ticket,
+        changes: TicketChanges,
+        *,
+        status_changed: bool,
+        priority_changed: bool,
+        team_changed: bool,
+        category_changed: bool,
+        assignee_changed: bool,
+    ) -> None:
+        """Dispatch lifecycle events only for actually modified fields."""
+        if assignee_changed:
+            await self.dispatch(
+                TicketAssigned(
+                    ticket_id=saved.id,
+                    user_id=saved.requester_id,
+                    assigned_to_id=saved.assigned_to_id,
+                    actor_user_id=changes.actor_id,
+                ),
+            )
+        if (
+            status_changed
+            or priority_changed
+            or team_changed
+            or category_changed
+        ):
+            await self.dispatch(
+                TicketUpdated(
+                    ticket_id=saved.id,
+                    user_id=saved.requester_id,
+                    status=saved.status if status_changed else None,
+                    priority=saved.priority if priority_changed else None,
+                    team=saved.team if team_changed else None,
+                    category=saved.category if category_changed else None,
+                    actor_user_id=changes.actor_id,
+                ),
+            )
 
     async def messages(
         self,
@@ -207,7 +278,7 @@ class TicketService(DispatchesEvents, TicketManager):
         ticket = await self.get(ticket_id, for_update=True)
         ticket.updated_at = datetime.now(UTC)
         await self.tickets.save(ticket)
-        return await self.tickets.add_message(
+        message = await self.tickets.add_message(
             TicketMessage(
                 conversation_id=ticket.conversation.id,
                 author_id=author_id,
@@ -215,6 +286,22 @@ class TicketService(DispatchesEvents, TicketManager):
                 is_internal=is_internal,
             ),
         )
+        recipient_id = (
+            ticket.assigned_to_id
+            if author_id == ticket.requester_id
+            else ticket.requester_id
+        )
+        await self.dispatch(
+            TicketMessageCreated(
+                ticket_id=ticket.id,
+                message_id=message.id,
+                user_id=author_id,
+                recipient_id=recipient_id if not is_internal else None,
+                is_internal=is_internal,
+                actor_user_id=author_id,
+            ),
+        )
+        return message
 
     async def status_history(
         self,

@@ -32,8 +32,8 @@ the **95%** threshold across both backend and frontend.
 | Severity | Count | IDs |
 |---|---|---|
 | High | 0 | None |
-| Medium | 3 | PERF-01, DEV-01, EVT-01 |
-| Low | 3 | SEC-01, DOC-01, DOC-02 |
+| Medium | 3 | PERF-01 (fixed), DEV-01 (fixed), EVT-01 (fixed) |
+| Low | 3 | SEC-01 (fixed), DOC-01 (fixed), DOC-02 (fixed) |
 
 ## 2. What was verified
 
@@ -58,7 +58,7 @@ the **95%** threshold across both backend and frontend.
 
 ### PERF-01: Table-wide retention pruning in the workflow reservation request path (Medium)
 
-- [ ] Open.
+- [x] Fixed on 2026-12-28. Removed synchronous `prune_older_than` from `WorkflowService.reserve()`. Retention cleanup is now handled out-of-band via `service.prune_expired()`, called both by the `ignite ai:prune` console command (`commands.py`) and automated periodically by the background worker daemon (`QueueWorker._relay_outbox()`). Real prune failures in the worker are logged via `logger.exception("workflow_retention_prune_failed")` rather than swallowed.
 
 **Evidence (code).** In `src/ignite/app/services/workflow.py`, `WorkflowService.reserve()` executes:
 ```python
@@ -85,7 +85,7 @@ out-of-band via worker or scheduler without impacting HTTP latency.
 
 ### DEV-01: Playwright local execution conflicts with active development servers (Medium)
 
-- [ ] Open.
+- [x] Fixed on 2026-12-28. Configured `playwright.config.ts` to use dedicated test ports (API port 18000, Web port 13000, configurable via `E2E_API_PORT`/`E2E_WEB_PORT`), properly exported `E2E_API_URL` to the test runner process and workers, pinned the test database to `process.env.E2E_DB ?? "ignite_e2e"` (preventing any shell `DB_DATABASE` from targeting non-test databases), and corrected `REUSE_SERVER` evaluation (`PLAYWRIGHT_REUSE_SERVER === "true" || "1"`).
 
 **Evidence (code & observed).** `playwright.config.ts` configures:
 ```ts
@@ -123,7 +123,7 @@ causing authentication and state assertions to fail with spurious 404s.
 
 ### EVT-01: Support ticket lifecycle changes do not emit domain events (Medium)
 
-- [ ] Open.
+- [x] Fixed on 2026-12-29. Added `TicketUpdated`, `TicketAssigned`, and `TicketMessageCreated` domain events. `TicketService` dispatches them only when fields actually change (no-op updates are ignored), `TicketUpdated` carries `status`, `priority`, `team`, and `category`, and `TicketMessageCreated` carries `recipient_id`. Handlers are wired for `NotifyAssignedAgent` (dispatches `SendTicketAssignedEmailJob` and `Notifier` notification), `NotifyReplyAuthor` (dispatches `SendTicketReplyEmailJob` and `Notifier` notification for public messages), `NotifyTicketRequester` (dispatches a status-change email and notification), and `RecordUserActivity`. The frontend `user-activity-timeline.tsx` surfaces all ticket actions with dedicated labels, icons, and contextual details, including unassignment and team/category updates.
 
 **Evidence (code).** In `src/ignite/app/services/ticket.py`:
 - `create()` dispatches `TicketCreated`.
@@ -132,7 +132,7 @@ causing authentication and state assertions to fail with spurious 404s.
 
 **Impact.**
 - Assigned agents receive no notifications or emails when tickets are routed to them or when customers reply.
-- Customers receive no notifications when agents reply to their tickets or change ticket status.
+- Before the fix, customers received no notifications when agents replied to their tickets or changed ticket status.
 - The durable user activity timeline (`RecordUserActivity`) records ticket creation but cannot capture ticket responses or resolutions.
 
 **Where.** `src/ignite/app/services/ticket.py:144, 195`.
@@ -147,7 +147,7 @@ user activity and triggers notification handlers.
 
 ### SEC-01: `DeferApiResponseMiddleware` buffers all `/v1` responses in memory (Low)
 
-- [ ] Open.
+- [x] Fixed on 2026-12-28. Replaced the broad request-level `Accept` bypass with precise response content-type detection (`text/event-stream` or `application/x-ndjson`). True streaming responses emit chunks directly to the client without buffering, while standard JSON mutations remain deferred until commit. Unit tests verify that streaming chunks reach downstream before the inner app completes.
 
 **Evidence (code).** `src/ignite/app/http/middleware/defer_api_response.py` collects all ASGI messages for paths matching `/v1*`
 into an array and flushes them only after the underlying ASGI app returns (allowing Dishka to commit the request transaction).
@@ -166,7 +166,7 @@ the stream finishes, preventing incremental token delivery to the client.
 
 ### DOC-01: Orphaned documentation pages omitted from site navigation (Low)
 
-- [ ] Open.
+- [x] Fixed on 2026-12-28. Added `api/knowledge.md` to `zensical.toml` under "API reference" and added an "Audits" section indexing both point-in-time codebase audits.
 
 **Evidence (repository).** `docs/api/knowledge.md` and `docs/guide/ai-safety.md` are present on disk with comprehensive content,
 but neither is listed in `nav` in `zensical.toml`.
@@ -183,7 +183,7 @@ but neither is listed in `nav` in `zensical.toml`.
 
 ### DOC-02: `docs/reference/limitations.md` documentation status statement (Low)
 
-- [ ] Open.
+- [x] Fixed on 2026-12-28. Updated `docs/reference/limitations.md` to accurately document the automated GitHub Pages CI/CD workflow (`.github/workflows/docs.yml`).
 
 **Evidence (documentation).** Line 161 of `docs/reference/limitations.md` states:
 > *"The site is not yet part of the CI pipeline; run it locally before publishing."*

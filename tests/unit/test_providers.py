@@ -37,6 +37,7 @@ from ignite.app.events import (
     PasswordResetRequested,
     RoleAssigned,
     SyncEventDispatcher,
+    TicketUpdated,
     UserAuthenticated,
     UserInvited,
     UserRegistered,
@@ -413,6 +414,21 @@ async def test_event_provider_wires_listeners(
     )
 
     assert len(jobs.jobs) == 3
+
+    await dispatcher.dispatch(
+        TicketUpdated(
+            ticket_id=9,
+            user_id=ada.id,
+            status="resolved",
+            actor_user_id=grace.id,
+        ),
+    )
+
+    assert len(jobs.jobs) == 4
+    assert notifier.notifications[-1].recipient == "ada@example.com"
+    assert "resolved" in notifier.notifications[-1].message
+    activity = await activities.list_for_user(ada.id)
+    assert "support.ticket_updated" in {entry.action for entry in activity}
 
 
 async def test_container_resolves_contracts() -> None:

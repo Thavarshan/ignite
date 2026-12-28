@@ -159,6 +159,77 @@ async def test_non_api_response_is_passed_through() -> None:
     ]
 
 
+async def test_streaming_response_is_not_buffered() -> None:
+    """Stream SSE responses directly without waiting for request cleanup."""
+    received_while_running: list[Message] = []
+    app_finished = False
+
+    async def inner(scope: Scope, receive: Receive, send: Send) -> None:
+        nonlocal app_finished
+        await send(
+            {
+                "type": "http.response.start",
+                "status": 200,
+                "headers": [(b"content-type", b"text/event-stream")],
+            },
+        )
+        await send({"type": "http.response.body", "body": b"token-1"})
+        assert len(received_while_running) == 2
+        assert received_while_running[1]["body"] == b"token-1"
+        app_finished = True
+
+    async def capture(message: Message) -> None:
+        if not app_finished:
+            received_while_running.append(message)
+
+    middleware = DeferApiResponseMiddleware(inner)
+    await middleware(
+        cast("Scope", {"type": "http", "path": "/v1/workflows/runs/stream"}),
+        cast("Receive", None),
+        cast("Send", capture),
+    )
+
+    assert app_finished
+
+
+async def test_json_with_sse_accept_header_is_still_deferred() -> None:
+    """Do not bypass buffering for JSON even if client requested SSE."""
+    sent: list[Message] = []
+    app_finished = False
+
+    async def inner(scope: Scope, receive: Receive, send: Send) -> None:
+        nonlocal app_finished
+        await send(
+            {
+                "type": "http.response.start",
+                "status": 200,
+                "headers": [(b"content-type", b"application/json")],
+            },
+        )
+        await send({"type": "http.response.body", "body": b'{"ok":true}'})
+        app_finished = True
+
+    async def capture(message: Message) -> None:
+        assert app_finished
+        sent.append(message)
+
+    middleware = DeferApiResponseMiddleware(inner)
+    await middleware(
+        cast(
+            "Scope",
+            {
+                "type": "http",
+                "path": "/v1/channels",
+                "headers": [(b"accept", b"text/event-stream")],
+            },
+        ),
+        cast("Receive", None),
+        cast("Send", capture),
+    )
+
+    assert len(sent) == 2
+
+
 def test_accepts_json() -> None:
     """Recognise Accept headers that permit JSON responses."""
     assert accepts_json(None)
