@@ -49,6 +49,16 @@ and documentation endpoints.
 | `GET` | `/v1/tickets/{ticket_id}/messages` | Yes | No | Read visible ticket messages |
 | `POST` | `/v1/tickets/{ticket_id}/messages` | Yes | Yes | Reply or add a staff note |
 | `GET` | `/v1/tickets/{ticket_id}/history` | Yes | No | Read status history |
+| `GET` | `/v1/knowledge/base` | Yes | No | Read application knowledge-base metadata |
+| `PUT` | `/v1/knowledge/base` | Yes | Yes | Update knowledge-base metadata |
+| `GET` | `/v1/knowledge/sources` | Yes | No | List registered knowledge sources and status |
+| `POST` | `/v1/knowledge/sources` | Yes | Yes | Register approved text or URL source |
+| `GET` | `/v1/knowledge/sources/{source_id}` | Yes | No | Read source metadata |
+| `PUT` | `/v1/knowledge/sources/{source_id}` | Yes | Yes | Update source metadata or content version |
+| `GET` | `/v1/knowledge/sources/{source_id}/documents` | Yes | No | Read versioned document provenance |
+| `PUT` | `/v1/knowledge/sources/{source_id}/enabled` | Yes | Yes | Enable or disable a source |
+| `POST` | `/v1/knowledge/sources/{source_id}/refresh` | Yes | Yes | Mark a source pending for ingestion |
+| `DELETE` | `/v1/knowledge/sources/{source_id}` | Yes | Yes | Delete source and its document versions |
 | `GET` | `/v1/users/{username}/roles` | Yes | No | List roles assigned to the caller |
 | `PUT` | `/v1/users/{username}/roles` | Yes | No | Replace roles assigned to the caller (requires `roles:update`) |
 | `DELETE` | `/v1/users/{username}/roles/{role_id}` | Yes | No | Remove one role from the caller (requires `roles:update`) |
@@ -78,6 +88,8 @@ conversation rules. See
 [Role endpoints](roles.md) for role payloads and user role assignments.
 See [Permission endpoints](permissions.md) for permission names,
 role grants, and a user's effective permissions.
+See [Knowledge base endpoints](knowledge.md) for source lifecycle,
+permissions, and document provenance.
 
 Protected endpoints require a bearer token obtained from `/v1/register` or
 `/v1/login`:

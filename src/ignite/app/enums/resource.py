@@ -24,3 +24,5 @@ class Resource(StrEnum):
     WORKFLOWS = "workflows"
     TICKETS = "tickets"
     TICKET_NOTES = "ticket_notes"
+    KNOWLEDGE_BASES = "knowledge_bases"
+    KNOWLEDGE_SOURCES = "knowledge_sources"

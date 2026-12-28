@@ -7,6 +7,7 @@ import AdminPermissionsPage from "@/pages/admin/permissions";
 import AdminRolePage from "@/pages/admin/roles/[roleId]";
 import AdminRolesPage from "@/pages/admin/roles";
 import AdminUsersPage from "@/pages/admin/users";
+import AdminKnowledgePage from "@/pages/admin/knowledge";
 import ChannelPage from "@/pages/channels/[slug]";
 import DashboardPage from "@/pages/dashboard";
 import ForgotPasswordPage from "@/pages/forgot-password";
@@ -59,6 +60,11 @@ const ROUTES: RouteDefinition[] = [
     segments: ["admin", "permissions"],
     pattern: "/admin/permissions",
     page: AdminPermissionsPage,
+  },
+  {
+    segments: ["admin", "knowledge"],
+    pattern: "/admin/knowledge",
+    page: AdminKnowledgePage,
   },
   {
     segments: ["admin", "roles", ":roleId"],

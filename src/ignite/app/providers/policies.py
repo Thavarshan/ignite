@@ -7,6 +7,8 @@ from dishka import Provider, Scope
 
 from ignite.app.policies import (
     ChannelPolicy,
+    KnowledgeBasePolicy,
+    KnowledgeSourcePolicy,
     PermissionPolicy,
     ReplyPolicy,
     RolePolicy,
@@ -31,6 +33,8 @@ class PolicyServiceProvider(Provider):
         """
         super().__init__()
         self.provide(self.channel_policy, scope=Scope.APP)
+        self.provide(self.knowledge_base_policy, scope=Scope.APP)
+        self.provide(self.knowledge_source_policy, scope=Scope.APP)
         self.provide(self.permission_policy, scope=Scope.APP)
         self.provide(self.reply_policy, scope=Scope.APP)
         self.provide(self.role_policy, scope=Scope.APP)
@@ -46,6 +50,22 @@ class PolicyServiceProvider(Provider):
             The channel policy.
         """
         return ChannelPolicy()
+
+    def knowledge_base_policy(self) -> KnowledgeBasePolicy:
+        """Provide the knowledge-base policy.
+
+        Returns:
+            The knowledge-base policy.
+        """
+        return KnowledgeBasePolicy()
+
+    def knowledge_source_policy(self) -> KnowledgeSourcePolicy:
+        """Provide the knowledge-source policy.
+
+        Returns:
+            The knowledge-source policy.
+        """
+        return KnowledgeSourcePolicy()
 
     def permission_policy(self) -> PermissionPolicy:
         """Provide the permission policy.

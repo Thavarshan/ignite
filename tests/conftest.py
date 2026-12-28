@@ -34,6 +34,7 @@ from ignite.app.models import (
     Channel,
     FailedJobRecord,
     JobRecord,
+    KnowledgeBase,
     RateLimitRecord,
     Reply,
     Thread,
@@ -236,6 +237,15 @@ async def _seed_rbac(engine: AsyncEngine) -> None:
             ),
         )
         await seeder.run()
+        session.add(
+            KnowledgeBase(
+                id=1,
+                name="Support knowledge",
+                description=(
+                    "Approved content used to ground support answers."
+                ),
+            ),
+        )
         await session.commit()
 
 

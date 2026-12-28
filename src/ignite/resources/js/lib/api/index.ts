@@ -1,6 +1,7 @@
 export { ApiError } from "./client";
 export { authApi } from "./auth";
 export { channelsApi } from "./channels";
+export { knowledgeApi } from "./knowledge";
 export { permissionsApi } from "./permissions";
 export { repliesApi } from "./replies";
 export { rolesApi } from "./roles";
@@ -10,7 +11,10 @@ export { workflowsApi } from "./workflows";
 export type {
   AuthResponse,
   Channel,
+  KnowledgeBase,
   LoginInput,
+  KnowledgeDocument,
+  KnowledgeSource,
   ModelCatalog,
   Permission,
   PermissionOptions,

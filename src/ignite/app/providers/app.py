@@ -56,6 +56,8 @@ from ignite.app.contracts.event_dispatcher import (
 )
 from ignite.app.contracts.hasher import Hasher
 from ignite.app.contracts.invitation_manager import InvitationManager
+from ignite.app.contracts.knowledge_manager import KnowledgeManager
+from ignite.app.contracts.knowledge_repository import KnowledgeRepository
 from ignite.app.contracts.permission_manager import PermissionManager
 from ignite.app.contracts.permission_repository import PermissionRepository
 from ignite.app.contracts.reply_manager import ReplyManager
@@ -69,6 +71,7 @@ from ignite.app.contracts.ticket_repository import TicketRepository
 from ignite.app.contracts.user_manager import UserManager
 from ignite.app.contracts.user_repository import UserRepository
 from ignite.app.repositories.channel import SqlChannelRepository
+from ignite.app.repositories.knowledge import SqlKnowledgeRepository
 from ignite.app.repositories.permission import SqlPermissionRepository
 from ignite.app.repositories.reply import SqlReplyRepository
 from ignite.app.repositories.role import SqlRoleRepository
@@ -78,6 +81,7 @@ from ignite.app.repositories.user import SqlUserRepository
 from ignite.app.repositories.user_activity import SqlUserActivityRepository
 from ignite.app.services.channel import ChannelService
 from ignite.app.services.invitation import InvitationService
+from ignite.app.services.knowledge import KnowledgeService
 from ignite.app.services.permission import PermissionService
 from ignite.app.services.reply import ReplyService
 from ignite.app.services.role import RoleService
@@ -120,6 +124,10 @@ class AppServiceProvider(Provider):
             self.thread_repository,
             SqlTicketRepository,
             self.ticket_repository,
+            SqlKnowledgeRepository,
+            self.knowledge_repository,
+            self.knowledge_service,
+            self.knowledge_manager,
             SqlReplyRepository,
             self.reply_repository,
             self.channel_service,
@@ -409,6 +417,48 @@ class AppServiceProvider(Provider):
 
         Returns:
             The service through the ticket manager contract.
+        """
+        return service
+
+    def knowledge_repository(
+        self,
+        repository: SqlKnowledgeRepository,
+    ) -> KnowledgeRepository:
+        """Expose SQL knowledge persistence through its contract.
+
+        Args:
+            repository: SQL knowledge repository.
+
+        Returns:
+            The repository through the knowledge contract.
+        """
+        return repository
+
+    def knowledge_service(
+        self,
+        repository: KnowledgeRepository,
+    ) -> KnowledgeService:
+        """Build the knowledge service.
+
+        Args:
+            repository: Knowledge persistence boundary.
+
+        Returns:
+            The application knowledge service.
+        """
+        return KnowledgeService(repository)
+
+    def knowledge_manager(
+        self,
+        service: KnowledgeService,
+    ) -> KnowledgeManager:
+        """Expose the knowledge service through its use-case contract.
+
+        Args:
+            service: Knowledge service.
+
+        Returns:
+            The service through the knowledge manager contract.
         """
         return service
 

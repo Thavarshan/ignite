@@ -68,10 +68,24 @@ const ADMIN_NAV: NavItem[] = [
   { href: "/admin/users", label: "Users" },
   { href: "/admin/roles", label: "Roles" },
   { href: "/admin/permissions", label: "Permissions" },
+  { href: "/admin/knowledge", label: "Knowledge base" },
 ];
 
 function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function navigationItems(
+  canAdminister: boolean,
+  canReadKnowledge: boolean,
+): NavItem[] {
+  return [
+    ...PRIMARY_NAV,
+    ...(canAdminister ? ADMIN_NAV.slice(0, 3) : []),
+    ...(canReadKnowledge
+      ? [{ href: "/admin/knowledge", label: "Knowledge base" }]
+      : []),
+  ];
 }
 
 /**
@@ -228,7 +242,10 @@ export function AppShell({
   const [menuOpen, setMenuOpen] = useState(false);
   const canAdminister =
     can("users:read") || can("roles:read") || can("permissions:read");
-  const navItems = canAdminister ? [...PRIMARY_NAV, ...ADMIN_NAV] : PRIMARY_NAV;
+  const navItems = navigationItems(
+    canAdminister,
+    can("knowledge_sources:read"),
+  );
 
   async function handleSignOut() {
     await logout();

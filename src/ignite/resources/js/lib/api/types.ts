@@ -158,6 +158,45 @@ export interface WorkflowRun {
   error: string | null;
 }
 
+export interface KnowledgeBase {
+  id: number;
+  name: string;
+  description: string | null;
+}
+
+export interface KnowledgeSource {
+  id: number;
+  knowledge_base_id: number;
+  name: string;
+  source_type: "manual" | "upload" | "url";
+  status: "pending" | "ready" | "failed" | "disabled";
+  content_type: string | null;
+  origin_uri: string | null;
+  version: number;
+  checksum: string | null;
+  enabled: boolean;
+  last_synced_at: string | null;
+  ingestion_error: string | null;
+  document_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface KnowledgeDocument {
+  id: number;
+  source_id: number;
+  title: string;
+  content: string | null;
+  content_type: string | null;
+  origin_uri: string | null;
+  version: number;
+  checksum: string;
+  metadata: Record<string, string | number | boolean | null>;
+  processed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Collection<T> {
   data: T[];
 }
