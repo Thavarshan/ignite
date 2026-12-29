@@ -28,7 +28,7 @@
     },
     {
       "key": "username",
-      "value": "ada",
+      "value": "ada-lovelace",
       "type": "string"
     },
     {
@@ -38,7 +38,7 @@
     },
     {
       "key": "thread_slug",
-      "value": "welcome-to-ignite",
+      "value": "hello-world",
       "type": "string"
     },
     {
@@ -82,23 +82,23 @@
       "type": "string"
     },
     {
-      "key": "Idempotency-Key",
-      "value": "1",
-      "type": "string"
-    },
-    {
       "key": "status",
-      "value": "1",
+      "value": "open",
       "type": "string"
     },
     {
       "key": "priority",
-      "value": "1",
+      "value": "normal",
       "type": "string"
     },
     {
       "key": "search",
-      "value": "1",
+      "value": "delivery",
+      "type": "string"
+    },
+    {
+      "key": "idempotencyKey",
+      "value": "",
       "type": "string"
     }
   ],
@@ -128,18 +128,15 @@
               ],
               "query": []
             },
-            "description": "Register a user and return an access token.\n\nElevated roles (agent, admin) may only be assigned by an\nauthenticated administrator; public registration always\nassigns the default user role.\n\nArgs:\n    request: Incoming HTTP request.\n    http_request: Raw HTTP request for optional credentials.\n    action: Action to perform.\n    auth: Authentication configuration.\n    config: Application configuration.\n\nReturns:\n    A user and return an access token.\n\nRaises:\n    ForbiddenError: When a role above user is requested by a\n        non-administrator.\n    RegistrationClosedError: When sign-up is closed and the caller is\n        not an administrator.",
+            "description": "Register a user and return an access token.\n\nElevated roles (agent, admin) may only be assigned by an\nauthenticated administrator; public registration always\nassigns the default user role.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Avery Support\",\n  \"email\": \"agent@example.com\",\n  \"password\": \"ChangeMe123!\"\n}",
+              "raw": "{\n  \"name\": \"Ada Lovelace\",\n  \"email\": \"ada@example.com\",\n  \"password\": \"IgniteExample-2026!\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
-            },
-            "auth": {
-              "type": "noauth"
             }
           },
           "response": [],
@@ -152,6 +149,7 @@
                   "if (pm.response.code === 200 || pm.response.code === 201) {",
                   "  const body = pm.response.json();",
                   "  if (body.token) pm.collectionVariables.set('token', body.token);",
+                  "  if (body.user && body.user.username) pm.collectionVariables.set('username', body.user.username);",
                   "}"
                 ]
               }
@@ -179,10 +177,10 @@
               ],
               "query": []
             },
-            "description": "Authenticate a user and return an access token.\n\nArgs:\n    request: Incoming HTTP request.\n    action: Action to perform.\n\nReturns:\n    A user and return an access token.",
+            "description": "Authenticate a user and return an access token.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"agent@example.com\",\n  \"password\": \"ChangeMe123!\"\n}",
+              "raw": "{\n  \"email\": \"ada@example.com\",\n  \"password\": \"IgniteExample-2026!\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -203,6 +201,7 @@
                   "if (pm.response.code === 200 || pm.response.code === 201) {",
                   "  const body = pm.response.json();",
                   "  if (body.token) pm.collectionVariables.set('token', body.token);",
+                  "  if (body.user && body.user.username) pm.collectionVariables.set('username', body.user.username);",
                   "}"
                 ]
               }
@@ -225,7 +224,7 @@
               ],
               "query": []
             },
-            "description": "Return the authenticated user.\n\nArgs:\n    user: User record.\n\nReturns:\n    The authenticated user."
+            "description": "Return the authenticated user."
           },
           "response": []
         },
@@ -245,7 +244,7 @@
               ],
               "query": []
             },
-            "description": "End the authenticated session.\n\nArgs:\n    user: User record.\n    action: Action to perform."
+            "description": "End the authenticated session."
           },
           "response": []
         }
@@ -277,10 +276,10 @@
               ],
               "query": []
             },
-            "description": "Queue reset instructions without disclosing account existence.\n\nArgs:\n    request: Validated email address.\n    action: Rate-limited reset request operation.\n\nReturns:\n    A generic confirmation message.",
+            "description": "Queue reset instructions without disclosing account existence.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"agent@example.com\"\n}",
+              "raw": "{\n  \"email\": \"ada@example.com\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -315,10 +314,10 @@
               ],
               "query": []
             },
-            "description": "Consume a valid reset token and replace the password.\n\nArgs:\n    request: Validated reset token and new password.\n    action: Operation that consumes the token and saves the password.",
+            "description": "Consume a valid reset token and replace the password.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"token\": \"replace-with-token\",\n  \"password\": \"ChangeMe123!\"\n}",
+              "raw": "{\n  \"token\": \"replace-with-token\",\n  \"password\": \"IgniteExample-2026!\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -353,10 +352,10 @@
               ],
               "query": []
             },
-            "description": "Set the password for an invitation link.\n\nArgs:\n    request: Validated token and new password.\n    action: Action to perform.",
+            "description": "Set the password for an invitation link.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"token\": \"replace-with-token\",\n  \"password\": \"ChangeMe123!\"\n}",
+              "raw": "{\n  \"token\": \"replace-with-token\",\n  \"password\": \"IgniteExample-2026!\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -402,7 +401,7 @@
                 }
               ]
             },
-            "description": "List users. Administrators see every account; others see their own.\n\nArgs:\n    current: Authenticated user.\n    users: User manager.\n    page: Pagination query parameters.\n    policy: UserPolicy used for authorization.\n\nReturns:\n    One page of users for administrators, or the authenticated user."
+            "description": "List users. Administrators see every account; others see their own."
           },
           "response": []
         },
@@ -427,10 +426,10 @@
               ],
               "query": []
             },
-            "description": "Add a user with a chosen role and send their invitation.\n\nArgs:\n    request: Validated user details and the role to assign.\n    current: Authenticated user.\n    action: Action to perform.\n    policy: UserPolicy used for authorization.\n\nReturns:\n    The new user.",
+            "description": "Add a user with a chosen role and send their invitation.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Avery Support\",\n  \"email\": \"agent@example.com\"\n}",
+              "raw": "{\n  \"name\": \"Ada Lovelace\",\n  \"email\": \"ada@example.com\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -458,7 +457,7 @@
               ],
               "query": []
             },
-            "description": "Send a fresh invitation to a user who has not set a password.\n\nArgs:\n    username: Username of the user.\n    current: Authenticated user.\n    users: User manager.\n    action: Action to perform.\n    policy: UserPolicy used for authorization."
+            "description": "Send a fresh invitation to a user who has not set a password."
           },
           "response": []
         },
@@ -479,7 +478,7 @@
               ],
               "query": []
             },
-            "description": "Show a user's record, or only the public profile of others.\n\nArgs:\n    username: Username of the user.\n    current: Authenticated user.\n    users: User manager.\n    policy: UserPolicy used for authorization.\n\nReturns:\n    The full record when the caller may view it, otherwise the public\n    profile."
+            "description": "Show a user's record, or only the public profile of others."
           },
           "response": []
         },
@@ -505,10 +504,10 @@
               ],
               "query": []
             },
-            "description": "Update the authenticated user.\n\nArgs:\n    username: Username of the user.\n    current: Authenticated user.\n    users: User manager.\n    request: Incoming HTTP request.\n    action: Action to perform.\n    policy: UserPolicy used for authorization.\n\nReturns:\n    The authenticated user.",
+            "description": "Update the authenticated user.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"name\": \"Ada Lovelace\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -535,7 +534,7 @@
               ],
               "query": []
             },
-            "description": "Delete the authenticated user.\n\nArgs:\n    username: Username of the user.\n    current: Authenticated user.\n    users: User manager.\n    action: Action to perform.\n    policy: UserPolicy used for authorization."
+            "description": "Delete the authenticated user."
           },
           "response": []
         },
@@ -568,7 +567,7 @@
                 }
               ]
             },
-            "description": "Return an authorized user's activity timeline.\n\nArgs:\n    username: Username whose activity is requested.\n    current: Authenticated caller.\n    users: User manager resolving the profile owner.\n    activities: Activity timeline manager.\n    page: Pagination query parameters.\n    policy: User authorization policy.\n\nReturns:\n    One page of activity and its total count."
+            "description": "Return an authorized user's activity timeline."
           },
           "response": []
         }
@@ -596,7 +595,7 @@
               ],
               "query": []
             },
-            "description": "List every role assigned to a user.\n\nArgs:\n    username: Username of the user.\n    current: Authenticated user.\n    users: User manager.\n    roles: Role manager.\n    policy: UserPolicy used for authorization.\n\nReturns:\n    Every role assigned to the user."
+            "description": "List every role assigned to a user."
           },
           "response": []
         },
@@ -623,10 +622,10 @@
               ],
               "query": []
             },
-            "description": "Replace the roles assigned to a user.\n\nArgs:\n    username: Username of the user.\n    current: Authenticated user.\n    users: User manager.\n    request: Incoming HTTP request.\n    action: Action to perform.\n    policy: UserPolicy used for authorization.\n\nReturns:\n    Every role assigned to the user afterwards.",
+            "description": "Replace the roles assigned to a user.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"role_ids\": [\n    1\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -655,7 +654,7 @@
               ],
               "query": []
             },
-            "description": "Remove one role assignment from a user.\n\nArgs:\n    username: Username of the user.\n    role_id: Identifier of the role.\n    current: Authenticated user.\n    users: User manager.\n    action: Action to perform.\n    policy: UserPolicy used for authorization."
+            "description": "Remove one role assignment from a user."
           },
           "response": []
         },
@@ -686,7 +685,7 @@
                 }
               ]
             },
-            "description": "List one page of roles.\n\nArgs:\n    current: Authenticated user.\n    roles: Role manager.\n    page: Pagination query parameters.\n    policy: RolePolicy used for authorization.\n\nReturns:\n    The requested page of roles."
+            "description": "List one page of roles."
           },
           "response": []
         },
@@ -711,10 +710,10 @@
               ],
               "query": []
             },
-            "description": "Create a role.\n\nArgs:\n    request: Incoming HTTP request.\n    current: Authenticated user.\n    action: Action to perform.\n    policy: RolePolicy used for authorization.\n\nReturns:\n    The created role.",
+            "description": "Create a role.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Avery Support\"\n}",
+              "raw": "{\n  \"name\": \"Editor\",\n  \"description\": \"Can edit content\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -741,7 +740,7 @@
               ],
               "query": []
             },
-            "description": "Show a role.\n\nArgs:\n    role_id: Identifier of the role.\n    current: Authenticated user.\n    roles: Role manager.\n    policy: RolePolicy used for authorization.\n\nReturns:\n    The role."
+            "description": "Show a role."
           },
           "response": []
         },
@@ -767,10 +766,10 @@
               ],
               "query": []
             },
-            "description": "Update a role.\n\nArgs:\n    role_id: Identifier of the role.\n    current: Authenticated user.\n    roles: Role manager.\n    request: Incoming HTTP request.\n    action: Action to perform.\n    policy: RolePolicy used for authorization.\n\nReturns:\n    The updated role.",
+            "description": "Update a role.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"description\": \"Can manage content\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -797,7 +796,7 @@
               ],
               "query": []
             },
-            "description": "Delete a role.\n\nArgs:\n    role_id: Identifier of the role.\n    current: Authenticated user.\n    roles: Role manager.\n    action: Action to perform.\n    policy: RolePolicy used for authorization."
+            "description": "Delete a role."
           },
           "response": []
         },
@@ -819,7 +818,7 @@
               ],
               "query": []
             },
-            "description": "List every permission granted to a role.\n\nArgs:\n    role_id: Identifier of the role.\n    current: Authenticated user.\n    roles: Role manager.\n    permissions: Permission manager.\n    policy: RolePolicy used for authorization.\n\nReturns:\n    Every permission granted to the role."
+            "description": "List every permission granted to a role."
           },
           "response": []
         },
@@ -846,10 +845,10 @@
               ],
               "query": []
             },
-            "description": "Replace the permissions granted to a role.\n\nArgs:\n    role_id: Identifier of the role.\n    current: Authenticated user.\n    roles: Role manager.\n    request: Incoming HTTP request.\n    action: Action to perform.\n    policy: RolePolicy used for authorization.\n\nReturns:\n    Every permission granted to the role afterwards.",
+            "description": "Replace the permissions granted to a role.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"permission_ids\": [\n    1\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -878,7 +877,7 @@
               ],
               "query": []
             },
-            "description": "Remove one permission grant from a role.\n\nArgs:\n    role_id: Identifier of the role.\n    permission_id: Identifier of the permission.\n    current: Authenticated user.\n    roles: Role manager.\n    action: Action to perform.\n    policy: RolePolicy used for authorization."
+            "description": "Remove one permission grant from a role."
           },
           "response": []
         },
@@ -900,7 +899,7 @@
               ],
               "query": []
             },
-            "description": "List every permission granted through a user's roles.\n\nArgs:\n    username: Username of the user.\n    current: Authenticated user.\n    users: User manager.\n    permissions: Permission manager.\n    policy: UserPolicy used for authorization.\n\nReturns:\n    Every permission granted to the user, without duplicates."
+            "description": "List every permission granted through a user's roles."
           },
           "response": []
         },
@@ -931,7 +930,7 @@
                 }
               ]
             },
-            "description": "List one page of permissions.\n\nArgs:\n    current: Authenticated user.\n    permissions: Permission manager.\n    page: Pagination query parameters.\n    policy: PermissionPolicy used for authorization.\n\nReturns:\n    The requested page of permissions."
+            "description": "List one page of permissions."
           },
           "response": []
         },
@@ -956,10 +955,10 @@
               ],
               "query": []
             },
-            "description": "Create a permission.\n\nArgs:\n    request: Incoming HTTP request.\n    current: Authenticated user.\n    action: Action to perform.\n    policy: PermissionPolicy used for authorization.\n\nReturns:\n    The created permission.",
+            "description": "Create a permission.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Avery Support\"\n}",
+              "raw": "{\n  \"name\": \"users:read\",\n  \"description\": \"Can read users\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -986,7 +985,7 @@
               ],
               "query": []
             },
-            "description": "List the resources and actions a permission name can use.\n\nArgs:\n    current: Authenticated user.\n    policy: PermissionPolicy used for authorization.\n\nReturns:\n    The resources and actions a permission name can be built from."
+            "description": "List the resources and actions a permission name can use."
           },
           "response": []
         },
@@ -1007,7 +1006,7 @@
               ],
               "query": []
             },
-            "description": "Show a permission.\n\nArgs:\n    permission_id: Identifier of the permission.\n    current: Authenticated user.\n    permissions: Permission manager.\n    policy: PermissionPolicy used for authorization.\n\nReturns:\n    The permission."
+            "description": "Show a permission."
           },
           "response": []
         },
@@ -1033,10 +1032,10 @@
               ],
               "query": []
             },
-            "description": "Update a permission.\n\nArgs:\n    permission_id: Identifier of the permission.\n    current: Authenticated user.\n    permissions: Permission manager.\n    request: Incoming HTTP request.\n    action: Action to perform.\n    policy: PermissionPolicy used for authorization.\n\nReturns:\n    The updated permission.",
+            "description": "Update a permission.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"description\": \"Updated permission description\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1063,7 +1062,7 @@
               ],
               "query": []
             },
-            "description": "Delete a permission.\n\nArgs:\n    permission_id: Identifier of the permission.\n    current: Authenticated user.\n    permissions: Permission manager.\n    action: Action to perform.\n    policy: PermissionPolicy used for authorization."
+            "description": "Delete a permission."
           },
           "response": []
         }
@@ -1100,7 +1099,7 @@
                 }
               ]
             },
-            "description": "List one page of channels.\n\nArgs:\n    current: Authenticated user.\n    channels: Channel manager.\n    page: Pagination query parameters.\n    policy: ChannelPolicy used for authorization.\n\nReturns:\n    The requested page of channels."
+            "description": "List one page of channels."
           },
           "response": []
         },
@@ -1125,10 +1124,10 @@
               ],
               "query": []
             },
-            "description": "Create a channel.\n\nArgs:\n    request: Incoming HTTP request.\n    current: Authenticated user.\n    action: Action to perform.\n    policy: ChannelPolicy used for authorization.\n\nReturns:\n    The created channel.",
+            "description": "Create a channel.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Avery Support\"\n}",
+              "raw": "{\n  \"name\": \"General\",\n  \"description\": \"General discussion\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1155,7 +1154,7 @@
               ],
               "query": []
             },
-            "description": "Show a channel.\n\nArgs:\n    channel_slug: Slug of the channel.\n    current: Authenticated user.\n    channels: Channel manager.\n    policy: ChannelPolicy used for authorization.\n\nReturns:\n    The channel."
+            "description": "Show a channel."
           },
           "response": []
         },
@@ -1181,10 +1180,10 @@
               ],
               "query": []
             },
-            "description": "Update a channel.\n\nArgs:\n    channel_slug: Slug of the channel.\n    current: Authenticated user.\n    channels: Channel manager.\n    request: Incoming HTTP request.\n    action: Action to perform.\n    policy: ChannelPolicy used for authorization.\n\nReturns:\n    The updated channel.",
+            "description": "Update a channel.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"description\": \"Updated discussion channel\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1211,7 +1210,7 @@
               ],
               "query": []
             },
-            "description": "Delete a channel.\n\nArgs:\n    channel_slug: Slug of the channel.\n    current: Authenticated user.\n    channels: Channel manager.\n    action: Action to perform.\n    policy: ChannelPolicy used for authorization."
+            "description": "Delete a channel."
           },
           "response": []
         },
@@ -1244,7 +1243,7 @@
                 }
               ]
             },
-            "description": "List one page of the threads in a channel.\n\nArgs:\n    channel_slug: Slug of the channel.\n    current: Authenticated user.\n    channels: Channel manager.\n    threads: Thread manager.\n    page: Pagination query parameters.\n    policy: ThreadPolicy used for authorization.\n\nReturns:\n    The requested page of visible threads."
+            "description": "List one page of the threads in a channel."
           },
           "response": []
         },
@@ -1271,10 +1270,10 @@
               ],
               "query": []
             },
-            "description": "Create a thread in a channel.\n\nArgs:\n    channel_slug: Slug of the channel.\n    request: Incoming HTTP request.\n    current: Authenticated user.\n    channels: Channel manager.\n    action: Action to perform.\n    policy: ThreadPolicy used for authorization.\n\nReturns:\n    The created thread.",
+            "description": "Create a thread in a channel.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Example support request\",\n  \"body\": \"Example content submitted from the Ignite Postman collection.\"\n}",
+              "raw": "{\n  \"title\": \"Hello world\",\n  \"body\": \"Opening post\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1301,7 +1300,7 @@
               ],
               "query": []
             },
-            "description": "Show a thread.\n\nArgs:\n    thread_slug: Slug of the thread.\n    current: Authenticated user.\n    threads: Thread manager.\n    policy: ThreadPolicy used for authorization.\n\nReturns:\n    The thread."
+            "description": "Show a thread."
           },
           "response": []
         },
@@ -1327,10 +1326,10 @@
               ],
               "query": []
             },
-            "description": "Update a thread.\n\nArgs:\n    thread_slug: Slug of the thread.\n    current: Authenticated user.\n    threads: Thread manager.\n    request: Incoming HTTP request.\n    action: Action to perform.\n    policy: ThreadPolicy used for authorization.\n\nReturns:\n    The updated thread.",
+            "description": "Update a thread.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"body\": \"Updated opening post\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1357,7 +1356,7 @@
               ],
               "query": []
             },
-            "description": "Delete a thread.\n\nArgs:\n    thread_slug: Slug of the thread.\n    current: Authenticated user.\n    threads: Thread manager.\n    action: Action to perform.\n    policy: ThreadPolicy used for authorization."
+            "description": "Delete a thread."
           },
           "response": []
         },
@@ -1390,7 +1389,7 @@
                 }
               ]
             },
-            "description": "List one page of the replies in a thread.\n\nArgs:\n    thread_slug: Slug of the thread.\n    current: Authenticated user.\n    threads: Thread manager.\n    replies: Reply manager.\n    page: Pagination query parameters.\n    policy: ReplyPolicy used for authorization.\n\nReturns:\n    The requested page of replies."
+            "description": "List one page of the replies in a thread."
           },
           "response": []
         },
@@ -1417,10 +1416,10 @@
               ],
               "query": []
             },
-            "description": "Create a reply in a thread.\n\nArgs:\n    thread_slug: Slug of the thread.\n    request: Incoming HTTP request.\n    current: Authenticated user.\n    threads: Thread manager.\n    action: Action to perform.\n    policy: ReplyPolicy used for authorization.\n\nReturns:\n    The created reply.",
+            "description": "Create a reply in a thread.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"body\": \"Example content submitted from the Ignite Postman collection.\"\n}",
+              "raw": "{\n  \"body\": \"First reply\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1447,7 +1446,7 @@
               ],
               "query": []
             },
-            "description": "Show a reply.\n\nArgs:\n    reply_id: Identifier of the reply.\n    current: Authenticated user.\n    replies: Reply manager.\n    policy: ReplyPolicy used for authorization.\n\nReturns:\n    The reply."
+            "description": "Show a reply."
           },
           "response": []
         },
@@ -1473,10 +1472,10 @@
               ],
               "query": []
             },
-            "description": "Update a reply.\n\nArgs:\n    reply_id: Identifier of the reply.\n    current: Authenticated user.\n    replies: Reply manager.\n    request: Incoming HTTP request.\n    action: Action to perform.\n    policy: ReplyPolicy used for authorization.\n\nReturns:\n    The updated reply.",
+            "description": "Update a reply.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"body\": \"Updated reply\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1503,7 +1502,7 @@
               ],
               "query": []
             },
-            "description": "Delete a reply.\n\nArgs:\n    reply_id: Identifier of the reply.\n    current: Authenticated user.\n    replies: Reply manager.\n    action: Action to perform.\n    policy: ReplyPolicy used for authorization."
+            "description": "Delete a reply."
           },
           "response": []
         }
@@ -1531,7 +1530,7 @@
               ],
               "query": []
             },
-            "description": "List safe workflow history for a visible support ticket.\n\nArgs:\n    ticket_id: Support ticket identifier.\n    current: Authenticated user.\n    workflows: Workflow manager that reads runs.\n    tickets: Ticket manager used to resolve ticket visibility.\n    workflow_policy: Policy authorizing workflow history access.\n    ticket_policy: Policy authorizing access to the ticket.\n\nReturns:\n    Authorized runs associated with the ticket."
+            "description": "List safe workflow history for a visible support ticket."
           },
           "response": []
         },
@@ -1541,7 +1540,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/v1/tickets?limit={{limit}}&offset={{offset}}&status={{status}}&priority={{priority}}&search={{search}}",
+              "raw": "{{baseUrl}}/v1/tickets?limit={{limit}}&offset={{offset}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1563,17 +1562,20 @@
                 {
                   "key": "status",
                   "value": "{{status}}",
-                  "description": ""
+                  "description": "",
+                  "disabled": true
                 },
                 {
                   "key": "priority",
                   "value": "{{priority}}",
-                  "description": ""
+                  "description": "",
+                  "disabled": true
                 },
                 {
                   "key": "search",
                   "value": "{{search}}",
-                  "description": ""
+                  "description": "",
+                  "disabled": true
                 }
               ]
             },
@@ -1605,7 +1607,7 @@
             "description": "Create a ticket with a customer-visible opening message.\n\nAuthorization runs before the domain action is invoked.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Example support request\",\n  \"body\": \"Example content submitted from the Ignite Postman collection.\"\n}",
+              "raw": "{\n  \"title\": \"Delayed delivery\",\n  \"body\": \"My order has not arrived.\",\n  \"category\": \"shipping\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1661,7 +1663,7 @@
             "description": "Update lifecycle and operational fields under ticket policy.\n\nAuthorization runs before the domain action is invoked.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"priority\": \"high\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1719,7 +1721,7 @@
             "description": "Add a public response or a policy-protected private note.\n\nAuthorization runs before the domain action is invoked.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"body\": \"Example content submitted from the Ignite Postman collection.\"\n}",
+              "raw": "{\n  \"body\": \"I have checked the tracking details.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1774,7 +1776,7 @@
               ],
               "query": []
             },
-            "description": "Return the application-level knowledge base.\n\nArgs:\n    current: Authenticated user.\n    knowledge: Knowledge use-case manager.\n    policy: Base metadata authorization policy.\n\nReturns:\n    The singleton knowledge-base resource."
+            "description": "Return the application-level knowledge base."
           },
           "response": []
         },
@@ -1800,10 +1802,10 @@
               ],
               "query": []
             },
-            "description": "Update the application knowledge-base metadata.\n\nArgs:\n    request: Validated metadata changes.\n    current: Authenticated user.\n    action: Knowledge-base metadata action.\n    policy: Base metadata authorization policy.\n\nReturns:\n    Updated base resource.",
+            "description": "Update the application knowledge-base metadata.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Avery Support\"\n}",
+              "raw": "{\n  \"name\": \"Support knowledge\",\n  \"description\": \"Approved product and policy material for support answers.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1830,7 +1832,7 @@
               ],
               "query": []
             },
-            "description": "List source metadata and processing state.\n\nArgs:\n    current: Authenticated user.\n    knowledge: Knowledge use-case manager.\n    policy: Source authorization policy.\n\nReturns:\n    Source summaries."
+            "description": "List source metadata and processing state."
           },
           "response": []
         },
@@ -1856,10 +1858,10 @@
               ],
               "query": []
             },
-            "description": "Register manual text, textual upload, or explicit URL source.\n\nArgs:\n    request: Validated source registration data.\n    current: Authenticated user.\n    action: Knowledge-source creation action.\n    policy: Source authorization policy.\n\nReturns:\n    Created source summary.",
+            "description": "Register manual text, textual upload, or explicit URL source.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Avery Support\",\n  \"source_type\": \"manual\"\n}",
+              "raw": "{\n  \"name\": \"Refund policy\",\n  \"source_type\": \"manual\",\n  \"content_type\": \"text/markdown\",\n  \"content\": \"# Refunds\\nRefunds are available within 30 days.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1887,7 +1889,7 @@
               ],
               "query": []
             },
-            "description": "Return one registered source.\n\nArgs:\n    source_id: Source identifier.\n    current: Authenticated user.\n    knowledge: Knowledge use-case manager.\n    policy: Source authorization policy.\n\nReturns:\n    The source summary."
+            "description": "Return one registered source."
           },
           "response": []
         },
@@ -1914,10 +1916,10 @@
               ],
               "query": []
             },
-            "description": "Update source metadata or append a changed text version.\n\nArgs:\n    source_id: Source identifier.\n    request: Validated optional changes.\n    current: Authenticated user.\n    knowledge: Knowledge use-case manager.\n    action: Knowledge-source update action.\n    policy: Source authorization policy.\n\nReturns:\n    Updated source summary.",
+            "description": "Update source metadata or append a changed text version.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"name\": \"Updated source title\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1945,7 +1947,7 @@
               ],
               "query": []
             },
-            "description": "Delete a source and its document snapshots.\n\nArgs:\n    source_id: Source identifier.\n    current: Authenticated user.\n    knowledge: Knowledge use-case manager.\n    action: Knowledge-source deletion action.\n    policy: Source authorization policy.\n\nReturns:\n    Empty 204 response."
+            "description": "Delete a source and its document snapshots."
           },
           "response": []
         },
@@ -1968,7 +1970,7 @@
               ],
               "query": []
             },
-            "description": "Return all versions and their provenance for a source.\n\nArgs:\n    source_id: Source identifier.\n    current: Authenticated user.\n    knowledge: Knowledge use-case manager.\n    policy: Source authorization policy.\n\nReturns:\n    Versioned source document snapshots."
+            "description": "Return all versions and their provenance for a source."
           },
           "response": []
         },
@@ -1996,7 +1998,7 @@
               ],
               "query": []
             },
-            "description": "Enable or disable a source without deleting retained versions.\n\nArgs:\n    source_id: Source identifier.\n    request: Desired availability.\n    current: Authenticated user.\n    knowledge: Knowledge use-case manager.\n    action: Knowledge-source availability action.\n    policy: Source authorization policy.\n\nReturns:\n    Updated source summary.",
+            "description": "Enable or disable a source without deleting retained versions.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"enabled\": true\n}",
@@ -2028,7 +2030,7 @@
               ],
               "query": []
             },
-            "description": "Mark a source for the ingestion/synchronization worker.\n\nArgs:\n    source_id: Source identifier.\n    current: Authenticated user.\n    knowledge: Knowledge use-case manager.\n    action: Knowledge-source refresh action.\n    policy: Source authorization policy.\n\nReturns:\n    Source with pending processing status."
+            "description": "Mark a source for the ingestion/synchronization worker."
           },
           "response": []
         }
@@ -2054,7 +2056,7 @@
               ],
               "query": []
             },
-            "description": "List every model available to workflows.\n\nArgs:\n    catalog: Model catalog.\n\nReturns:\n    Every model available to workflows."
+            "description": "List every model available to workflows."
           },
           "response": []
         },
@@ -2086,7 +2088,7 @@
                 }
               ]
             },
-            "description": "List one page of the authenticated user's workflow runs.\n\nArgs:\n    current: Authenticated user.\n    workflows: Workflow manager that reads runs.\n    policy: WorkflowRunPolicy used to authorize listing.\n    page: Pagination query parameters.\n\nReturns:\n    The requested page of the user's runs, newest first."
+            "description": "List one page of the authenticated user's workflow runs."
           },
           "response": []
         },
@@ -2095,6 +2097,12 @@
           "request": {
             "method": "POST",
             "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}",
+                "description": "",
+                "disabled": true
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
@@ -2112,10 +2120,10 @@
               ],
               "query": []
             },
-            "description": "Queue a workflow run and return its run identifier.\n\nArgs:\n    request: Incoming HTTP request.\n    current: Authenticated user.\n    action: Action to perform.\n    policy: WorkflowRunPolicy used to authorize run creation.\n    tickets: Ticket manager used to resolve support context.\n    ticket_policy: Policy authorizing access to support context.\n    idempotency_key: Key that makes retries return the same run.\n\nReturns:\n    A workflow run and return its run identifier.",
+            "description": "Queue a workflow run and return its run identifier.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"prompt\": \"example\"\n}",
+              "raw": "{\n  \"prompt\": \"Summarize Ignite in one sentence.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2143,7 +2151,7 @@
               ],
               "query": []
             },
-            "description": "Show a workflow run owned by the authenticated user.\n\nArgs:\n    run_id: Identifier of the workflow run.\n    current: Authenticated user.\n    workflows: Workflow manager that reads runs.\n    policy: WorkflowRunPolicy used for authorization.\n    tickets: Ticket manager used to resolve the associated ticket.\n    ticket_policy: Policy authorizing access to the associated ticket.\n\nReturns:\n    A workflow run owned by the authenticated user."
+            "description": "Show a workflow run owned by the authenticated user."
           },
           "response": []
         },
@@ -2166,7 +2174,7 @@
               ],
               "query": []
             },
-            "description": "Cancel a queued run owned by the authenticated user.\n\nArgs:\n    run_id: Workflow run identifier.\n    current: Authenticated user.\n    workflows: Workflow manager that cancels queued records.\n    policy: Workflow run policy used for authorization.\n\nReturns:\n    The run after its cancellation transition."
+            "description": "Cancel a queued run owned by the authenticated user."
           },
           "response": []
         }
@@ -2191,7 +2199,7 @@
               ],
               "query": []
             },
-            "description": "Report readiness by verifying database connectivity.\n\nArgs:\n    request: Incoming HTTP request.\n\nReturns:\n    ``{\"status\": \"ok\"}`` when the database answers.\n\nRaises:\n    HTTPException: With status 503 when the database is unavailable.",
+            "description": "Report readiness by verifying database connectivity.",
             "auth": {
               "type": "noauth"
             }
@@ -2213,7 +2221,7 @@
               ],
               "query": []
             },
-            "description": "Report readiness by verifying database connectivity.\n\nArgs:\n    request: Incoming HTTP request.\n\nReturns:\n    ``{\"status\": \"ok\"}`` when the database answers.\n\nRaises:\n    HTTPException: With status 503 when the database is unavailable.",
+            "description": "Report readiness by verifying database connectivity.",
             "auth": {
               "type": "noauth"
             }

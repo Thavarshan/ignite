@@ -1,4 +1,7 @@
-"""Ignite's OpenAPI metadata and shared HTTP error contract."""
+"""Ignite's OpenAPI metadata and shared HTTP error contract.
+
+FastAPI generates the document; this module adds Ignite-specific semantics.
+"""
 
 from __future__ import annotations
 
@@ -70,8 +73,8 @@ def _error_response(description: str) -> dict[str, Any]:
     }
 
 
-def _document_openapi(spec: dict[str, Any]) -> dict[str, Any]:
-    """Add shared Ignite metadata, security and error contracts."""
+def _configure_metadata(spec: dict[str, Any]) -> None:
+    """Install Ignite-wide metadata, security schemes, and error schemas."""
     spec["info"]["description"] = (
         "Ignite's version 1 JSON API. Protected operations use bearer tokens "
         "returned by registration or login. Collections are wrapped in a "
@@ -126,75 +129,100 @@ def _document_openapi(spec: dict[str, Any]) -> dict[str, Any]:
         },
     }
 
+
+def _configure_security(
+    operation: dict[str, Any],
+    path: str,
+    method: str,
+) -> None:
+    """Attach bearer security to a public, optional, or protected operation."""
+    if (path, method) in PUBLIC_OPERATIONS:
+        operation["security"] = (
+            [{"BearerAuth": []}, {}] if path == "/v1/register" else []
+        )
+        return
+    if not path.startswith("/v1/"):
+        operation["security"] = []
+        return
+    operation["security"] = [{"BearerAuth": []}]
+    operation["responses"].setdefault(
+        "401",
+        _error_response("Authentication is required."),
+    )
+    operation["responses"].setdefault(
+        "403",
+        _error_response("The authenticated user is not authorized."),
+    )
+
+
+def _configure_common_responses(operation: dict[str, Any]) -> None:
+    """Add shared validation and content-negotiation responses."""
+    operation["responses"]["422"] = _error_response(
+        "Request validation or a domain rule failed.",
+    )
+    operation["responses"].setdefault(
+        "406",
+        _error_response("The client did not accept a JSON response."),
+    )
+    operation["responses"].setdefault(
+        "415",
+        _error_response("The request body must use a JSON content type."),
+    )
+
+
+def _configure_special_responses(
+    operation: dict[str, Any],
+    path: str,
+    method: str,
+) -> None:
+    """Add resource, throttle, health, and server error responses."""
+    if "{" in path:
+        operation["responses"].setdefault(
+            "404",
+            _error_response("The requested resource was not found."),
+        )
+    if method in {"post", "put", "patch", "delete"} and path != "/v1/logout":
+        operation["responses"].setdefault(
+            "429",
+            _error_response("The request rate limit was exceeded."),
+        )
+        operation["responses"].setdefault(
+            "409",
+            _error_response(
+                "The request conflicts with the current resource state.",
+            ),
+        )
+    if path in {"/health", "/up"}:
+        operation["responses"].setdefault(
+            "503",
+            _error_response("The application dependency is unavailable."),
+        )
+    operation["responses"].setdefault(
+        "500",
+        _error_response("An unexpected server error occurred."),
+    )
+
+
+def _document_operation(
+    operation: dict[str, Any],
+    path: str,
+    method: str,
+) -> None:
+    """Apply Ignite metadata and error contracts to one operation."""
+    operation["tags"] = [_tag_for(path)]
+    _configure_common_responses(operation)
+    _configure_security(operation, path, method)
+    _configure_special_responses(operation, path, method)
+
+
+def _document_openapi(spec: dict[str, Any]) -> dict[str, Any]:
+    """Add shared Ignite metadata, security and error contracts."""
+    _configure_metadata(spec)
     for path, path_item in spec["paths"].items():
         for method, operation in path_item.items():
             if method not in {"get", "post", "put", "patch", "delete"}:
                 continue
-            operation["tags"] = [_tag_for(path)]
-            operation["responses"]["422"] = _error_response(
-                "Request validation or a domain rule failed.",
-            )
-            operation["responses"].setdefault(
-                "406",
-                _error_response("The client did not accept a JSON response."),
-            )
-            operation["responses"].setdefault(
-                "415",
-                _error_response(
-                    "The request body must use a JSON content type.",
-                ),
-            )
-            if (path, method) in PUBLIC_OPERATIONS:
-                if path == "/v1/register":
-                    operation["security"] = [{"BearerAuth": []}, {}]
-                else:
-                    operation["security"] = []
-            elif path.startswith("/v1/"):
-                operation["security"] = [{"BearerAuth": []}]
-                operation["responses"].setdefault(
-                    "401",
-                    _error_response("Authentication is required."),
-                )
-                operation["responses"].setdefault(
-                    "403",
-                    _error_response(
-                        "The authenticated user is not authorized.",
-                    ),
-                )
-            else:
-                operation["security"] = []
-
-            if "{" in path:
-                operation["responses"].setdefault(
-                    "404",
-                    _error_response("The requested resource was not found."),
-                )
-            if (
-                method in {"post", "put", "patch", "delete"}
-                and path != "/v1/logout"
-            ):
-                operation["responses"].setdefault(
-                    "429",
-                    _error_response("The request rate limit was exceeded."),
-                )
-                operation["responses"].setdefault(
-                    "409",
-                    _error_response(
-                        "The request conflicts with the current "
-                        "resource state.",
-                    ),
-                )
-            if path in {"/health", "/up"}:
-                operation["responses"].setdefault(
-                    "503",
-                    _error_response(
-                        "The application dependency is unavailable.",
-                    ),
-                )
-            operation["responses"].setdefault(
-                "500",
-                _error_response("An unexpected server error occurred."),
-            )
+            _document_operation(operation, path, method)
     return spec
 
 

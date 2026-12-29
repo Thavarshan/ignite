@@ -19,31 +19,38 @@ request models with `uv run python -m ignite.tooling postman-collection`.
 
 | Method | Path | Auth | Throttle | Purpose |
 | --- | --- | --- | --- | --- |
-| `POST` | `/v1/register` | No | Yes | Create a user and issue a token |
+| `POST` | `/v1/register` | Optional | Yes | Create a user and issue a token |
 | `POST` | `/v1/login` | No | Yes | Authenticate and issue a token |
 | `GET` | `/v1/me` | Yes | No | Read the authenticated user |
 | `POST` | `/v1/logout` | Yes | No | Revoke the user's tokens |
+| `POST` | `/v1/password/forgot` | No | Yes | Request a password reset email |
+| `POST` | `/v1/password/reset` | No | Yes | Complete a password reset |
+| `POST` | `/v1/password/setup` | No | Yes | Set a password from an invitation |
 | `GET` | `/v1/models` | Yes | No | List the configured model catalog |
 | `POST` | `/v1/workflows/runs` | Yes | Yes | Queue an AI workflow run |
 | `GET` | `/v1/workflows/runs` | Yes | No | List the caller's runs, newest first |
 | `GET` | `/v1/workflows/runs/{run_id}` | Yes | No | Read a run owned by the caller |
+| `POST` | `/v1/workflows/runs/{run_id}/cancel` | Yes | Yes | Cancel a queued workflow run |
+| `GET` | `/v1/tickets/{ticket_id}/workflow-runs` | Yes | No | List workflow runs for a visible ticket |
 | `GET` | `/v1/users` | Yes | No | List the caller's own record |
+| `POST` | `/v1/users` | Yes | Yes | Invite a user (`users:create`) |
+| `POST` | `/v1/users/{username}/invitation` | Yes | Yes | Resend a pending invitation |
 | `GET` | `/v1/users/{username}` | Yes | No | Read the caller's own record |
 | `GET` | `/v1/users/{username}/activity` | Yes | No | Read the caller's activity (or any user's as an administrator) |
 | `PUT` | `/v1/users/{username}` | Yes | No | Update the caller's own record |
 | `DELETE` | `/v1/users/{username}` | Yes | No | Delete the caller's own record |
 | `GET` | `/v1/channels` | Yes | No | List forum channels |
 | `POST` | `/v1/channels` | Yes | Yes | Create a forum channel (`channels:create`) |
-| `GET` | `/v1/channels/{channel_id}` | Yes | No | Read a forum channel |
-| `PUT` | `/v1/channels/{channel_id}` | Yes | No | Update a channel (`channels:update`) |
-| `DELETE` | `/v1/channels/{channel_id}` | Yes | No | Delete a channel (`channels:delete`) |
-| `GET` | `/v1/channels/{channel_id}/threads` | Yes | No | List threads in a channel |
-| `POST` | `/v1/channels/{channel_id}/threads` | Yes | Yes | Open a thread |
-| `GET` | `/v1/threads/{thread_id}` | Yes | No | Read a thread |
-| `PUT` | `/v1/threads/{thread_id}` | Yes | No | Update a thread you opened |
-| `DELETE` | `/v1/threads/{thread_id}` | Yes | No | Delete a thread you opened |
-| `GET` | `/v1/threads/{thread_id}/replies` | Yes | No | List replies in a thread |
-| `POST` | `/v1/threads/{thread_id}/replies` | Yes | Yes | Post a reply |
+| `GET` | `/v1/channels/{channel_slug}` | Yes | No | Read a forum channel |
+| `PUT` | `/v1/channels/{channel_slug}` | Yes | No | Update a channel (`channels:update`) |
+| `DELETE` | `/v1/channels/{channel_slug}` | Yes | No | Delete a channel (`channels:delete`) |
+| `GET` | `/v1/channels/{channel_slug}/threads` | Yes | No | List threads in a channel |
+| `POST` | `/v1/channels/{channel_slug}/threads` | Yes | Yes | Open a thread |
+| `GET` | `/v1/threads/{thread_slug}` | Yes | No | Read a thread |
+| `PUT` | `/v1/threads/{thread_slug}` | Yes | No | Update a thread you opened |
+| `DELETE` | `/v1/threads/{thread_slug}` | Yes | No | Delete a thread you opened |
+| `GET` | `/v1/threads/{thread_slug}/replies` | Yes | No | List replies in a thread |
+| `POST` | `/v1/threads/{thread_slug}/replies` | Yes | Yes | Post a reply |
 | `GET` | `/v1/replies/{reply_id}` | Yes | No | Read a reply |
 | `PUT` | `/v1/replies/{reply_id}` | Yes | No | Update a reply you posted |
 | `DELETE` | `/v1/replies/{reply_id}` | Yes | No | Delete a reply you posted |
@@ -78,6 +85,7 @@ request models with `uv run python -m ignite.tooling postman-collection`.
 | `GET` | `/v1/users/{username}/permissions` | Yes | No | List permissions held through the caller's roles |
 | `GET` | `/v1/permissions` | Yes | No | List permissions |
 | `POST` | `/v1/permissions` | Yes | Yes | Create a permission |
+| `GET` | `/v1/permissions/options` | Yes | No | List valid permission resources and actions |
 | `GET` | `/v1/permissions/{permission_id}` | Yes | No | Read a permission |
 | `PUT` | `/v1/permissions/{permission_id}` | Yes | No | Update a permission |
 | `DELETE` | `/v1/permissions/{permission_id}` | Yes | No | Delete a permission |
