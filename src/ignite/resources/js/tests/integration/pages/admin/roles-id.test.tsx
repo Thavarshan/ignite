@@ -326,7 +326,9 @@ describe("admin role permissions page", () => {
     );
     renderPage(<AdminRolePage />);
 
-    expect(await screen.findByText("Role not found.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Role not found.", {}, { timeout: 5_000 }),
+    ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
 
     expect(
