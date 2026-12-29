@@ -18,7 +18,11 @@ async def test_openapi_document_lists_routes(
     response = await client.get("/openapi.json")
 
     assert response.status_code == 200
-    paths = response.json()["paths"]
+    spec = response.json()
+    paths = spec["paths"]
+    assert spec["info"]["version"] == "0.3.0"
+    assert "BearerAuth" in spec["components"]["securitySchemes"]
+    assert "ApiError" in spec["components"]["schemas"]
     assert "/v1/register" in paths
     assert "/v1/models" in paths
     assert "/v1/users/{username}" in paths

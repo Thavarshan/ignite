@@ -15,6 +15,7 @@ from dishka.integrations.fastapi import setup_dishka
 from fastapi import APIRouter, FastAPI, HTTPException, Request
 from starlette.staticfiles import StaticFiles
 
+from ignite import __version__
 from ignite.app.foundation.loader import load_config
 from ignite.app.http.controllers.health import HealthController
 from ignite.app.http.controllers.metrics import MetricsController
@@ -26,6 +27,7 @@ from ignite.app.http.frontend import (
 from ignite.app.http.middleware.defer_api_response import (
     DeferApiResponseMiddleware,
 )
+from ignite.app.http.openapi import configure_openapi
 from ignite.app.observability.tracing import instrument_app
 from ignite.app.queue.worker import QueueWorker
 from ignite.app.support.garbage import collect_garbage, configure_garbage
@@ -171,6 +173,7 @@ class Application:
         )
         app = FastAPI(
             title=self.config.require_str("app.name"),
+            version=__version__,
             debug=self.config.get_bool("app.debug"),
             lifespan=self._lifespan,
         )
@@ -206,6 +209,7 @@ class Application:
         )
         setup_dishka(container, app)
         app.add_middleware(DeferApiResponseMiddleware)
+        configure_openapi(app)
         configure_garbage(self.config)
         return app
 

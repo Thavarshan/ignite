@@ -167,6 +167,7 @@ def test_create_app_exposes_api_routes() -> None:
 
     paths = app.openapi()["paths"]
 
+    assert app.openapi()["info"]["version"] == "0.3.0"
     assert "/v1/login" in paths
     assert "/v1/models" in paths
     assert "/v1/users" in paths

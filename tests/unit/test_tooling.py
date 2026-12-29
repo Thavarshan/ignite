@@ -426,6 +426,21 @@ def test_tooling_main_usage_unknown_and_workflows(
     assert "accepts no arguments" in capsys.readouterr().err
 
 
+def test_tooling_main_dispatches_postman_collection_generation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Load the Postman generator only for its tooling subcommand."""
+    calls: list[str] = []
+
+    def generate(arguments: list[str]) -> int:
+        calls.extend(arguments)
+        return 7
+
+    monkeypatch.setattr(tooling_main, "_generate_postman_collection", generate)
+    assert tooling_main.main(["postman-collection"]) == 7
+    assert calls == []
+
+
 @pytest.mark.parametrize(
     ("command", "module_name"),
     [
@@ -446,9 +461,9 @@ def test_tooling_main_dispatches_modules(
         calls.append(argv)
         return 7
 
-    monkeypatch.setattr(
-        tooling_main,
-        module_name,
+    monkeypatch.setitem(
+        tooling_main._MODULE_COMMANDS,
+        command,
         SimpleNamespace(main=fake_main),
     )
     assert tooling_main.main([command, "--root", "x"]) == 7

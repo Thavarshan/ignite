@@ -1,0 +1,2226 @@
+{
+  "info": {
+    "_postman_id": "b1a9b61d-4324-4d4b-90b9a9c2b7e1",
+    "name": "Ignite API",
+    "description": "Ignite v1 API collection generated from FastAPI's /openapi.json document. Set baseUrl to your API origin. Authenticate with Login; its test script stores the returned bearer token.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "username",
+      "value": "ada",
+      "type": "string"
+    },
+    {
+      "key": "channel_slug",
+      "value": "general",
+      "type": "string"
+    },
+    {
+      "key": "thread_slug",
+      "value": "welcome-to-ignite",
+      "type": "string"
+    },
+    {
+      "key": "ticket_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "source_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "run_id",
+      "value": "00000000-0000-4000-8000-000000000001",
+      "type": "string"
+    },
+    {
+      "key": "role_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "permission_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "reply_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "limit",
+      "value": "100",
+      "type": "string"
+    },
+    {
+      "key": "offset",
+      "value": "0",
+      "type": "string"
+    },
+    {
+      "key": "Idempotency-Key",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "status",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "priority",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "search",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "description": "Register, sign in, inspect the current user, and sign out.",
+      "item": [
+        {
+          "name": "POST /v1/register",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "register"
+              ],
+              "query": []
+            },
+            "description": "Register a user and return an access token.\n\nElevated roles (agent, admin) may only be assigned by an\nauthenticated administrator; public registration always\nassigns the default user role.\n\nArgs:\n    request: Incoming HTTP request.\n    http_request: Raw HTTP request for optional credentials.\n    action: Action to perform.\n    auth: Authentication configuration.\n    config: Application configuration.\n\nReturns:\n    A user and return an access token.\n\nRaises:\n    ForbiddenError: When a role above user is requested by a\n        non-administrator.\n    RegistrationClosedError: When sign-up is closed and the caller is\n        not an administrator.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Avery Support\",\n  \"email\": \"agent@example.com\",\n  \"password\": \"ChangeMe123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  const body = pm.response.json();",
+                  "  if (body.token) pm.collectionVariables.set('token', body.token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /v1/login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "login"
+              ],
+              "query": []
+            },
+            "description": "Authenticate a user and return an access token.\n\nArgs:\n    request: Incoming HTTP request.\n    action: Action to perform.\n\nReturns:\n    A user and return an access token.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"agent@example.com\",\n  \"password\": \"ChangeMe123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  const body = pm.response.json();",
+                  "  if (body.token) pm.collectionVariables.set('token', body.token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /v1/me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "me"
+              ],
+              "query": []
+            },
+            "description": "Return the authenticated user.\n\nArgs:\n    user: User record.\n\nReturns:\n    The authenticated user."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /v1/logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "logout"
+              ],
+              "query": []
+            },
+            "description": "End the authenticated session.\n\nArgs:\n    user: User record.\n    action: Action to perform."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Passwords",
+      "description": "Request password recovery and complete password setup or reset.",
+      "item": [
+        {
+          "name": "POST /v1/password/forgot",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/password/forgot",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "password",
+                "forgot"
+              ],
+              "query": []
+            },
+            "description": "Queue reset instructions without disclosing account existence.\n\nArgs:\n    request: Validated email address.\n    action: Rate-limited reset request operation.\n\nReturns:\n    A generic confirmation message.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"agent@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /v1/password/reset",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/password/reset",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "password",
+                "reset"
+              ],
+              "query": []
+            },
+            "description": "Consume a valid reset token and replace the password.\n\nArgs:\n    request: Validated reset token and new password.\n    action: Operation that consumes the token and saves the password.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"replace-with-token\",\n  \"password\": \"ChangeMe123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /v1/password/setup",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/password/setup",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "password",
+                "setup"
+              ],
+              "query": []
+            },
+            "description": "Set the password for an invitation link.\n\nArgs:\n    request: Validated token and new password.\n    action: Action to perform.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"replace-with-token\",\n  \"password\": \"ChangeMe123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "description": "Manage user profiles, invitations, and activity.",
+      "item": [
+        {
+          "name": "GET /v1/users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/users?limit={{limit}}&offset={{offset}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "{{limit}}",
+                  "description": ""
+                },
+                {
+                  "key": "offset",
+                  "value": "{{offset}}",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "List users. Administrators see every account; others see their own.\n\nArgs:\n    current: Authenticated user.\n    users: User manager.\n    page: Pagination query parameters.\n    policy: UserPolicy used for authorization.\n\nReturns:\n    One page of users for administrators, or the authenticated user."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /v1/users",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "users"
+              ],
+              "query": []
+            },
+            "description": "Add a user with a chosen role and send their invitation.\n\nArgs:\n    request: Validated user details and the role to assign.\n    current: Authenticated user.\n    action: Action to perform.\n    policy: UserPolicy used for authorization.\n\nReturns:\n    The new user.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Avery Support\",\n  \"email\": \"agent@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /v1/users/{username}/invitation",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/users/{{username}}/invitation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "users",
+                "{{username}}",
+                "invitation"
+              ],
+              "query": []
+            },
+            "description": "Send a fresh invitation to a user who has not set a password.\n\nArgs:\n    username: Username of the user.\n    current: Authenticated user.\n    users: User manager.\n    action: Action to perform.\n    policy: UserPolicy used for authorization."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /v1/users/{username}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/users/{{username}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "users",
+                "{{username}}"
+              ],
+              "query": []
+            },
+            "description": "Show a user's record, or only the public profile of others.\n\nArgs:\n    username: Username of the user.\n    current: Authenticated user.\n    users: User manager.\n    policy: UserPolicy used for authorization.\n\nReturns:\n    The full record when the caller may view it, otherwise the public\n    profile."
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /v1/users/{username}",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/users/{{username}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "users",
+                "{{username}}"
+              ],
+              "query": []
+            },
+            "description": "Update the authenticated user.\n\nArgs:\n    username: Username of the user.\n    current: Authenticated user.\n    users: User manager.\n    request: Incoming HTTP request.\n    action: Action to perform.\n    policy: UserPolicy used for authorization.\n\nReturns:\n    The authenticated user.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /v1/users/{username}",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/users/{{username}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "users",
+                "{{username}}"
+              ],
+              "query": []
+            },
+            "description": "Delete the authenticated user.\n\nArgs:\n    username: Username of the user.\n    current: Authenticated user.\n    users: User manager.\n    action: Action to perform.\n    policy: UserPolicy used for authorization."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /v1/users/{username}/activity",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/users/{{username}}/activity?limit={{limit}}&offset={{offset}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "users",
+                "{{username}}",
+                "activity"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "{{limit}}",
+                  "description": ""
+                },
+                {
+                  "key": "offset",
+                  "value": "{{offset}}",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Return an authorized user's activity timeline.\n\nArgs:\n    username: Username whose activity is requested.\n    current: Authenticated caller.\n    users: User manager resolving the profile owner.\n    activities: Activity timeline manager.\n    page: Pagination query parameters.\n    policy: User authorization policy.\n\nReturns:\n    One page of activity and its total count."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Access Control",
+      "description": "Manage roles, permissions, and user role assignments.",
+      "item": [
+        {
+          "name": "GET /v1/users/{username}/roles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/users/{{username}}/roles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "users",
+                "{{username}}",
+                "roles"
+              ],
+              "query": []
+            },
+            "description": "List every role assigned to a user.\n\nArgs:\n    username: Username of the user.\n    current: Authenticated user.\n    users: User manager.\n    roles: Role manager.\n    policy: UserPolicy used for authorization.\n\nReturns:\n    Every role assigned to the user."
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /v1/users/{username}/roles",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/users/{{username}}/roles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "users",
+                "{{username}}",
+                "roles"
+              ],
+              "query": []
+            },
+            "description": "Replace the roles assigned to a user.\n\nArgs:\n    username: Username of the user.\n    current: Authenticated user.\n    users: User manager.\n    request: Incoming HTTP request.\n    action: Action to perform.\n    policy: UserPolicy used for authorization.\n\nReturns:\n    Every role assigned to the user afterwards.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /v1/users/{username}/roles/{role_id}",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/users/{{username}}/roles/{{role_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "users",
+                "{{username}}",
+                "roles",
+                "{{role_id}}"
+              ],
+              "query": []
+            },
+            "description": "Remove one role assignment from a user.\n\nArgs:\n    username: Username of the user.\n    role_id: Identifier of the role.\n    current: Authenticated user.\n    users: User manager.\n    action: Action to perform.\n    policy: UserPolicy used for authorization."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /v1/roles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/roles?limit={{limit}}&offset={{offset}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "roles"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "{{limit}}",
+                  "description": ""
+                },
+                {
+                  "key": "offset",
+                  "value": "{{offset}}",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "List one page of roles.\n\nArgs:\n    current: Authenticated user.\n    roles: Role manager.\n    page: Pagination query parameters.\n    policy: RolePolicy used for authorization.\n\nReturns:\n    The requested page of roles."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /v1/roles",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/roles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "roles"
+              ],
+              "query": []
+            },
+            "description": "Create a role.\n\nArgs:\n    request: Incoming HTTP request.\n    current: Authenticated user.\n    action: Action to perform.\n    policy: RolePolicy used for authorization.\n\nReturns:\n    The created role.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Avery Support\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /v1/roles/{role_id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/roles/{{role_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "roles",
+                "{{role_id}}"
+              ],
+              "query": []
+            },
+            "description": "Show a role.\n\nArgs:\n    role_id: Identifier of the role.\n    current: Authenticated user.\n    roles: Role manager.\n    policy: RolePolicy used for authorization.\n\nReturns:\n    The role."
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /v1/roles/{role_id}",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/roles/{{role_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "roles",
+                "{{role_id}}"
+              ],
+              "query": []
+            },
+            "description": "Update a role.\n\nArgs:\n    role_id: Identifier of the role.\n    current: Authenticated user.\n    roles: Role manager.\n    request: Incoming HTTP request.\n    action: Action to perform.\n    policy: RolePolicy used for authorization.\n\nReturns:\n    The updated role.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /v1/roles/{role_id}",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/roles/{{role_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "roles",
+                "{{role_id}}"
+              ],
+              "query": []
+            },
+            "description": "Delete a role.\n\nArgs:\n    role_id: Identifier of the role.\n    current: Authenticated user.\n    roles: Role manager.\n    action: Action to perform.\n    policy: RolePolicy used for authorization."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /v1/roles/{role_id}/permissions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/roles/{{role_id}}/permissions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "roles",
+                "{{role_id}}",
+                "permissions"
+              ],
+              "query": []
+            },
+            "description": "List every permission granted to a role.\n\nArgs:\n    role_id: Identifier of the role.\n    current: Authenticated user.\n    roles: Role manager.\n    permissions: Permission manager.\n    policy: RolePolicy used for authorization.\n\nReturns:\n    Every permission granted to the role."
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /v1/roles/{role_id}/permissions",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/roles/{{role_id}}/permissions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "roles",
+                "{{role_id}}",
+                "permissions"
+              ],
+              "query": []
+            },
+            "description": "Replace the permissions granted to a role.\n\nArgs:\n    role_id: Identifier of the role.\n    current: Authenticated user.\n    roles: Role manager.\n    request: Incoming HTTP request.\n    action: Action to perform.\n    policy: RolePolicy used for authorization.\n\nReturns:\n    Every permission granted to the role afterwards.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /v1/roles/{role_id}/permissions/{permission_id}",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/roles/{{role_id}}/permissions/{{permission_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "roles",
+                "{{role_id}}",
+                "permissions",
+                "{{permission_id}}"
+              ],
+              "query": []
+            },
+            "description": "Remove one permission grant from a role.\n\nArgs:\n    role_id: Identifier of the role.\n    permission_id: Identifier of the permission.\n    current: Authenticated user.\n    roles: Role manager.\n    action: Action to perform.\n    policy: RolePolicy used for authorization."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /v1/users/{username}/permissions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/users/{{username}}/permissions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "users",
+                "{{username}}",
+                "permissions"
+              ],
+              "query": []
+            },
+            "description": "List every permission granted through a user's roles.\n\nArgs:\n    username: Username of the user.\n    current: Authenticated user.\n    users: User manager.\n    permissions: Permission manager.\n    policy: UserPolicy used for authorization.\n\nReturns:\n    Every permission granted to the user, without duplicates."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /v1/permissions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/permissions?limit={{limit}}&offset={{offset}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "permissions"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "{{limit}}",
+                  "description": ""
+                },
+                {
+                  "key": "offset",
+                  "value": "{{offset}}",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "List one page of permissions.\n\nArgs:\n    current: Authenticated user.\n    permissions: Permission manager.\n    page: Pagination query parameters.\n    policy: PermissionPolicy used for authorization.\n\nReturns:\n    The requested page of permissions."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /v1/permissions",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/permissions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "permissions"
+              ],
+              "query": []
+            },
+            "description": "Create a permission.\n\nArgs:\n    request: Incoming HTTP request.\n    current: Authenticated user.\n    action: Action to perform.\n    policy: PermissionPolicy used for authorization.\n\nReturns:\n    The created permission.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Avery Support\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /v1/permissions/options",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/permissions/options",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "permissions",
+                "options"
+              ],
+              "query": []
+            },
+            "description": "List the resources and actions a permission name can use.\n\nArgs:\n    current: Authenticated user.\n    policy: PermissionPolicy used for authorization.\n\nReturns:\n    The resources and actions a permission name can be built from."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /v1/permissions/{permission_id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/permissions/{{permission_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "permissions",
+                "{{permission_id}}"
+              ],
+              "query": []
+            },
+            "description": "Show a permission.\n\nArgs:\n    permission_id: Identifier of the permission.\n    current: Authenticated user.\n    permissions: Permission manager.\n    policy: PermissionPolicy used for authorization.\n\nReturns:\n    The permission."
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /v1/permissions/{permission_id}",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/permissions/{{permission_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "permissions",
+                "{{permission_id}}"
+              ],
+              "query": []
+            },
+            "description": "Update a permission.\n\nArgs:\n    permission_id: Identifier of the permission.\n    current: Authenticated user.\n    permissions: Permission manager.\n    request: Incoming HTTP request.\n    action: Action to perform.\n    policy: PermissionPolicy used for authorization.\n\nReturns:\n    The updated permission.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /v1/permissions/{permission_id}",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/permissions/{{permission_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "permissions",
+                "{{permission_id}}"
+              ],
+              "query": []
+            },
+            "description": "Delete a permission.\n\nArgs:\n    permission_id: Identifier of the permission.\n    current: Authenticated user.\n    permissions: Permission manager.\n    action: Action to perform.\n    policy: PermissionPolicy used for authorization."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Forum",
+      "description": "Manage channels, threads, and replies.",
+      "item": [
+        {
+          "name": "GET /v1/channels",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/channels?limit={{limit}}&offset={{offset}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "channels"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "{{limit}}",
+                  "description": ""
+                },
+                {
+                  "key": "offset",
+                  "value": "{{offset}}",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "List one page of channels.\n\nArgs:\n    current: Authenticated user.\n    channels: Channel manager.\n    page: Pagination query parameters.\n    policy: ChannelPolicy used for authorization.\n\nReturns:\n    The requested page of channels."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /v1/channels",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/channels",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "channels"
+              ],
+              "query": []
+            },
+            "description": "Create a channel.\n\nArgs:\n    request: Incoming HTTP request.\n    current: Authenticated user.\n    action: Action to perform.\n    policy: ChannelPolicy used for authorization.\n\nReturns:\n    The created channel.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Avery Support\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /v1/channels/{channel_slug}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/channels/{{channel_slug}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "channels",
+                "{{channel_slug}}"
+              ],
+              "query": []
+            },
+            "description": "Show a channel.\n\nArgs:\n    channel_slug: Slug of the channel.\n    current: Authenticated user.\n    channels: Channel manager.\n    policy: ChannelPolicy used for authorization.\n\nReturns:\n    The channel."
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /v1/channels/{channel_slug}",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/channels/{{channel_slug}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "channels",
+                "{{channel_slug}}"
+              ],
+              "query": []
+            },
+            "description": "Update a channel.\n\nArgs:\n    channel_slug: Slug of the channel.\n    current: Authenticated user.\n    channels: Channel manager.\n    request: Incoming HTTP request.\n    action: Action to perform.\n    policy: ChannelPolicy used for authorization.\n\nReturns:\n    The updated channel.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /v1/channels/{channel_slug}",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/channels/{{channel_slug}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "channels",
+                "{{channel_slug}}"
+              ],
+              "query": []
+            },
+            "description": "Delete a channel.\n\nArgs:\n    channel_slug: Slug of the channel.\n    current: Authenticated user.\n    channels: Channel manager.\n    action: Action to perform.\n    policy: ChannelPolicy used for authorization."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /v1/channels/{channel_slug}/threads",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/channels/{{channel_slug}}/threads?limit={{limit}}&offset={{offset}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "channels",
+                "{{channel_slug}}",
+                "threads"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "{{limit}}",
+                  "description": ""
+                },
+                {
+                  "key": "offset",
+                  "value": "{{offset}}",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "List one page of the threads in a channel.\n\nArgs:\n    channel_slug: Slug of the channel.\n    current: Authenticated user.\n    channels: Channel manager.\n    threads: Thread manager.\n    page: Pagination query parameters.\n    policy: ThreadPolicy used for authorization.\n\nReturns:\n    The requested page of visible threads."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /v1/channels/{channel_slug}/threads",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/channels/{{channel_slug}}/threads",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "channels",
+                "{{channel_slug}}",
+                "threads"
+              ],
+              "query": []
+            },
+            "description": "Create a thread in a channel.\n\nArgs:\n    channel_slug: Slug of the channel.\n    request: Incoming HTTP request.\n    current: Authenticated user.\n    channels: Channel manager.\n    action: Action to perform.\n    policy: ThreadPolicy used for authorization.\n\nReturns:\n    The created thread.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Example support request\",\n  \"body\": \"Example content submitted from the Ignite Postman collection.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /v1/threads/{thread_slug}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/threads/{{thread_slug}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "threads",
+                "{{thread_slug}}"
+              ],
+              "query": []
+            },
+            "description": "Show a thread.\n\nArgs:\n    thread_slug: Slug of the thread.\n    current: Authenticated user.\n    threads: Thread manager.\n    policy: ThreadPolicy used for authorization.\n\nReturns:\n    The thread."
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /v1/threads/{thread_slug}",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/threads/{{thread_slug}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "threads",
+                "{{thread_slug}}"
+              ],
+              "query": []
+            },
+            "description": "Update a thread.\n\nArgs:\n    thread_slug: Slug of the thread.\n    current: Authenticated user.\n    threads: Thread manager.\n    request: Incoming HTTP request.\n    action: Action to perform.\n    policy: ThreadPolicy used for authorization.\n\nReturns:\n    The updated thread.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /v1/threads/{thread_slug}",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/threads/{{thread_slug}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "threads",
+                "{{thread_slug}}"
+              ],
+              "query": []
+            },
+            "description": "Delete a thread.\n\nArgs:\n    thread_slug: Slug of the thread.\n    current: Authenticated user.\n    threads: Thread manager.\n    action: Action to perform.\n    policy: ThreadPolicy used for authorization."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /v1/threads/{thread_slug}/replies",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/threads/{{thread_slug}}/replies?limit={{limit}}&offset={{offset}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "threads",
+                "{{thread_slug}}",
+                "replies"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "{{limit}}",
+                  "description": ""
+                },
+                {
+                  "key": "offset",
+                  "value": "{{offset}}",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "List one page of the replies in a thread.\n\nArgs:\n    thread_slug: Slug of the thread.\n    current: Authenticated user.\n    threads: Thread manager.\n    replies: Reply manager.\n    page: Pagination query parameters.\n    policy: ReplyPolicy used for authorization.\n\nReturns:\n    The requested page of replies."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /v1/threads/{thread_slug}/replies",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/threads/{{thread_slug}}/replies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "threads",
+                "{{thread_slug}}",
+                "replies"
+              ],
+              "query": []
+            },
+            "description": "Create a reply in a thread.\n\nArgs:\n    thread_slug: Slug of the thread.\n    request: Incoming HTTP request.\n    current: Authenticated user.\n    threads: Thread manager.\n    action: Action to perform.\n    policy: ReplyPolicy used for authorization.\n\nReturns:\n    The created reply.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Example content submitted from the Ignite Postman collection.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /v1/replies/{reply_id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/replies/{{reply_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "replies",
+                "{{reply_id}}"
+              ],
+              "query": []
+            },
+            "description": "Show a reply.\n\nArgs:\n    reply_id: Identifier of the reply.\n    current: Authenticated user.\n    replies: Reply manager.\n    policy: ReplyPolicy used for authorization.\n\nReturns:\n    The reply."
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /v1/replies/{reply_id}",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/replies/{{reply_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "replies",
+                "{{reply_id}}"
+              ],
+              "query": []
+            },
+            "description": "Update a reply.\n\nArgs:\n    reply_id: Identifier of the reply.\n    current: Authenticated user.\n    replies: Reply manager.\n    request: Incoming HTTP request.\n    action: Action to perform.\n    policy: ReplyPolicy used for authorization.\n\nReturns:\n    The updated reply.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /v1/replies/{reply_id}",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/replies/{{reply_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "replies",
+                "{{reply_id}}"
+              ],
+              "query": []
+            },
+            "description": "Delete a reply.\n\nArgs:\n    reply_id: Identifier of the reply.\n    current: Authenticated user.\n    replies: Reply manager.\n    action: Action to perform.\n    policy: ReplyPolicy used for authorization."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Tickets",
+      "description": "Create and manage support tickets, messages, and status history.",
+      "item": [
+        {
+          "name": "GET /v1/tickets/{ticket_id}/workflow-runs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/tickets/{{ticket_id}}/workflow-runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "tickets",
+                "{{ticket_id}}",
+                "workflow-runs"
+              ],
+              "query": []
+            },
+            "description": "List safe workflow history for a visible support ticket.\n\nArgs:\n    ticket_id: Support ticket identifier.\n    current: Authenticated user.\n    workflows: Workflow manager that reads runs.\n    tickets: Ticket manager used to resolve ticket visibility.\n    workflow_policy: Policy authorizing workflow history access.\n    ticket_policy: Policy authorizing access to the ticket.\n\nReturns:\n    Authorized runs associated with the ticket."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /v1/tickets",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/tickets?limit={{limit}}&offset={{offset}}&status={{status}}&priority={{priority}}&search={{search}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "{{limit}}",
+                  "description": ""
+                },
+                {
+                  "key": "offset",
+                  "value": "{{offset}}",
+                  "description": ""
+                },
+                {
+                  "key": "status",
+                  "value": "{{status}}",
+                  "description": ""
+                },
+                {
+                  "key": "priority",
+                  "value": "{{priority}}",
+                  "description": ""
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "List only requester-owned or authorized queue tickets.\n\nAuthorization runs before the domain action is invoked."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /v1/tickets",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "tickets"
+              ],
+              "query": []
+            },
+            "description": "Create a ticket with a customer-visible opening message.\n\nAuthorization runs before the domain action is invoked.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Example support request\",\n  \"body\": \"Example content submitted from the Ignite Postman collection.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /v1/tickets/{ticket_id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/tickets/{{ticket_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "tickets",
+                "{{ticket_id}}"
+              ],
+              "query": []
+            },
+            "description": "Show a ticket without embedding conversation content.\n\nAuthorization runs before the domain action is invoked."
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /v1/tickets/{ticket_id}",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/tickets/{{ticket_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "tickets",
+                "{{ticket_id}}"
+              ],
+              "query": []
+            },
+            "description": "Update lifecycle and operational fields under ticket policy.\n\nAuthorization runs before the domain action is invoked.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /v1/tickets/{ticket_id}/messages",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/tickets/{{ticket_id}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "tickets",
+                "{{ticket_id}}",
+                "messages"
+              ],
+              "query": []
+            },
+            "description": "List public messages and include private notes only for staff.\n\nAuthorization runs before the domain action is invoked."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /v1/tickets/{ticket_id}/messages",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/tickets/{{ticket_id}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "tickets",
+                "{{ticket_id}}",
+                "messages"
+              ],
+              "query": []
+            },
+            "description": "Add a public response or a policy-protected private note.\n\nAuthorization runs before the domain action is invoked.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Example content submitted from the Ignite Postman collection.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /v1/tickets/{ticket_id}/history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/tickets/{{ticket_id}}/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "tickets",
+                "{{ticket_id}}",
+                "history"
+              ],
+              "query": []
+            },
+            "description": "Return status transitions without internal reason text.\n\nAuthorization runs before the domain action is invoked."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Knowledge Base",
+      "description": "Manage knowledge base metadata, sources, and documents.",
+      "item": [
+        {
+          "name": "GET /v1/knowledge/base",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/knowledge/base",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "knowledge",
+                "base"
+              ],
+              "query": []
+            },
+            "description": "Return the application-level knowledge base.\n\nArgs:\n    current: Authenticated user.\n    knowledge: Knowledge use-case manager.\n    policy: Base metadata authorization policy.\n\nReturns:\n    The singleton knowledge-base resource."
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /v1/knowledge/base",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/knowledge/base",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "knowledge",
+                "base"
+              ],
+              "query": []
+            },
+            "description": "Update the application knowledge-base metadata.\n\nArgs:\n    request: Validated metadata changes.\n    current: Authenticated user.\n    action: Knowledge-base metadata action.\n    policy: Base metadata authorization policy.\n\nReturns:\n    Updated base resource.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Avery Support\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /v1/knowledge/sources",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/knowledge/sources",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "knowledge",
+                "sources"
+              ],
+              "query": []
+            },
+            "description": "List source metadata and processing state.\n\nArgs:\n    current: Authenticated user.\n    knowledge: Knowledge use-case manager.\n    policy: Source authorization policy.\n\nReturns:\n    Source summaries."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /v1/knowledge/sources",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/knowledge/sources",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "knowledge",
+                "sources"
+              ],
+              "query": []
+            },
+            "description": "Register manual text, textual upload, or explicit URL source.\n\nArgs:\n    request: Validated source registration data.\n    current: Authenticated user.\n    action: Knowledge-source creation action.\n    policy: Source authorization policy.\n\nReturns:\n    Created source summary.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Avery Support\",\n  \"source_type\": \"manual\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /v1/knowledge/sources/{source_id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/knowledge/sources/{{source_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "knowledge",
+                "sources",
+                "{{source_id}}"
+              ],
+              "query": []
+            },
+            "description": "Return one registered source.\n\nArgs:\n    source_id: Source identifier.\n    current: Authenticated user.\n    knowledge: Knowledge use-case manager.\n    policy: Source authorization policy.\n\nReturns:\n    The source summary."
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /v1/knowledge/sources/{source_id}",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/knowledge/sources/{{source_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "knowledge",
+                "sources",
+                "{{source_id}}"
+              ],
+              "query": []
+            },
+            "description": "Update source metadata or append a changed text version.\n\nArgs:\n    source_id: Source identifier.\n    request: Validated optional changes.\n    current: Authenticated user.\n    knowledge: Knowledge use-case manager.\n    action: Knowledge-source update action.\n    policy: Source authorization policy.\n\nReturns:\n    Updated source summary.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /v1/knowledge/sources/{source_id}",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/knowledge/sources/{{source_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "knowledge",
+                "sources",
+                "{{source_id}}"
+              ],
+              "query": []
+            },
+            "description": "Delete a source and its document snapshots.\n\nArgs:\n    source_id: Source identifier.\n    current: Authenticated user.\n    knowledge: Knowledge use-case manager.\n    action: Knowledge-source deletion action.\n    policy: Source authorization policy.\n\nReturns:\n    Empty 204 response."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /v1/knowledge/sources/{source_id}/documents",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/knowledge/sources/{{source_id}}/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "knowledge",
+                "sources",
+                "{{source_id}}",
+                "documents"
+              ],
+              "query": []
+            },
+            "description": "Return all versions and their provenance for a source.\n\nArgs:\n    source_id: Source identifier.\n    current: Authenticated user.\n    knowledge: Knowledge use-case manager.\n    policy: Source authorization policy.\n\nReturns:\n    Versioned source document snapshots."
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /v1/knowledge/sources/{source_id}/enabled",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/knowledge/sources/{{source_id}}/enabled",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "knowledge",
+                "sources",
+                "{{source_id}}",
+                "enabled"
+              ],
+              "query": []
+            },
+            "description": "Enable or disable a source without deleting retained versions.\n\nArgs:\n    source_id: Source identifier.\n    request: Desired availability.\n    current: Authenticated user.\n    knowledge: Knowledge use-case manager.\n    action: Knowledge-source availability action.\n    policy: Source authorization policy.\n\nReturns:\n    Updated source summary.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabled\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /v1/knowledge/sources/{source_id}/refresh",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/knowledge/sources/{{source_id}}/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "knowledge",
+                "sources",
+                "{{source_id}}",
+                "refresh"
+              ],
+              "query": []
+            },
+            "description": "Mark a source for the ingestion/synchronization worker.\n\nArgs:\n    source_id: Source identifier.\n    current: Authenticated user.\n    knowledge: Knowledge use-case manager.\n    action: Knowledge-source refresh action.\n    policy: Source authorization policy.\n\nReturns:\n    Source with pending processing status."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "AI & Workflows",
+      "description": "Inspect models and submit or manage workflow runs.",
+      "item": [
+        {
+          "name": "GET /v1/models",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/models",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "models"
+              ],
+              "query": []
+            },
+            "description": "List every model available to workflows.\n\nArgs:\n    catalog: Model catalog.\n\nReturns:\n    Every model available to workflows."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /v1/workflows/runs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/workflows/runs?limit={{limit}}&offset={{offset}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "workflows",
+                "runs"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "{{limit}}",
+                  "description": ""
+                },
+                {
+                  "key": "offset",
+                  "value": "{{offset}}",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "List one page of the authenticated user's workflow runs.\n\nArgs:\n    current: Authenticated user.\n    workflows: Workflow manager that reads runs.\n    policy: WorkflowRunPolicy used to authorize listing.\n    page: Pagination query parameters.\n\nReturns:\n    The requested page of the user's runs, newest first."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /v1/workflows/runs",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/workflows/runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "workflows",
+                "runs"
+              ],
+              "query": []
+            },
+            "description": "Queue a workflow run and return its run identifier.\n\nArgs:\n    request: Incoming HTTP request.\n    current: Authenticated user.\n    action: Action to perform.\n    policy: WorkflowRunPolicy used to authorize run creation.\n    tickets: Ticket manager used to resolve support context.\n    ticket_policy: Policy authorizing access to support context.\n    idempotency_key: Key that makes retries return the same run.\n\nReturns:\n    A workflow run and return its run identifier.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prompt\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /v1/workflows/runs/{run_id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/workflows/runs/{{run_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "workflows",
+                "runs",
+                "{{run_id}}"
+              ],
+              "query": []
+            },
+            "description": "Show a workflow run owned by the authenticated user.\n\nArgs:\n    run_id: Identifier of the workflow run.\n    current: Authenticated user.\n    workflows: Workflow manager that reads runs.\n    policy: WorkflowRunPolicy used for authorization.\n    tickets: Ticket manager used to resolve the associated ticket.\n    ticket_policy: Policy authorizing access to the associated ticket.\n\nReturns:\n    A workflow run owned by the authenticated user."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /v1/workflows/runs/{run_id}/cancel",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/workflows/runs/{{run_id}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "workflows",
+                "runs",
+                "{{run_id}}",
+                "cancel"
+              ],
+              "query": []
+            },
+            "description": "Cancel a queued run owned by the authenticated user.\n\nArgs:\n    run_id: Workflow run identifier.\n    current: Authenticated user.\n    workflows: Workflow manager that cancels queued records.\n    policy: Workflow run policy used for authorization.\n\nReturns:\n    The run after its cancellation transition."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Health",
+      "description": "Check application and database readiness.",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ],
+              "query": []
+            },
+            "description": "Report readiness by verifying database connectivity.\n\nArgs:\n    request: Incoming HTTP request.\n\nReturns:\n    ``{\"status\": \"ok\"}`` when the database answers.\n\nRaises:\n    HTTPException: With status 503 when the database is unavailable.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /up",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/up",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "up"
+              ],
+              "query": []
+            },
+            "description": "Report readiness by verifying database connectivity.\n\nArgs:\n    request: Incoming HTTP request.\n\nReturns:\n    ``{\"status\": \"ok\"}`` when the database answers.\n\nRaises:\n    HTTPException: With status 503 when the database is unavailable.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
